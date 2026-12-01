@@ -1,0 +1,2 @@
+# S-Team-Lite
+Studying
