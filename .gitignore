@@ -1,0 +1,50 @@
+﻿# Dependencies
+node_modules/
+frontend/node_modules/
+backend/vendor/
+
+# Nuxt build
+.nuxt/
+.output/
+dist/
+frontend/.nuxt/
+frontend/.output/
+frontend/dist/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Backups and database dumps
+backups/
+!backend/internal/database/migrations/*.sql
+!backend/internal/database/migrations/**/*.sql
+*.sql.gz
+*.zip
+
+# Go build artifacts
+backend/*.exe
+backend/*.test
+
+# Database backups (migration SQL remains tracked)
+backups/*.sql
+*.sql.gz
