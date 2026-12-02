@@ -1,4 +1,4 @@
-﻿package config
+package config
 
 import (
 	"fmt"
@@ -53,10 +53,9 @@ func (c *Config) GetDSN() string {
 }
 
 func getEnv(key, defaultValue string) string {
-    val, exists := os.LookupEnv(key)
-    if exists {
-        return val
-    }
-    return defaultValue
+	val, exists := os.LookupEnv(key)
+	if exists {
+		return val
+	}
+	return defaultValue
 }
-

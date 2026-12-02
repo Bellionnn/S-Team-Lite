@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"net/http"
+	"net/url"
+	"strings"
 
 	"ecommerce-backend/internal/config"
 	"ecommerce-backend/internal/database"
@@ -33,10 +35,41 @@ type LoginRequest struct {
 	Password string `json:"password" binding:"required"`
 }
 
+type UpdateProfileRequest struct {
+	DisplayName *string `json:"display_name"`
+	Avatar      *string `json:"avatar"`
+	Phone       *string `json:"phone"`
+	Address     *string `json:"address"`
+}
+
+func userPayload(user models.User) gin.H {
+	displayName := strings.TrimSpace(user.DisplayName)
+	if displayName == "" {
+		displayName = user.Name
+	}
+
+	return gin.H{
+		"id":           user.ID,
+		"name":         user.Name,
+		"display_name": displayName,
+		"avatar":       user.Avatar,
+		"email":        user.Email,
+		"phone":        user.Phone,
+		"address":      user.Address,
+		"role":         user.Role,
+	}
+}
+
 func (h *AuthHandler) Register(c *gin.Context) {
 	var req RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Data registrasi tidak lengkap atau format salah"})
+		return
+	}
+
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Name == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Nama akun wajib diisi"})
 		return
 	}
 
@@ -53,12 +86,13 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	}
 
 	user := models.User{
-		Name:     req.Name,
-		Email:    req.Email,
-		Password: string(hashedPassword),
-		Phone:    req.Phone,
-		Address:  req.Address,
-		Role:     "user",
+		Name:        req.Name,
+		DisplayName: req.Name,
+		Email:       req.Email,
+		Password:    string(hashedPassword),
+		Phone:       req.Phone,
+		Address:     req.Address,
+		Role:        "user",
 	}
 
 	if err := database.DB.Create(&user).Error; err != nil {
@@ -75,14 +109,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "Registrasi berhasil!",
 		"token":   token,
-		"user": gin.H{
-			"id":      user.ID,
-			"name":    user.Name,
-			"email":   user.Email,
-			"phone":   user.Phone,
-			"address": user.Address,
-			"role":    user.Role,
-		},
+		"user":    userPayload(user),
 	})
 }
 
@@ -113,19 +140,16 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Login berhasil!",
 		"token":   token,
-		"user": gin.H{
-			"id":      user.ID,
-			"name":    user.Name,
-			"email":   user.Email,
-			"phone":   user.Phone,
-			"address": user.Address,
-			"role":    user.Role,
-		},
+		"user":    userPayload(user),
 	})
 }
 
 func (h *AuthHandler) Me(c *gin.Context) {
-	userID, _ := c.Get("userID")
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Identitas pengguna tidak ditemukan"})
+		return
+	}
 
 	var user models.User
 	if err := database.DB.First(&user, userID).Error; err != nil {
@@ -133,14 +157,86 @@ func (h *AuthHandler) Me(c *gin.Context) {
 		return
 	}
 
+	c.JSON(http.StatusOK, gin.H{"user": userPayload(user)})
+}
+
+func (h *AuthHandler) UpdateProfile(c *gin.Context) {
+	var req UpdateProfileRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Format data profil tidak valid"})
+		return
+	}
+
+	if req.DisplayName == nil && req.Avatar == nil && req.Phone == nil && req.Address == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Tidak ada data profil yang diperbarui"})
+		return
+	}
+
+	userID, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Identitas pengguna tidak ditemukan"})
+		return
+	}
+
+	var user models.User
+	if err := database.DB.First(&user, userID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Pengguna tidak ditemukan"})
+		return
+	}
+
+	updates := map[string]interface{}{}
+
+	if req.DisplayName != nil {
+		value := strings.TrimSpace(*req.DisplayName)
+		if len([]rune(value)) < 2 || len([]rune(value)) > 30 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Nama tampilan harus terdiri dari 2 sampai 30 karakter"})
+			return
+		}
+		updates["display_name"] = value
+	}
+
+	if req.Avatar != nil {
+		value := strings.TrimSpace(*req.Avatar)
+		if value != "" {
+			parsed, err := url.ParseRequestURI(value)
+			if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "URL foto profil harus menggunakan alamat HTTP atau HTTPS yang valid"})
+				return
+			}
+		}
+		updates["avatar"] = value
+	}
+
+	if req.Phone != nil {
+		value := strings.TrimSpace(*req.Phone)
+		if len(value) > 20 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor telepon maksimal 20 karakter"})
+			return
+		}
+		updates["phone"] = value
+	}
+
+	if req.Address != nil {
+		value := strings.TrimSpace(*req.Address)
+		if len([]rune(value)) > 1000 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Alamat maksimal 1000 karakter"})
+			return
+		}
+		updates["address"] = value
+	}
+
+	if err := database.DB.Model(&user).Updates(updates).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memperbarui profil"})
+		return
+	}
+
+	if err := database.DB.First(&user, user.ID).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data profil terbaru"})
+		return
+	}
+
 	c.JSON(http.StatusOK, gin.H{
-		"user": gin.H{
-			"id":      user.ID,
-			"name":    user.Name,
-			"email":   user.Email,
-			"phone":   user.Phone,
-			"address": user.Address,
-			"role":    user.Role,
-		},
+		"message": "Profil berhasil diperbarui",
+		"user":    userPayload(user),
 	})
 }

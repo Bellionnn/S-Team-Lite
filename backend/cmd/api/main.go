@@ -81,6 +81,7 @@ func main() {
 		userGroup.Use(middleware.AuthMiddleware(cfg.JWTSecret))
 		{
 			userGroup.GET("/auth/me", authHandler.Me)
+			userGroup.PATCH("/auth/profile", authHandler.UpdateProfile)
 
 			// Keranjang Belanja (Cart)
 			userGroup.GET("/cart", cartHandler.GetCart)
