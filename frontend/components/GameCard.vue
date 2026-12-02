@@ -63,26 +63,26 @@
     </div>
 
     <!-- Game information -->
-    <div class="space-y-2 p-3">
+    <div class="space-y-3 p-4">
       <h3
-        class="line-clamp-1 text-sm font-semibold text-[#c7d5e0] transition group-hover:text-white"
+        class="line-clamp-1 text-base font-semibold text-[#c7d5e0] transition group-hover:text-white"
       >
         {{ game.name }}
       </h3>
 
-      <p class="line-clamp-1 min-h-[16px] text-[11px] text-[#8f98a0]">
+      <p class="line-clamp-1 min-h-[18px] text-xs text-[#8f98a0]">
         {{ genreNames || 'Digital Game' }}
       </p>
 
-      <p class="line-clamp-2 min-h-[32px] text-[11px] leading-relaxed text-[#8f98a0]">
+      <p class="line-clamp-2 min-h-[38px] text-xs leading-relaxed text-[#8f98a0]">
         {{ game.short_description || 'Discover this game and start your next adventure.' }}
       </p>
 
       <!-- Rating and price -->
-      <div class="flex min-h-[38px] items-end justify-between gap-2 border-t border-white/5 pt-2">
+      <div class="flex min-h-[44px] items-end justify-between gap-2 border-t border-white/5 pt-2">
         <div
           v-if="game.rating_count > 0"
-          class="flex items-center gap-1 text-[11px] text-[#8f98a0]"
+          class="flex items-center gap-1 text-xs text-[#8f98a0]"
           :title="`${game.rating_count} ratings`"
         >
           <svg
@@ -96,29 +96,29 @@
           <span>{{ Number(game.rating_average).toFixed(1) }}</span>
         </div>
 
-        <div v-else class="text-[10px] text-[#687786]">
+        <div v-else class="text-xs text-[#687786]">
           No ratings
         </div>
 
         <div class="flex min-w-0 flex-col items-end">
           <template v-if="game.is_free">
-            <span class="bg-[#263e53] px-2 py-1 text-xs font-semibold text-[#c7d5e0]">
+            <span class="bg-[#263e53] px-2.5 py-1.5 text-sm font-semibold text-[#c7d5e0]">
               Free
             </span>
           </template>
 
           <template v-else-if="hasDiscount">
-            <span class="text-[10px] text-[#8f98a0] line-through">
+            <span class="text-[11px] text-[#8f98a0] line-through">
               {{ formatRupiah(game.price) }}
             </span>
 
-            <span class="bg-[#4c6b22] px-2 py-1 text-xs font-bold text-[#beee11]">
+            <span class="bg-[#4c6b22] px-2.5 py-1.5 text-sm font-bold text-[#beee11]">
               {{ formatRupiah(game.discount_price) }}
             </span>
           </template>
 
           <template v-else>
-            <span class="bg-[#263e53] px-2 py-1 text-xs font-semibold text-[#c7d5e0]">
+            <span class="bg-[#263e53] px-2.5 py-1.5 text-sm font-semibold text-[#c7d5e0]">
               {{ formatRupiah(game.price) }}
             </span>
           </template>

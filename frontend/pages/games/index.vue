@@ -48,7 +48,7 @@
             v-model="searchInput"
             type="search"
             placeholder="Search for games..."
-            class="w-full border border-[#316282] bg-[#243447] px-4 py-3 pr-12 text-sm text-white outline-none placeholder:text-[#8f98a0] focus:border-[#66c0f4]"
+            class="w-full border border-[#316282] bg-[#243447] px-4 py-3.5 pr-12 text-[15px] text-white outline-none placeholder:text-[#8f98a0] focus:border-[#66c0f4]"
           />
 
           <span class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[#66c0f4]">
@@ -61,24 +61,24 @@
 
         <button
           type="submit"
-          class="bg-gradient-to-r from-[#47a8d8] to-[#1a6e9f] px-8 py-3 text-sm font-bold text-white transition hover:brightness-110"
+          class="bg-gradient-to-r from-[#47a8d8] to-[#1a6e9f] px-9 py-3.5 text-[15px] font-bold text-white transition hover:brightness-110"
         >
           Search
         </button>
       </form>
 
       <!-- Main catalog layout -->
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-[210px_minmax(0,1fr)]">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
 
         <!-- Sidebar -->
         <aside class="space-y-5">
           <!-- Browse categories -->
           <section>
-            <h2 class="mb-2 border-b border-[#33485c] pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#66c0f4]">
+            <h2 class="mb-2 border-b border-[#33485c] pb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#66c0f4]">
               Browse Categories
             </h2>
 
-            <nav class="space-y-1 text-sm">
+            <nav class="space-y-1 text-[15px]">
               <NuxtLink
                 to="/games"
                 class="block px-3 py-2 transition hover:bg-[#263e53] hover:text-white"
@@ -112,7 +112,7 @@
 
           <!-- Genre -->
           <section>
-            <h2 class="mb-2 border-b border-[#33485c] pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#66c0f4]">
+            <h2 class="mb-2 border-b border-[#33485c] pb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#66c0f4]">
               Browse by Genre
             </h2>
 
@@ -121,7 +121,7 @@
                 v-for="genre in genres"
                 :key="genre.id"
                 type="button"
-                class="block w-full px-3 py-2 text-left text-sm transition hover:bg-[#263e53] hover:text-white"
+                class="block w-full px-3 py-2 text-left text-[15px] transition hover:bg-[#263e53] hover:text-white"
                 :class="filters.genre === genre.slug ? 'bg-[#263e53] text-[#66c0f4]' : 'text-[#c7d5e0]'"
                 @click="filters.genre = filters.genre === genre.slug ? '' : genre.slug; applyFilters()"
               >
@@ -133,7 +133,7 @@
           <!-- Price filter -->
           <section class="bg-[#16202d] p-4">
             <div class="mb-3 flex items-center justify-between">
-              <h2 class="text-[11px] font-bold uppercase tracking-[0.16em] text-[#66c0f4]">
+              <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-[#66c0f4]">
                 Narrow by Price
               </h2>
               <button
@@ -170,7 +170,7 @@
           <!-- Catalog heading -->
           <div class="mb-4 flex flex-col justify-between gap-3 border-b border-[#33485c] pb-3 sm:flex-row sm:items-end">
             <div>
-              $1{{ catalogTitle }}$2
+              <h1 class="text-xl font-bold text-white sm:text-2xl">{{ catalogTitle }}</h1>
 
               <p class="mt-1 text-xs text-[#8f98a0]">
                 Showing {{ games.length }} of {{ pagination.total }} games
@@ -515,16 +515,62 @@ const applyPricePreset = () => {
 
   applyFilters()
 }
+const updateRouteFromFilters = async () => {
+  const query: Record<string, string> = {}
+
+  if (searchInput.value.trim()) {
+    query.q = searchInput.value.trim()
+  }
+
+  if (filters.genre) {
+    query.genre = filters.genre
+  }
+
+  if (filters.sort !== 'latest') {
+    query.sort = filters.sort
+  }
+
+  if (filters.priceType === 'free') {
+    query.is_free = 'true'
+  } else if (filters.priceType === 'paid') {
+    query.is_free = 'false'
+  }
+
+  if (filters.minPrice !== '') {
+    query.min_price = filters.minPrice
+  }
+
+  if (filters.maxPrice !== '') {
+    query.max_price = filters.maxPrice
+  }
+
+  if (pagination.page > 1) {
+    query.page = String(pagination.page)
+  }
+
+  const target = {
+    path: route.path,
+    query
+  }
+
+  if (router.resolve(target).fullPath === route.fullPath) {
+    await loadGames()
+    return
+  }
+
+  await router.push(target)
+}
+
 const applyFilters = async () => {
   pagination.page = 1
-  await loadGames()
+  await updateRouteFromFilters()
 }
 
 const changePage = async (page: number) => {
   if (page < 1 || page > pagination.totalPages) return
 
   pagination.page = page
-  await loadGames()
+  await updateRouteFromFilters()
 
   window.scrollTo({
     top: 0,
@@ -589,5 +635,4 @@ onMounted(async () => {
 watch(() => route.fullPath, async () => {
   syncFiltersFromRoute()
   await loadGames()
-})
-</script>
+})</script>
