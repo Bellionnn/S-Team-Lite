@@ -1,103 +1,195 @@
 import { defineStore } from 'pinia'
+import { watch } from 'vue'
 import { useToast } from '~/composables/useToast'
+import { useApi } from '~/composables/useApi'
+import { useAuthStore } from '~/stores/auth'
 
-export interface WishlistProduct {
+export interface WishlistGame {
   id: number
   name: string
+  slug: string
+  short_description?: string
+  description?: string
+  developer?: string
+  publisher?: string
+  release_date?: string | null
+  wishlist_created_at?: string
   price: number
   discount_price: number
-  stock: number
-  image_url: string
-  rating?: number
-  sold_count?: number
-  category?: {
-    id: number
-    name: string
-  }
+  currency: string
+  is_free: boolean
+  cover_image_url?: string
+  header_image_url?: string
+  rating_average?: number
+  rating_count?: number
+  genres?: { id: number; name: string; slug?: string }[]
+  tags?: { id: number; name: string; slug?: string }[]
+  media?: any[]
+  requirements?: any[]
+}
+
+interface WishlistResponse {
+  data: WishlistGame[]
 }
 
 export const useWishlistStore = defineStore('wishlist', () => {
   const { showToast } = useToast()
+  const api = useApi()
+  const authStore = useAuthStore()
 
-  const cookieWishlist = useCookie<WishlistProduct[]>('duka_wishlist', {
-    default: () => [],
-    maxAge: 60 * 60 * 24 * 30, // 30 days
-    sameSite: 'lax'
-  })
-
-  const items = ref<WishlistProduct[]>(Array.isArray(cookieWishlist.value) ? [...cookieWishlist.value] : [])
-
-  watch(
-    items,
-    (val) => {
-      cookieWishlist.value = val
-    },
-    { deep: true }
-  )
+  const items = ref<WishlistGame[]>([])
+  const isLoading = ref(false)
+  const isLoaded = ref(false)
 
   const totalCount = computed(() => items.value.length)
 
-  const isInWishlist = (productId: number) => {
-    return items.value.some((p) => p.id === productId)
-  }
+  const isInWishlist = (gameId: number) =>
+    items.value.some(game => game.id === gameId)
 
-  const toggleWishlist = (product: WishlistProduct) => {
-    const idx = items.value.findIndex((p) => p.id === product.id)
-    if (idx > -1) {
-      items.value.splice(idx, 1)
-      showToast(`Removed from Wishlist: ${product.name}`, 'info', 'Wishlist Updated')
+  async function fetchWishlist(force = false) {
+    if (!authStore.isAuthenticated) {
+      items.value = []
+      isLoaded.value = false
       return false
-    } else {
-      items.value.push({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        discount_price: product.discount_price,
-        stock: product.stock,
-        image_url: product.image_url,
-        rating: product.rating,
-        sold_count: product.sold_count,
-        category: product.category
-      })
-      showToast(`Added to Wishlist: ${product.name}`, 'success', 'Wishlist Updated')
+    }
+
+    if (isLoading.value) return false
+    if (isLoaded.value && !force) return true
+
+    isLoading.value = true
+
+    try {
+      const response = await api.apiFetch<WishlistResponse>('/wishlist')
+      items.value = Array.isArray(response.data) ? response.data : []
+      isLoaded.value = true
       return true
+    } catch (error: any) {
+      items.value = []
+      isLoaded.value = false
+      showToast(
+        error?.data?.message || 'Gagal memuat Wishlist.',
+        'error',
+        'Wishlist'
+      )
+      return false
+    } finally {
+      isLoading.value = false
     }
   }
 
-  const addToWishlist = (product: WishlistProduct) => {
-    if (!isInWishlist(product.id)) {
-      items.value.push({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        discount_price: product.discount_price,
-        stock: product.stock,
-        image_url: product.image_url,
-        rating: product.rating,
-        sold_count: product.sold_count,
-        category: product.category
+  async function toggleWishlist(game: WishlistGame) {
+    if (!authStore.isAuthenticated) {
+      showToast('Silakan login untuk menggunakan Wishlist.', 'warning', 'Authentication')
+      await navigateTo('/login')
+      return false
+    }
+
+    if (!isLoaded.value) {
+      const loaded = await fetchWishlist()
+      if (!loaded) return false
+    }
+
+    if (isInWishlist(game.id)) {
+      return await removeFromWishlist(game.id)
+    }
+
+    try {
+      await api.apiFetch(`/wishlist/${game.id}`, {
+        method: 'POST'
       })
-      showToast(`Added to Wishlist: ${product.name}`, 'success', 'Wishlist Updated')
+
+      items.value.push(game)
+      showToast(`Added ${game.name} to Wishlist.`, 'success', 'Wishlist Updated')
+      return true
+    } catch (error: any) {
+      showToast(
+        error?.data?.message || 'Gagal menambahkan game ke Wishlist.',
+        'error',
+        'Wishlist'
+      )
+      return false
     }
   }
 
-  const removeFromWishlist = (productId: number) => {
-    const idx = items.value.findIndex((p) => p.id === productId)
-    if (idx > -1) {
-      const removed = items.value.splice(idx, 1)[0]
-      showToast(`Removed from Wishlist: ${removed.name}`, 'info', 'Wishlist Updated')
+  async function addToWishlist(game: WishlistGame) {
+    if (isInWishlist(game.id)) return true
+    return await toggleWishlist(game)
+  }
+
+  async function removeFromWishlist(gameId: number) {
+    if (!authStore.isAuthenticated) {
+      await navigateTo('/login')
+      return false
+    }
+
+    try {
+      await api.apiFetch(`/wishlist/${gameId}`, {
+        method: 'DELETE'
+      })
+
+      const removed = items.value.find(game => game.id === gameId)
+      items.value = items.value.filter(game => game.id !== gameId)
+
+      if (removed) {
+        showToast(`Removed ${removed.name} from Wishlist.`, 'info', 'Wishlist Updated')
+      }
+
+      return true
+    } catch (error: any) {
+      showToast(
+        error?.data?.message || 'Gagal menghapus game dari Wishlist.',
+        'error',
+        'Wishlist'
+      )
+      return false
     }
   }
 
-  const clearWishlist = () => {
-    items.value = []
-    showToast('Wishlist has been cleared', 'info', 'Wishlist Cleared')
+  async function clearWishlist() {
+    if (!authStore.isAuthenticated) return false
+
+    const gameIds = items.value.map(game => game.id)
+
+    try {
+      await Promise.all(
+        gameIds.map(gameId =>
+          api.apiFetch(`/wishlist/${gameId}`, { method: 'DELETE' })
+        )
+      )
+
+      items.value = []
+      showToast('Wishlist berhasil dikosongkan.', 'info', 'Wishlist Cleared')
+      return true
+    } catch (error: any) {
+      await fetchWishlist(true)
+      showToast(
+        error?.data?.message || 'Gagal mengosongkan Wishlist.',
+        'error',
+        'Wishlist'
+      )
+      return false
+    }
   }
+
+  watch(
+    () => authStore.token,
+    token => {
+      items.value = []
+      isLoaded.value = false
+
+      if (token) {
+        void fetchWishlist()
+      }
+    }
+  )
 
   return {
     items,
     totalCount,
+    isLoading,
+    isLoaded,
     isInWishlist,
+    fetchWishlist,
     toggleWishlist,
     addToWishlist,
     removeFromWishlist,

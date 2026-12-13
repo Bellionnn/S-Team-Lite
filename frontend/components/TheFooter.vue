@@ -1,191 +1,437 @@
 
 <template>
-  <footer class="steam-footer">
+  <footer class="manga-footer">
     <div class="footer-inner">
-      <div class="footer-divider"></div>
-
-      <div class="footer-main">
+      <div class="footer-top">
         <div class="footer-brand">
           <NuxtLink to="/" class="brand-logo">
-            <span class="brand-mark">D</span>
-            <span>DUKAMARKET</span>
+            <span class="brand-mark">GS</span>
+            <span class="brand-name">
+              <strong>[GS]</strong> Game Store
+            </span>
           </NuxtLink>
 
-          <p class="brand-description">
-            Your destination for discovering and exploring digital games.
+          <p>
+            Discover your next adventure.
+            Explore games, collect favorites, and enjoy every story.
           </p>
+
+          <div class="brand-stamp">PLAY · DISCOVER · REPEAT</div>
         </div>
 
         <div class="footer-links">
           <div class="footer-column">
-            <h3>STORE</h3>
+            <h3>THE STORE</h3>
             <NuxtLink to="/">Home</NuxtLink>
             <NuxtLink to="/games">Browse Games</NuxtLink>
             <NuxtLink to="/games?sort=latest">New Releases</NuxtLink>
+            <NuxtLink to="/games?sort=popular">Popular Games</NuxtLink>
           </div>
 
           <div class="footer-column">
             <h3>ACCOUNT</h3>
-            <NuxtLink to="/login">Sign In</NuxtLink>
-            <NuxtLink to="/register">Create Account</NuxtLink>
+            <template v-if="!authStore.isAuthenticated">
+              <NuxtLink to="/login">Sign In</NuxtLink>
+              <NuxtLink to="/register">Create Account</NuxtLink>
+            </template>
+            <template v-else>
+              <NuxtLink to="/wishlist">Your Wishlist</NuxtLink>
+              <NuxtLink to="/game-orders">Order History</NuxtLink>
+              <NuxtLink to="/games">Continue Browsing</NuxtLink>
+            </template>
           </div>
 
           <div class="footer-column">
-            <h3>DUKAMARKET</h3>
-            <span>Digital Game Store</span>
-            <span>Discover New Games</span>
-            <span>Explore Your Collection</span>
+            <h3>SUPPORT</h3>
+            <a href="mailto:support@dukamarket.test">Contact Support</a>
+            <a href="mailto:support@dukamarket.test?subject=Help%20with%20%5BGS%5D%20Game%20Store">Help & Questions</a>
+          </div>
+
+          <div class="footer-column">
+            <h3>MORE</h3>
+            <NuxtLink to="/games">Explore All Games</NuxtLink>
+            <NuxtLink to="/games?sort=latest">What's New</NuxtLink>
+            <NuxtLink to="/games?sort=popular">Top Games</NuxtLink>
+            <NuxtLink to="/wishlist">Your Collection</NuxtLink>
+            <NuxtLink to="/game-orders">Your Purchases</NuxtLink>
           </div>
         </div>
       </div>
 
-      <div class="footer-divider"></div>
+      <section v-if="!authStore.isAuthenticated" class="footer-cta">
+        <div class="cta-copy">
+          <span class="cta-kicker">YOUR NEXT ADVENTURE AWAITS</span>
+          <h2>JOIN THE GAME STORE!</h2>
+          <p>Sign in and discover games picked for your next adventure.</p>
+        </div>
+        <div class="cta-actions">
+          <NuxtLink to="/login" class="cta-primary">SIGN IN</NuxtLink>
+          <NuxtLink to="/register" class="cta-secondary">CREATE ACCOUNT</NuxtLink>
+        </div>
+        <span class="cta-decoration">GO!</span>
+      </section>
+
+      <section v-else class="footer-cta">
+        <div class="cta-copy">
+          <span class="cta-kicker">WELCOME BACK, PLAYER</span>
+          <h2>READY FOR YOUR NEXT ADVENTURE?</h2>
+          <p>Continue exploring and find your next favorite game.</p>
+        </div>
+        <div class="cta-actions">
+          <NuxtLink to="/games" class="cta-primary">EXPLORE GAMES</NuxtLink>
+          <NuxtLink to="/wishlist" class="cta-secondary">MY WISHLIST</NuxtLink>
+        </div>
+        <span class="cta-decoration">GO!</span>
+      </section>
+
+      <div class="footer-legal">
+        <p>
+          © {{ currentYear }} [GS] Game Store. All rights reserved.
+          All trademarks are property of their respective owners.
+        </p>
+
+        <div class="footer-legal-links">
+          <NuxtLink to="/">About [GS] Game Store</NuxtLink>
+          <span>/</span>
+          <a href="mailto:support@dukamarket.test">Contact</a>
+        </div>
+      </div>
 
       <div class="footer-bottom">
-        <p>
-          © {{ currentYear }} DukaMarket. All rights reserved.
-        </p>
-
-        <p class="footer-disclaimer">
-          DukaMarket is an independent digital game marketplace.
-        </p>
+        <span>[GS] GAME STORE — DIGITAL GAME STORE</span>
+        <span>DISCOVER. PLAY. ENJOY.</span>
       </div>
     </div>
   </footer>
 </template>
 
 <script setup>
+import { useAuthStore } from '~/stores/auth'
+
+const authStore = useAuthStore()
 const currentYear = new Date().getFullYear()
 </script>
 
 <style scoped>
-.steam-footer {
+.manga-footer {
+  position: relative;
   width: 100%;
-  background: #171a21;
-  color: #8f98a0;
-  padding: 42px 24px 28px;
+  overflow: hidden;
+  padding: 48px 28px 25px;
+  background: #F5F4EE;
+  color: #121212;
+  border-top: 4px solid #121212;
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.manga-footer::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 190px;
+  height: 190px;
+  content: "";
+  opacity: 0.12;
+  pointer-events: none;
+  background-image: radial-gradient(#121212 1.2px, transparent 1.2px);
+  background-size: 7px 7px;
+  mask-image: linear-gradient(135deg, #000, transparent 75%);
+}
+
 .footer-inner {
-  max-width: 940px;
+  position: relative;
+  max-width: 1180px;
   margin: 0 auto;
 }
 
-.footer-divider {
-  height: 1px;
-  background: #363c44;
-  margin: 0 0 28px;
-}
-
-.footer-main {
+.footer-top {
   display: flex;
   justify-content: space-between;
-  gap: 48px;
-  padding: 4px 0 30px;
+  gap: 55px;
+  padding: 8px 0 38px;
 }
 
 .footer-brand {
-  max-width: 260px;
+  flex: 0 0 245px;
 }
 
 .brand-logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  color: #c7d5e0;
+  gap: 11px;
+  color: #121212;
   text-decoration: none;
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: 1px;
 }
 
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 5px;
-  background: linear-gradient(135deg, #66c0f4, #1a9fff);
-  color: #171a21;
-  font-size: 22px;
+  width: 43px;
+  height: 43px;
+  color: #fff;
+  background: #DC143C;
+  border: 2px solid #121212;
+  box-shadow: 4px 4px 0 #121212;
+  font-size: 17px;
+  font-weight: 1000;
+  transform: skew(-5deg);
 }
 
-.brand-description {
-  margin-top: 14px;
-  color: #8f98a0;
+.brand-name {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: -0.7px;
+}
+
+.brand-name strong {
+  color: #DC143C;
+}
+
+.footer-brand > p {
+  max-width: 235px;
+  margin: 19px 0 17px;
+  color: #555;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.8;
+}
+
+.brand-stamp {
+  display: inline-block;
+  padding: 7px 10px;
+  color: #DC143C;
+  border: 2px solid #DC143C;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  transform: rotate(-3deg);
 }
 
 .footer-links {
-  display: flex;
-  gap: 58px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(105px, 1fr));
+  gap: 30px;
+  flex: 1;
 }
 
 .footer-column {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-width: 110px;
+  align-items: flex-start;
+  gap: 12px;
 }
 
 .footer-column h3 {
-  margin-bottom: 5px;
-  color: #c7d5e0;
+  margin: 0 0 7px;
+  padding-bottom: 8px;
+  color: #121212;
+  border-bottom: 3px solid #DC143C;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-weight: 1000;
+  letter-spacing: 1.2px;
 }
 
-.footer-column a,
-.footer-column span {
-  color: #8f98a0;
+.footer-column a {
+  color: #555;
   font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color 0.2s, transform 0.2s;
+}
+
+.footer-column a:hover,
+.footer-legal-links a:hover {
+  color: #DC143C;
+  transform: translateX(3px);
+}
+
+.footer-cta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  overflow: hidden;
+  margin: 5px 0 32px;
+  padding: 27px 32px;
+  background: #fff;
+  border: 2px solid #121212;
+  box-shadow: 7px 7px 0 #121212;
+}
+
+.cta-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.cta-kicker {
+  color: #DC143C;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.cta-copy h2 {
+  margin: 8px 0;
+  color: #121212;
+  font-size: 23px;
+  font-weight: 1000;
+  letter-spacing: -0.7px;
+}
+
+.cta-copy p {
+  margin: 0;
+  color: #666;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cta-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cta-primary,
+.cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 19px;
+  border: 2px solid #121212;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.cta-primary {
+  color: #fff;
+  background: #DC143C;
+  box-shadow: 3px 3px 0 #121212;
+}
+
+.cta-secondary {
+  color: #121212;
+  background: #F5F4EE;
+}
+
+.cta-primary:hover,
+.cta-secondary:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 #121212;
+}
+
+.cta-decoration {
+  position: absolute;
+  right: 20px;
+  bottom: -23px;
+  color: rgba(220, 20, 60, 0.07);
+  font-size: 110px;
+  font-weight: 1000;
+  font-style: italic;
+  line-height: 1;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.footer-legal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding-top: 20px;
+  border-top: 2px solid #121212;
+  color: #666;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.footer-legal p {
+  margin: 0;
+}
+
+.footer-legal-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.footer-legal-links a {
+  color: #555;
+  font-weight: 700;
   text-decoration: none;
   transition: color 0.2s;
-}
-
-.footer-column a:hover {
-  color: #66c0f4;
 }
 
 .footer-bottom {
   display: flex;
   justify-content: space-between;
-  gap: 20px;
-  color: #626b73;
-  font-size: 11px;
-  line-height: 1.6;
+  gap: 15px;
+  margin-top: 17px;
+  color: #777;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
 }
 
-.footer-disclaimer {
-  text-align: right;
-}
-
-@media (max-width: 700px) {
-  .steam-footer {
-    padding: 32px 20px 24px;
-  }
-
-  .footer-main {
+@media (max-width: 900px) {
+  .footer-top {
     flex-direction: column;
-    gap: 30px;
+    gap: 35px;
   }
 
   .footer-links {
-    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .footer-brand {
+    flex-basis: auto;
+  }
+}
+
+@media (max-width: 650px) {
+  .manga-footer {
+    padding: 35px 18px 22px;
+  }
+
+  .footer-links {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px;
+    row-gap: 28px;
   }
 
-  .footer-bottom {
+  .footer-cta {
+    align-items: flex-start;
     flex-direction: column;
-    gap: 8px;
+    padding: 23px 20px;
   }
 
-  .footer-disclaimer {
-    text-align: left;
+  .cta-copy h2 {
+    font-size: 19px;
+  }
+
+  .footer-legal,
+  .footer-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .footer-legal-links {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 380px) {
+  .cta-actions {
+    align-items: stretch;
+    flex-direction: column;
+    width: 100%;
   }
 }
 </style>

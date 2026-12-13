@@ -169,7 +169,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  const logout = () => {
+  const logout = (redirectTo = '/login') => {
     token.value = null
     user.value = null
 
@@ -178,7 +178,7 @@ export const useAuthStore = defineStore('auth', () => {
     legacyTokenCookie.value = null
     legacyUserCookie.value = null
 
-    navigateTo('/login')
+    return navigateTo(redirectTo)
   }
 
   const fetchMe = async () => {

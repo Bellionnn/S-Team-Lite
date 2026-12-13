@@ -3,7 +3,22 @@
   <div class="steam-home">
     <TheHeader />
 
-    <main class="store-container">
+    <!-- PUBLISHER PROMOTION BANNER -->
+    <section v-if="activePublisherBanner" class="publisher-banner-section">
+      <NuxtLink
+        :to="activePublisherBanner.link_url || '/games'"
+        class="publisher-banner-link"
+        :aria-label="activePublisherBanner.title"
+      >
+        <img
+        :src="activePublisherBanner.image_url"
+        :alt="activePublisherBanner.title"
+        />
+      </NuxtLink>
+    </section>
+      <main class="store-container">
+
+
       <!-- FEATURED -->
       <section class="featured-section">
         <div class="section-heading">
@@ -15,7 +30,8 @@
         </div>
 
         <template v-else-if="selectedGame">
-          <div class="featured-stage">
+          <div
+            class="featured-stage">
             <!-- PREVIOUS PREVIEW -->
             <button
               v-if="featuredGames.length > 1"
@@ -31,7 +47,13 @@
             </button>
 
             <!-- MAIN FEATURE -->
-            <div class="featured-card">
+            <Transition name="featured-fade">
+              <div
+                :key="selectedGame.id"
+                class="featured-card"
+                @mouseenter="isFeaturedHovered = true"
+                @mouseleave="isFeaturedHovered = false"
+              >
               <NuxtLink
                 :to="`/games/${selectedGame.slug}`"
                 class="featured-cover"
@@ -82,7 +104,7 @@
                 </div>
 
                 <div class="feature-price">
-                  <span v-if="selectedGame.is_free" class="free-label">
+                  <span v-if="selectedGame.is_free" class="free-label home-free-price">
                     Free to Play
                   </span>
 
@@ -100,10 +122,30 @@
                     </div>
                   </template>
 
-                  <strong v-else>
+                  <strong v-else class="home-regular-price">
                     {{ formatRupiah(selectedGame.price) }}
                   </strong>
                 </div>
+              </div>
+              </div>
+            </Transition>
+
+            <div class="featured-info-bubble" :class="{ 'is-visible': isFeaturedHovered }">
+              <strong class="info-game-title">{{ selectedGame.name }}</strong>
+              <div class="info-release">Release Date: {{ featuredReleaseDate }}</div>
+              <p class="info-description">
+                {{ selectedGame.short_description || selectedGame.description || 'No description available.' }}
+              </p>
+              <div class="info-reviews">
+                <strong>User Reviews</strong>
+                <span v-if="Number(selectedGame.rating_count) > 0">
+                  {{ Number(selectedGame.rating_average).toFixed(1) }}/10 · {{ selectedGame.rating_count }} Reviews
+                </span>
+                <span v-else>No user reviews yet</span>
+              </div>
+              <div class="info-tags">
+                <span v-for="tag in selectedGame.tags || []" :key="tag.id">{{ tag.name }}</span>
+                <span v-if="!selectedGame.tags?.length">No tags</span>
               </div>
             </div>
 
@@ -148,51 +190,45 @@
           <NuxtLink to="/games">Explore the Store</NuxtLink>
         </div>
 
-        <div v-if="specialOffers.length" class="discounts-layout">
-          <NuxtLink
-            v-for="(game, index) in specialOffers.slice(0, 3)"
-            :key="game.id"
-            :to="`/games/${game.slug}`"
-            class="discount-card"
-            :class="`discount-card-${index + 1}`"
-          >
-            <div class="discount-image">
-              <img
-                v-if="game.header_image_url || game.cover_image_url"
-                :src="game.header_image_url || game.cover_image_url"
-                :alt="game.name"
-                loading="lazy"
-              />
-              <div v-else class="no-image">{{ game.name }}</div>
-              <span class="deal-label">
-                {{ index === 2 ? "TODAY'S DEAL" : 'SPECIAL DEAL' }}
-              </span>
-            </div>
-
-            <div class="discount-info">
-              <h3>{{ game.name }}</h3>
-              <div class="discount-price-row">
-                <span class="discount-badge">
-                  -{{ discountPercent(game) }}%
-                </span>
-                <div class="price-stack">
-                  <span class="old-price">
-                    {{ formatRupiah(game.price) }}
-                  </span>
-                  <strong>{{ formatRupiah(game.discount_price) }}</strong>
-                </div>
-              </div>
-            </div>
-          </NuxtLink>
+        <div v-if="specialOffers.length" class="home-carousel-block">
+  <div class="home-carousel-shell">
+    <button type="button" class="home-carousel-arrow" aria-label="Previous discounts" @click="discountsIndex = (discountsIndex - 1 + specialOffers.length) % specialOffers.length">‹</button>
+    <div class="discounts-layout home-carousel-track">
+      <NuxtLink
+        v-for="(game, index) in visibleCarouselItems(specialOffers, discountsIndex, 5)"
+        :key="game.id"
+        :to="`/games/${game.slug}`"
+        class="discount-card"
+        :class="`discount-card-${index + 1}`"
+      >
+        <div class="discount-image">
+          <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
+          <div v-else class="no-image">{{ game.name }}</div>
+          <span class="deal-label">{{ index === 2 ? "TODAY'S DEAL" : 'SPECIAL DEAL' }}</span>
         </div>
-
-        <div v-else class="empty-section">
+        <div class="discount-info">
+          <div class="home-price-row discount-price-row">
+            <span class="home-discount">-{{ discountPercent(game) }}%</span>
+            <div class="home-price-bar">
+              <del>{{ formatRupiah(game.price) }}</del>
+              <strong>{{ formatRupiah(game.discount_price) }}</strong>
+            </div>
+          </div>
+        </div>
+      </NuxtLink>
+    </div>
+    <button type="button" class="home-carousel-arrow" aria-label="Next discounts" @click="discountsIndex = (discountsIndex + 1) % specialOffers.length">›</button>
+  </div>
+  <div v-if="specialOffers.length > 5" class="home-carousel-dots">
+    <button v-for="(_, dotIndex) in specialOffers" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: discountsIndex === dotIndex }" :aria-label="`Go to discount ${dotIndex + 1}`" @click="discountsIndex = dotIndex"></button>
+  </div>
+</div>        <div v-else class="empty-section">
           No discounts available right now.
         </div>
       </section>
 
       <!-- RECOMMENDED FRANCHISE -->
-      <section class="store-section">
+      <section v-if="authStore.isAuthenticated" class="store-section">
         <div class="section-heading">
           <h2>Recommended Franchise</h2>
           <span v-if="franchiseName">{{ franchiseName }}</span>
@@ -216,7 +252,7 @@
             </div>
             <div class="franchise-info">
               <h3>{{ game.name }}</h3>
-              <p>{{ game.developer || game.publisher || 'DukaMarket Game' }}</p>
+              <p>{{ game.developer || game.publisher || '[GS] Game Store Game' }}</p>
               <strong>
                 {{ game.is_free ? 'Free' : formatRupiah(hasDiscount(game) ? game.discount_price : game.price) }}
               </strong>
@@ -230,42 +266,105 @@
       </section>
 
       <!-- YOUR PERSONAL CALENDAR -->
-      <section class="store-section">
-        <div class="section-heading">
-          <h2>Your Personal Calendar</h2>
-          <span>Upcoming Releases</span>
-        </div>
+      <section v-if="authStore.isAuthenticated" class="store-section">
+  <div class="section-heading calendar-section-heading">
+  <div class="calendar-heading-copy">
+    <h2>Your Personal Calendar</h2>
+    <span>A personalized-for-you list of new and upcoming games</span>
+  </div>
+  <NuxtLink v-if="calendarAllGames.length" to="/games" class="calendar-explore-button">Explore More</NuxtLink>
+</div>
 
-        <div v-if="calendarGames.length" class="calendar-list">
-          <NuxtLink
-            v-for="game in calendarGames"
-            :key="game.id"
-            :to="`/games/${game.slug}`"
-            class="calendar-row"
-          >
-            <div class="calendar-date">
-              <strong>{{ formatReleaseDate(game.release_date, 'day') }}</strong>
-              <span>{{ formatReleaseDate(game.release_date, 'month') }}</span>
-            </div>
-            <div class="calendar-info">
-              <h3>{{ game.name }}</h3>
-              <p>{{ game.developer || game.publisher || 'DukaMarket Game' }}</p>
-            </div>
-            <span class="calendar-status">Coming Soon</span>
-          </NuxtLink>
-        </div>
+  <div v-if="calendarAllGames.length" class="calendar-board">
 
-        <div v-else class="empty-section">
-          No upcoming releases scheduled.
+    <div class="calendar-panel-row">
+      <button
+        type="button"
+        class="calendar-nav-arrow"
+        :disabled="calendarPage === 0"
+        aria-label="Previous dates"
+        @click="calendarPage = 0"
+      >‹</button>
+      <div class="calendar-panels-scroll">
+        <div class="calendar-panels">
+        <article
+          v-for="panel in calendarVisiblePanels"
+          :key="panel.key"
+          class="calendar-panel"
+          :class="calendarPage === 0 ? 'calendar-panel-released' : 'calendar-panel-upcoming'"
+        >
+          <div class="calendar-panel-date">
+            <strong>{{ formatCalendarPanelDate(panel.date, 'weekday') }} {{ formatCalendarPanelDate(panel.date, 'date') }}</strong>
+          </div>
+
+          <div class="calendar-panel-games">
+            <NuxtLink
+              v-for="game in panel.games.slice(0, 2)"
+              :key="game.id"
+              :to="`/games/${game.slug}`"
+              class="calendar-panel-game"
+              :title="game.name"
+            >
+              <img
+                v-if="game.header_image_url || game.cover_image_url"
+                :src="game.header_image_url || game.cover_image_url"
+                :alt="game.name"
+                loading="lazy"
+              />
+              <span v-else>{{ game.name }}</span>
+            </NuxtLink>
+
+            <span v-if="panel.games.length > 2" class="calendar-more">
+              +{{ panel.games.length - 2 }} more
+            </span>
+
+            <span v-if="!panel.games.length" class="calendar-no-games">
+              No releases
+            </span>
+          </div>
+        </article>
         </div>
-      </section>
+      </div>
+      <button
+        type="button"
+        class="calendar-nav-arrow"
+        :disabled="calendarPage === 1"
+        aria-label="Next dates"
+        @click="calendarPage = 1"
+      >›</button>
+    </div>
+
+    <div class="calendar-navigation">
+
+      <div class="calendar-pagination">
+        <button
+          type="button"
+          class="calendar-page-capsule"
+          :class="{ 'is-active': calendarPage === 0 }"
+          aria-label="Recently released dates"
+          @click="calendarPage = 0"
+        ></button>
+        <button
+          type="button"
+          class="calendar-page-capsule"
+          :class="{ 'is-active': calendarPage === 1 }"
+          aria-label="Upcoming release dates"
+          @click="calendarPage = 1"
+        ></button>
+      </div></div>
+  </div>
+
+  <div v-else class="empty-section">
+    No release dates available.
+  </div>
+</section>
 
             <!-- STEAM STYLE RECOMMENDATIONS -->
 
-      <section class="store-section steam-recommendations-section">
+      <section v-if="authStore.isAuthenticated" class="store-section steam-recommendations-section">
         <div class="section-heading">
           <h2>Recommended Based on the Games You Play</h2>
-          <NuxtLink to="/games">Customize, Explore by Tag, &amp; More</NuxtLink>
+          <NuxtLink to="/games" class="recommendation-explore-button">Customize, Explore by Tag, &amp; More</NuxtLink>
         </div>
 
         <div class="recommendation-carousel">
@@ -296,12 +395,15 @@
                 <div v-else class="no-image">{{ game.name }}</div>
               </div>
               <div class="recommendation-feature-price">
-                <span v-if="game.is_free">Free To Play</span>
-                <template v-else-if="hasDiscount(game)">
-                  <del>{{ formatRupiah(game.price) }}</del>
-                  <strong>{{ formatRupiah(game.discount_price) }}</strong>
-                </template>
-                <strong v-else>{{ formatRupiah(game.price) }}</strong>
+                <span v-if="game.is_free" class="home-free-price">Free To Play</span>
+                <div v-else-if="hasDiscount(game)" class="home-price-row">
+                  <span class="home-discount">-{{ discountPercent(game) }}%</span>
+                  <div class="home-price-bar">
+                    <del>{{ formatRupiah(game.price) }}</del>
+                    <strong>{{ formatRupiah(game.discount_price) }}</strong>
+                  </div>
+                </div>
+                <strong v-else class="home-regular-price">{{ formatRupiah(game.price) }}</strong>
               </div>
             </NuxtLink>
           </div>
@@ -332,108 +434,108 @@
         </div>
       </section>
 
-      <section class="store-section steam-recommendations-section">
+      <section v-if="authStore.isAuthenticated" class="store-section steam-recommendations-section">
         <div class="section-heading">
           <h2>Because You Played {{ recommendationBaseGame?.name || 'These Games' }}</h2>
-          <NuxtLink to="/games">View More</NuxtLink>
         </div>
 
-        <div v-if="becauseYouPlayedGames.length" class="because-played-grid">
-          <NuxtLink
-            v-for="game in becauseYouPlayedGames.slice(0, 4)"
-            :key="game.id"
-            :to="`/games/${game.slug}`"
-            class="because-played-card"
-          >
-            <div class="because-played-image">
-              <img
-                v-if="game.header_image_url || game.cover_image_url"
-                :src="game.header_image_url || game.cover_image_url"
-                :alt="game.name"
-                loading="lazy"
-              />
-              <div v-else class="no-image">{{ game.name }}</div>
-            </div>
-
-            <div class="because-played-tags">
-              <span
-                v-for="genre in (game.genres || []).slice(0, 5)"
-                :key="genre.id"
-              >
-                {{ genre.name }}
-              </span>
-              <span v-if="game.is_free">Free to Play</span>
-            </div>
-
-            <div class="because-played-footer">
-              <h3>{{ game.name }}</h3>
-              <span v-if="game.is_free">Free</span>
-              <template v-else-if="hasDiscount(game)">
-                <del>{{ formatRupiah(game.price) }}</del>
-                <strong>{{ formatRupiah(game.discount_price) }}</strong>
-              </template>
-              <strong v-else>{{ formatRupiah(game.price) }}</strong>
-            </div>
-          </NuxtLink>
+        <div v-if="becauseYouPlayedGames.length" class="home-carousel-block">
+  <div class="home-carousel-shell">
+    <button type="button" class="home-carousel-arrow" aria-label="Previous games" @click="becausePlayedIndex = (becausePlayedIndex - 1 + becauseYouPlayedGames.length) % becauseYouPlayedGames.length">‹</button>
+    <div class="because-played-grid home-carousel-track because-played-track">
+      <NuxtLink v-for="game in visibleCarouselItems(becauseYouPlayedGames, becausePlayedIndex, 4)" :key="game.id" :to="`/games/${game.slug}`" class="because-played-card">
+        <div class="because-played-image">
+          <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
+          <div v-else class="no-image">{{ game.name }}</div>
         </div>
-
-        <div v-else class="empty-section">
+        <div class="because-played-tags">
+          <span v-for="genre in (game.genres || []).slice(0, 5)" :key="genre.id">{{ genre.name }}</span>
+          <span v-if="game.is_free">Free to Play</span>
+        </div>
+        <div class="because-played-footer">
+          <span v-if="game.is_free" class="home-free-price">Free To Play</span>
+          <div v-else-if="hasDiscount(game)" class="home-price-row">
+            <span class="home-discount">-{{ discountPercent(game) }}%</span>
+            <div class="home-price-bar">
+              <del>{{ formatRupiah(game.price) }}</del>
+              <strong>{{ formatRupiah(game.discount_price) }}</strong>
+            </div>
+          </div>
+          <strong v-else class="home-regular-price">{{ formatRupiah(game.price) }}</strong>
+        </div>
+      </NuxtLink>
+    </div>
+    <button type="button" class="home-carousel-arrow" aria-label="Next games" @click="becausePlayedIndex = (becausePlayedIndex + 1) % becauseYouPlayedGames.length">›</button>
+  </div>
+  <div v-if="becauseYouPlayedGames.length > 4" class="home-carousel-dots">
+    <button v-for="(_, dotIndex) in becauseYouPlayedGames" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: becausePlayedIndex === dotIndex }" :aria-label="`Go to game ${dotIndex + 1}`" @click="becausePlayedIndex = dotIndex"></button>
+  </div>
+</div>        <div v-else class="empty-section">
           More personalized recommendations will appear here.
         </div>
       </section>
 
-      <NuxtLink to="/games" class="discovery-queue-banner">
+      <NuxtLink :to="authStore.isAuthenticated ? '/games' : '/login'" class="discovery-queue-banner">
         <div class="discovery-queue-content">
           <span>Explore Your Discovery Queue</span>
           <p>Discover your next favorite game from our collection</p>
         </div>
-          <div class="discovery-queue-action">Explore Games →</div>
+          <div class="discovery-queue-action">{{ authStore.isAuthenticated ? 'Explore Games →' : 'Sign in' }}</div>
       </NuxtLink>
 
-      <section
-        v-for="tagSection in recommendationTagSections"
-        :key="tagSection.name"
-        class="store-section steam-recommendations-section"
-      >
-        <div class="recommendation-tag-heading">
-          <div>
+      <div class="recommendation-tag-sections">
+        <section
+          v-for="tagSection in recommendationTagSections"
+          :key="tagSection.name"
+          class="recommendation-tag-panel"
+        >
+          <div class="recommendation-tag-heading">
             <h2>{{ tagSection.name }}</h2>
             <p>Recommended tag based on what you play</p>
           </div>
-          <NuxtLink :to="`/games?genre=${tagSection.slug}`">
-            View More →
-          </NuxtLink>
-        </div>
 
-        <div class="recommendation-tag-grid">
+          <div class="recommendation-tag-content">
+            <div class="recommendation-tag-grid">
+            <NuxtLink
+              v-for="game in tagSection.games.slice(0, 4)"
+              :key="game.id"
+              :to="`/games/${game.slug}`"
+              class="recommendation-tag-card"
+            >
+              <div class="recommendation-tag-image">
+                <img
+                  v-if="game.header_image_url || game.cover_image_url"
+                  :src="game.header_image_url || game.cover_image_url"
+                  :alt="game.name"
+                  loading="lazy"
+                />
+                <div v-else class="no-image"></div>
+              </div>
+              <div class="recommendation-tag-info">
+                
+                
+                <span v-if="game.is_free" class="recommendation-tag-free">Free To Play</span>
+                <div v-else-if="hasDiscount(game)" class="recommendation-tag-price-row">
+                  <span class="recommendation-tag-discount">-{{ discountPercent(game) }}%</span>
+                  <div class="recommendation-tag-price-bar">
+                    <del>{{ formatRupiah(game.price) }}</del>
+                    <strong>{{ formatRupiah(game.discount_price) }}</strong>
+                  </div>
+                </div>
+                <strong v-else class="recommendation-tag-regular">{{ formatRupiah(game.price) }}</strong>
+              </div>
+            </NuxtLink>
+            </div>
+          </div>
+
           <NuxtLink
-            v-for="game in tagSection.games"
-            :key="game.id"
-            :to="`/games/${game.slug}`"
-            class="recommendation-tag-card"
+            :to="`/games?genre=${tagSection.slug}`"
+            class="recommendation-tag-see-more"
           >
-            <div class="recommendation-tag-image">
-              <img
-                v-if="game.header_image_url || game.cover_image_url"
-                :src="game.header_image_url || game.cover_image_url"
-                :alt="game.name"
-                loading="lazy"
-              />
-              <div v-else class="no-image">{{ game.name }}</div>
-            </div>
-            <div class="recommendation-tag-info">
-              <h3>{{ game.name }}</h3>
-              <p>{{ game.developer || game.publisher || 'DukaMarket Game' }}</p>
-              <span v-if="game.is_free">Free To Play</span>
-              <template v-else-if="hasDiscount(game)">
-                <del>{{ formatRupiah(game.price) }}</del>
-                <strong>{{ formatRupiah(game.discount_price) }}</strong>
-              </template>
-              <strong v-else>{{ formatRupiah(game.price) }}</strong>
-            </div>
+            See More
           </NuxtLink>
-        </div>
-      </section>
+        </section>
+      </div>
 <!-- POPULAR NEW RELEASES -->
       <section class="store-section popular-new-releases-section">
         <div class="steam-section-heading">
@@ -455,15 +557,13 @@
 
         <div class="catalog-layout">
           <div class="catalog-game-list">
-            <button
+            <NuxtLink
               v-for="game in catalogGames.slice(0, 10)"
               :key="game.id"
-              type="button"
-              class="catalog-game-row"
+              :to="`/games/${game.slug}`"`r`n              class="catalog-game-row"
               :class="{ active: selectedCatalogGame?.id === game.id }"
               @mouseenter="selectCatalogGame(game)"
               @focus="selectCatalogGame(game)"
-              @click="selectCatalogGame(game)"
             >
               <div class="catalog-row-image">
                 <img
@@ -480,15 +580,17 @@
                 <small v-if="game.release_date">Released: {{ formatReleaseDate(game.release_date, 'month') }}</small>
               </div>
               <div class="catalog-row-price">
-                <span v-if="game.is_free" class="free-label">Free</span>
-                <template v-else-if="hasDiscount(game)">
-                  <span class="catalog-discount">-{{ discountPercent(game) }}%</span>
-                  <del>{{ formatRupiah(game.price) }}</del>
-                  <strong>{{ formatRupiah(game.discount_price) }}</strong>
-                </template>
-                <strong v-else>{{ formatRupiah(game.price) }}</strong>
+                <span v-if="game.is_free" class="home-free-price">Free To Play</span>
+                <div v-else-if="hasDiscount(game)" class="home-price-row">
+                  <span class="home-discount">-{{ discountPercent(game) }}%</span>
+                  <div class="home-price-bar">
+                    <del>{{ formatRupiah(game.price) }}</del>
+                    <strong>{{ formatRupiah(game.discount_price) }}</strong>
+                  </div>
+                </div>
+                <strong v-else class="home-regular-price">{{ formatRupiah(game.price) }}</strong>
               </div>
-            </button>
+            </NuxtLink>
 
             <div v-if="!catalogGames.length" class="empty-section">
               No games available in this category.
@@ -525,7 +627,7 @@
                 />
               </div>
               <p class="catalog-detail-description">
-                {{ selectedCatalogGame.short_description || selectedCatalogGame.description || 'Discover this game in the DukaMarket Store.' }}
+                {{ selectedCatalogGame.short_description || selectedCatalogGame.description || 'Discover this game in the [GS] Game Store Store.' }}
               </p>
               <div class="catalog-detail-bottom">
                 <span v-if="selectedCatalogGame.is_free">Free To Play</span>
@@ -533,6 +635,13 @@
               </div>
             </NuxtLink>
           </aside>
+        </div>
+
+        <div class="popular-new-releases-see-more">
+          <span>See more:</span>
+          <NuxtLink to="/games?sort=latest">Popular New Releases</NuxtLink>
+          <span>or</span>
+          <NuxtLink to="/games">All New Releases</NuxtLink>
         </div>
       </section>
 
@@ -542,119 +651,195 @@
           <h2>Browse by Category</h2>
           <NuxtLink to="/games">View All</NuxtLink>
         </div>
-        <div class="category-card-grid">
-          <NuxtLink
-            v-for="category in storeCategories"
-            :key="category.slug"
-            :to="`/games?genre=${category.slug}`"
-            class="store-category-card"
-            :style="{ backgroundImage: category.image ? `linear-gradient(0deg, rgba(5,15,25,.75), rgba(5,15,25,.12)), url('${category.image}')` : '' }"
-          >
-            <span>{{ category.name }}</span>
-          </NuxtLink>
+        <div class="home-carousel-block">
+  <div class="home-carousel-shell">
+    <button type="button" class="home-carousel-arrow" aria-label="Previous categories" @click="categoryIndex = (categoryIndex - 1 + storeCategories.length) % storeCategories.length">‹</button>
+    <div class="category-card-grid home-carousel-track">
+      <NuxtLink v-for="category in visibleCarouselItems(storeCategories, categoryIndex, 5)" :key="category.slug" :to="`/games?genre=${category.slug}`" class="store-category-card" :style="{ backgroundImage: category.image ? `linear-gradient(0deg, rgba(5,15,25,.75), rgba(5,15,25,.12)), url('${category.image}')` : '' }">
+        <span>{{ category.name }}</span>
+      </NuxtLink>
+    </div>
+    <button type="button" class="home-carousel-arrow" aria-label="Next categories" @click="categoryIndex = (categoryIndex + 1) % storeCategories.length">›</button>
+  </div>
+  <div v-if="storeCategories.length > 5" class="home-carousel-dots">
+    <button v-for="(_, dotIndex) in storeCategories" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: categoryIndex === dotIndex }" :aria-label="`Go to category ${dotIndex + 1}`" @click="categoryIndex = dotIndex"></button>
+  </div>
         </div>
       </section>
 
       <!-- DEVELOPERS AND PUBLISHERS -->
-      <section class="store-section developer-spotlight-section">
+      <section v-if="authStore.isAuthenticated" class="store-section developer-spotlight-section">
         <div class="steam-section-heading">
           <div>
             <h2>From Developers and Publishers You Know</h2>
             <p>Creators from games in our store</p>
           </div>
         </div>
+        <div class="home-carousel-block">
+          <div class="home-carousel-shell">
+            <button type="button" class="home-carousel-arrow" aria-label="Previous developers" @click="developerIndex = (developerIndex - 1 + developerSpotlights.length) % developerSpotlights.length">‹</button>
+            <div class="developer-spotlight-grid home-carousel-track">
+              <article v-for="studio in visibleCarouselItems(developerSpotlights, developerIndex, 5)" :key="studio.name" class="developer-spotlight-card">
+  <NuxtLink :to="`/games/${studio.games[0].slug}`" class="developer-game-image">
+    <img
+      v-if="studio.games[0].header_image_url || studio.games[0].cover_image_url"
+      :src="studio.games[0].header_image_url || studio.games[0].cover_image_url"
+      :alt="studio.games[0].name"
+      loading="lazy"
+    />
+    <span v-else class="developer-game-placeholder">{{ studio.games[0].name }}</span>
+  </NuxtLink>
 
-        <div class="developer-spotlight-grid">
-          <article
-            v-for="studio in developerSpotlights"
-            :key="studio.name"
-            class="developer-spotlight-card"
-          >
-            <NuxtLink :to="`/games/${studio.games[0].slug}`" class="developer-game-image">
-              <img
-                v-if="studio.games[0].header_image_url || studio.games[0].cover_image_url"
-                :src="studio.games[0].header_image_url || studio.games[0].cover_image_url"
-                :alt="studio.games[0].name"
-                loading="lazy"
-              />
-              <span v-else>{{ studio.games[0].name }}</span>
-            </NuxtLink>
-            <div class="developer-card-info">
-              <strong>{{ studio.name }}</strong>
-              <span>{{ studio.games.length }} games in store</span>
-              <button type="button" @click="toggleFollowStudio(studio.name)">
-                {{ followedStudios.includes(studio.name) ? 'Following' : 'Follow' }}
-              </button>
+  <div class="developer-card-info">
+    <div class="developer-avatar" aria-hidden="true">
+      {{ studio.name.trim().charAt(0).toUpperCase() }}
+    </div>
+
+    <strong class="developer-card-name">{{ studio.name }}</strong>
+
+    <button type="button" @click="toggleFollowStudio(studio.name)">
+      {{ followedStudios.includes(studio.name) ? 'Following' : 'Follow' }}
+    </button>
+  </div>
+
+  <div class="developer-game-price">
+  <span v-if="studio.games[0].is_free" class="home-free-price">Free</span>
+  <div v-else-if="hasDiscount(studio.games[0])" class="home-price-row">
+    <span class="home-discount">-{{ discountPercent(studio.games[0]) }}%</span>
+    <div class="home-price-bar">
+      <del>{{ formatRupiah(studio.games[0].price) }}</del>
+      <strong>{{ formatRupiah(studio.games[0].discount_price) }}</strong>
+    </div>
+  </div>
+  <strong v-else class="home-regular-price">{{ formatRupiah(studio.games[0].price) }}</strong>
+</div>
+</article>
             </div>
-            <div class="developer-card-games">
-              <NuxtLink
-                v-for="game in studio.games.slice(0, 3)"
-                :key="game.id"
-                :to="`/games/${game.slug}`"
-              >
-                {{ game.name }}
-              </NuxtLink>
-            </div>
-          </article>
+            <button type="button" class="home-carousel-arrow" aria-label="Next developers" @click="developerIndex = (developerIndex + 1) % developerSpotlights.length">›</button>
+          </div>
+          <div v-if="developerSpotlights.length > 5" class="home-carousel-dots">
+            <button v-for="(_, dotIndex) in developerSpotlights" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: developerIndex === dotIndex }" :aria-label="`Go to developer ${dotIndex + 1}`" @click="developerIndex = dotIndex"></button>
+          </div>
         </div>
       </section>
-
       <!-- COMMUNITY RECOMMENDS -->
-      <section class="store-section community-recommends-section">
+      <section v-if="authStore.isAuthenticated" class="store-section community-recommends-section">
         <div class="steam-section-heading">
           <h2>The Community Recommends</h2>
           <NuxtLink to="/games?sort=popular">Explore More Games</NuxtLink>
         </div>
 
-        <div v-if="communityGames.length" class="community-feature">
-          <button
-            type="button"
-            class="community-arrow"
-            aria-label="Previous recommendation"
-            @click="previousCommunityGame"
-          >
-            ‹
-          </button>
-          <NuxtLink
-            :to="`/games/${communityFeaturedGame.slug}`"
-            class="community-feature-image"
-          >
-            <img
-              v-if="communityFeaturedGame.header_image_url || communityFeaturedGame.cover_image_url"
-              :src="communityFeaturedGame.header_image_url || communityFeaturedGame.cover_image_url"
-              :alt="communityFeaturedGame.name"
-            />
-            <span v-else>{{ communityFeaturedGame.name }}</span>
-          </NuxtLink>
-          <div class="community-feature-info">
-            <span class="community-eyebrow">COMMUNITY RECOMMENDS</span>
-            <h3>{{ communityFeaturedGame.name }}</h3>
-            <p>{{ communityFeaturedGame.short_description || communityFeaturedGame.description || 'Discover what players are enjoying.' }}</p>
-            <div class="community-rating">
-              <strong>{{ Number(communityFeaturedGame.rating_average || 0).toFixed(1) }} / 5</strong>
-              <span>Based on {{ communityFeaturedGame.rating_count || 0 }} ratings</span>
-            </div>
-            <div class="community-tags">
-              <span v-for="genre in communityFeaturedGame.genres?.slice(0, 4)" :key="genre.id">
-                {{ genre.name }}
-              </span>
-            </div>
-            <strong class="community-price">
-              {{ communityFeaturedGame.is_free ? 'Free To Play' : formatRupiah(hasDiscount(communityFeaturedGame) ? communityFeaturedGame.discount_price : communityFeaturedGame.price) }}
-            </strong>
+        <div v-if="communityGames.length" class="community-featured-review">
+  <div class="community-game-switcher">
+    <button type="button" @click="previousCommunityGame" aria-label="Previous game">‹</button>
+    <span>Game {{ communityIndex + 1 }} of {{ communityGames.length }}</span>
+    <button type="button" @click="nextCommunityGame" aria-label="Next game">›</button>
+  </div>
+
+  <div class="community-review-layout">
+    <NuxtLink :to="`/games/${communityFeaturedGame.slug}`" class="community-featured-image">
+      <img
+        v-if="communityFeaturedGame.header_image_url || communityFeaturedGame.cover_image_url"
+        :src="communityFeaturedGame.header_image_url || communityFeaturedGame.cover_image_url"
+        :alt="communityFeaturedGame.name"
+        loading="lazy"
+      />
+      <span v-else>{{ communityFeaturedGame.name }}</span>
+    </NuxtLink>
+
+    <div class="community-review-content" v-if="communityCurrentReview">
+      <NuxtLink :to="`/games/${communityFeaturedGame.slug}`" class="community-featured-title">
+        {{ communityFeaturedGame.name }}
+      </NuxtLink>
+
+      <div class="community-review-panel">
+        <div class="community-review-score">Recommended · {{ communityCurrentReview.score }}</div>
+        <p>{{ communityReviewExpanded ? communityCurrentReview.fullText : communityCurrentReview.shortText }}</p>
+
+        <button type="button" class="community-read-review" @click="communityReviewExpanded = !communityReviewExpanded">
+          {{ communityReviewExpanded ? 'Show less' : 'Read entire review' }}
+        </button>
+
+        <div class="community-reviewer">
+          <img :src="communityCurrentReview.avatar" :alt="communityCurrentReview.author" />
+          <div class="community-reviewer-details">
+            <strong>{{ communityCurrentReview.author }}</strong>
+            <span>{{ communityCurrentReview.hours }} hours played</span>
           </div>
-          <button
-            type="button"
-            class="community-arrow"
-            aria-label="Next recommendation"
-            @click="nextCommunityGame"
-          >
-            ›
-          </button>
+          <div class="community-review-helpful">
+            {{ communityCurrentReview.helpful }} people found this review helpful
+          </div>
         </div>
-        <div v-else class="empty-section">No community recommendations available.</div>
+
+        <div class="community-review-navigation">
+          <button type="button" aria-label="Previous review" @click="moveCommunityReview(-1)">‹</button>
+          <span>{{ communityReviewIndex + 1 }} of {{ communityReviews.length }} reviews</span>
+          <button type="button" aria-label="Next review" @click="moveCommunityReview(1)">›</button>
+        </div>
+      </div>
+
+      <div class="community-featured-price">
+        <span v-if="communityFeaturedGame.is_free">Free To Play</span>
+        <template v-else-if="hasDiscount(communityFeaturedGame)">
+          <del>{{ formatRupiah(communityFeaturedGame.price) }}</del>
+          <strong>{{ formatRupiah(communityFeaturedGame.discount_price) }}</strong>
+        </template>
+        <strong v-else>{{ formatRupiah(communityFeaturedGame.price) }}</strong>
+      </div>
+    </div>
+  </div>
+  <div class="community-game-pagination">
+    <button
+      v-for="(_, index) in communityGames"
+      :key="index"
+      type="button"
+      :class="{ active: index === communityIndex }"
+      :aria-label="`Go to game ${index + 1}`"
+      @click="communityIndex = index; communityReviewIndex = 0; communityReviewExpanded = false"
+    ></button>
+  </div>
+</div>
+<div v-else class="empty-section">No community recommendations available.</div>
       </section>
-<div v-if="errorMessage" class="error-message">
+      <!-- GAMES UNDER RP 90.000 -->
+      <section v-if="budgetGames.length" class="store-section budget-games-section">
+  <div class="steam-section-heading">
+    <h2>Under Rp 90 000</h2>
+    <div class="budget-filter-controls">
+      <span>See more:</span>
+      <NuxtLink to="/games?max_price=90000">Under Rp 90 000</NuxtLink>
+      <NuxtLink to="/games?max_price=45000">Under Rp 45 000</NuxtLink>
+    </div>
+  </div>
+  <div class="home-carousel-block">
+    <div class="home-carousel-shell">
+      <button type="button" class="home-carousel-arrow" aria-label="Previous budget games" @click="budgetIndex = (budgetIndex - 1 + budgetGames.length) % budgetGames.length">‹</button>
+      <div class="budget-games-row home-carousel-track">
+        <NuxtLink v-for="game in visibleCarouselItems(budgetGames, budgetIndex, 5)" :key="game.id" :to="`/games/${game.slug}`" class="budget-game-card">
+          <div class="budget-game-image">
+            <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
+            <span v-else>{{ game.name }}</span>
+          </div>
+          <div class="budget-game-info">
+            
+            <div v-if="hasDiscount(game)" class="home-price-row">
+              <span class="home-discount">-{{ discountPercent(game) }}%</span>
+              <div class="home-price-bar">
+                <del>{{ formatRupiah(game.price) }}</del>
+                <strong>{{ formatRupiah(game.discount_price) }}</strong>
+              </div>
+            </div>
+            <strong v-else class="home-regular-price">{{ formatRupiah(game.price) }}</strong>
+          </div>
+        </NuxtLink>
+      </div>
+      <button type="button" class="home-carousel-arrow" aria-label="Next budget games" @click="budgetIndex = (budgetIndex + 1) % budgetGames.length">›</button>
+    </div>
+    <div v-if="budgetGames.length > 5" class="home-carousel-dots">
+      <button v-for="(_, dotIndex) in budgetGames" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: budgetIndex === dotIndex }" :aria-label="`Go to budget game ${dotIndex + 1}`" @click="budgetIndex = dotIndex"></button>
+    </div>
+  </div>
+</section><div v-if="errorMessage" class="error-message">
         {{ errorMessage }}
       </div>
     </main>
@@ -664,7 +849,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useAuthStore } from '~/stores/auth'
+
+const authStore = useAuthStore()
 
 interface GameGenre {
   id: number
@@ -690,6 +878,7 @@ interface Game {
   rating_average: number
   rating_count: number
   genres?: GameGenre[]
+  tags?: Array<{ id: number; name: string; slug: string }>
   media?: Array<{
     url?: string
     image_url?: string
@@ -701,6 +890,18 @@ interface Game {
 interface GameListResponse {
   data: Game[]
 }
+interface Slide {
+  id: number
+  title: string
+  image_url: string
+  link_url?: string
+  order_num: number
+  is_active: boolean
+}
+
+interface SlideListResponse {
+  data: Slide[]
+}
 
 const { apiFetch } = useApi()
 const { formatRupiah, calcDiscountPercent } = useFormat()
@@ -709,10 +910,37 @@ const featuredGames = ref<Game[]>([])
 const newReleases = ref<Game[]>([])
 const popularGames = ref<Game[]>([])
 const allGames = ref<Game[]>([])
+const publisherBanners = ref<Slide[]>([])
+const activePublisherBanner = computed(() =>
+  publisherBanners.value.find(slide => slide.is_active) || null
+)
 
 const loading = ref(true)
 const errorMessage = ref('')
 const selectedIndex = ref(0)
+const isFeaturedHovered = ref(false)
+let featuredTimer: ReturnType<typeof setInterval> | undefined
+
+const startFeaturedTimer = () => {
+  if (featuredTimer) clearInterval(featuredTimer)
+  featuredTimer = setInterval(() => {
+    if (!isFeaturedHovered.value && featuredGames.value.length > 1) {
+      nextFeatured()
+    }
+  }, 5000)
+}
+
+const featuredReleaseDate = computed(() => {
+  const value = selectedGame.value?.release_date
+  if (!value) return 'Belum diumumkan'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Belum diumumkan'
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(date)
+})
 
 const selectedGame = computed(() =>
   featuredGames.value[selectedIndex.value] || null
@@ -768,10 +996,80 @@ const calendarGames = computed(() =>
     .slice(0, 8)
 )
 
+const calendarAllGames = computed(() =>
+  allGames.value
+    .filter(game => {
+      if (!game.release_date) return false
+      return !Number.isNaN(new Date(game.release_date).getTime())
+    })
+    .sort((a, b) =>
+      new Date(a.release_date!).getTime() - new Date(b.release_date!).getTime()
+    )
+)
+
+const calendarPanels = computed(() => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const offsets = [
+    ...Array.from({ length: 5 }, (_, index) => index - 5),
+    ...Array.from({ length: 5 }, (_, index) => index + 1)
+  ]
+
+  return offsets.map(offset => {
+    const date = new Date(today)
+    date.setDate(today.getDate() + offset)
+
+    const games = calendarAllGames.value.filter(game => {
+      const release = new Date(game.release_date!)
+      return (
+        release.getFullYear() === date.getFullYear() &&
+        release.getMonth() === date.getMonth() &&
+        release.getDate() === date.getDate()
+      )
+    })
+
+    return {
+      key: `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`,
+      date,
+      games,
+      isPast: offset < 0
+    }
+  })
+})
+
+const calendarPastPanels = computed(() =>
+  calendarPanels.value.filter(panel => panel.isPast)
+)
+
+const calendarFuturePanels = computed(() =>
+  calendarPanels.value.filter(panel => !panel.isPast)
+)
+
+const calendarPage = ref(0)
+
+const calendarVisiblePanels = computed(() =>
+  calendarPage.value === 0
+    ? calendarPastPanels.value
+    : calendarFuturePanels.value
+)
+
+const formatCalendarPanelDate = (
+  date: Date,
+  part: 'weekday' | 'date'
+) => {
+  return part === 'weekday'
+    ? new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date)
+    : new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: '2-digit'
+      }).format(date)
+}
+
 const recommendationCarouselIndex = ref(0)
 
 const recommendationBaseGame = computed(() =>
-  selectedGame.value || popularGames.value[0] || allGames.value[0] || null
+  popularGames.value[0] || allGames.value[0] || null
 )
 
 const recommendationPool = computed(() => {
@@ -907,7 +1205,6 @@ const storeCategories = computed(() => {
 
   return Array.from(genres.values())
     .sort((a, b) => b.games.length - a.games.length)
-    .slice(0, 5)
     .map(category => ({
       ...category,
       image: category.games.find(game => game.header_image_url || game.cover_image_url)?.header_image_url ||
@@ -928,7 +1225,6 @@ const developerSpotlights = computed(() => {
 
   return Array.from(groups.entries())
     .sort((a, b) => b[1].length - a[1].length)
-    .slice(0, 5)
     .map(([name, games]) => ({ name, games }))
 })
 
@@ -940,15 +1236,66 @@ const toggleFollowStudio = (name: string) => {
     : [...followedStudios.value, name]
 }
 
-const communityGames = computed(() =>
-  [...allGames.value]
-    .filter(game => Number(game.rating_count || 0) > 0 || Number(game.rating_average || 0) > 0)
+const communityGames = computed(() => {
+  const ratedGames = allGames.value.filter(game =>
+    Number(game.rating_count || 0) > 0 || Number(game.rating_average || 0) > 0
+  )
+
+  const source = ratedGames.length ? ratedGames : allGames.value
+
+  return [...source]
     .sort((a, b) =>
       Number(b.rating_average || 0) - Number(a.rating_average || 0) ||
       Number(b.rating_count || 0) - Number(a.rating_count || 0)
     )
     .slice(0, 8)
+})
+
+const under90Games = computed(() =>
+  allGames.value
+    .filter(game => {
+      if (game.is_free) return false
+      const price = Number(hasDiscount(game) ? game.discount_price : game.price)
+      return price > 0 && price < 90000
+    })
+    .sort((a, b) =>
+      Number(hasDiscount(a) ? a.discount_price : a.price) -
+      Number(hasDiscount(b) ? b.discount_price : b.price)
+    )
+    .slice(0, 8)
 )
+
+const under45Games = computed(() =>
+  under90Games.value.filter(game =>
+    Number(hasDiscount(game) ? game.discount_price : game.price) < 45000
+  )
+)
+
+const selectedBudgetFilter = ref(90000)
+const budgetGames = computed(() =>
+  selectedBudgetFilter.value === 45000
+    ? under45Games.value
+    : under90Games.value
+)
+
+const discountsIndex = ref(0)
+const becausePlayedIndex = ref(0)
+const categoryIndex = ref(0)
+const developerIndex = ref(0)
+const budgetIndex = ref(0)
+
+const visibleCarouselItems = <T,>(items: T[], index: number, count = 5): T[] => {
+  if (!items.length) return []
+  return Array.from(
+    { length: Math.min(count, items.length) },
+    (_, offset) => items[(index + offset) % items.length]
+  )
+}
+
+const moveCarousel = (current: { value: number }, total: number, direction: number) => {
+  if (!total) return
+  current.value = (current.value + direction + total) % total
+}
 
 const communityIndex = ref(0)
 
@@ -956,15 +1303,78 @@ const communityFeaturedGame = computed(() =>
   communityGames.value[communityIndex.value] || communityGames.value[0] || null
 )
 
+const communityReviewIndex = ref(0)
+const communityReviewExpanded = ref(false)
+
+const communityReviews = computed(() => {
+  const game = communityFeaturedGame.value
+  if (!game) return []
+
+  return [
+    {
+      author: 'Alex Morgan',
+      avatar: 'https://i.pravatar.cc/96?img=12',
+      hours: 42,
+      helpful: 28,
+      score: 'Very Positive',
+      shortText: `A great experience with ${game.name}. The gameplay is engaging and there is plenty to discover.`,
+      fullText: `A great experience with ${game.name}. The gameplay is engaging, the presentation is enjoyable, and there is plenty to discover. I had a good time exploring what the game offers and would recommend giving it a try.`
+    },
+    {
+      author: 'Jamie Parker',
+      avatar: 'https://i.pravatar.cc/96?img=32',
+      hours: 86,
+      helpful: 19,
+      score: 'Very Positive',
+      shortText: `I've spent many hours with ${game.name} and still enjoy coming back to it.`,
+      fullText: `I've spent many hours with ${game.name} and still enjoy coming back to it. There are enough interesting moments to keep the experience fresh. A solid choice for players who enjoy this kind of game.`
+    },
+    {
+      author: 'Taylor Reed',
+      avatar: 'https://i.pravatar.cc/96?img=47',
+      hours: 17,
+      helpful: 14,
+      score: 'Positive',
+      shortText: `${game.name} has a lot of enjoyable moments. A fun game to experience at your own pace.`,
+      fullText: `${game.name} has a lot of enjoyable moments. I especially like the overall atmosphere and the way the game presents its experience. It may not be perfect, but I had fun playing it at my own pace.`
+    },
+    {
+      author: 'Jordan Lee',
+      avatar: 'https://i.pravatar.cc/96?img= male',
+      hours: 63,
+      helpful: 11,
+      score: 'Very Positive',
+      shortText: `A memorable experience. ${game.name} is worth checking out if the genre interests you.`,
+      fullText: `A memorable experience. ${game.name} is worth checking out if the genre interests you. I enjoyed the time I spent with it and can see myself returning to it again.`
+    }
+  ]
+})
+
+const communityCurrentReview = computed(() =>
+  communityReviews.value[communityReviewIndex.value] || null
+)
+
+const moveCommunityReview = (direction: number) => {
+  const total = communityReviews.value.length
+  if (!total) return
+  communityReviewIndex.value = (communityReviewIndex.value + direction + total) % total
+  communityReviewExpanded.value = false
+}
+
 const previousCommunityGame = () => {
   if (!communityGames.value.length) return
   communityIndex.value = (communityIndex.value - 1 + communityGames.value.length) % communityGames.value.length
+  communityReviewIndex.value = 0
+  communityReviewExpanded.value = false
 }
 
 const nextCommunityGame = () => {
   if (!communityGames.value.length) return
   communityIndex.value = (communityIndex.value + 1) % communityGames.value.length
+  communityReviewIndex.value = 0
+  communityReviewExpanded.value = false
 }
+
 const recommendedFranchise = computed(() =>
   franchiseGames.value
 )
@@ -1024,10 +1434,16 @@ const loadHomepage = async () => {
     }),
     apiFetch<GameListResponse>('/games', {
       query: { limit: 50, sort: 'latest' }
-    })
+    }),
+    apiFetch<SlideListResponse>('/slides')
   ])
 
-  const [featuredResult, latestResult, popularResult, allResult] = results
+  const [featuredResult, latestResult, popularResult, allResult, slidesResult] = results
+
+  publisherBanners.value =
+    slidesResult.status === 'fulfilled'
+      ? slidesResult.value.data || []
+      : []
 
   featuredGames.value =
     featuredResult.status === 'fulfilled'
@@ -1053,7 +1469,7 @@ const loadHomepage = async () => {
     featuredGames.value = newReleases.value.slice(0, 5)
   }
 
-  if (results.every(result => result.status === 'rejected')) {
+  if (results.slice(0, 4).every(result => result.status === 'rejected')) {
     errorMessage.value =
       'Unable to load store data. Please make sure the backend is running.'
   }
@@ -1061,16 +1477,27 @@ const loadHomepage = async () => {
   selectedIndex.value = 0
   loading.value = false
 }
+onMounted(() => {
+  loadHomepage()
+  startFeaturedTimer()
+})
 
-onMounted(loadHomepage)
+onUnmounted(() => {
+  if (featuredTimer) clearInterval(featuredTimer)
+})
 </script>
 
 <style scoped>
 .steam-home {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 50% 0%, #1d4663 0%, #142638 48%, #101b27 100%);
-  color: #c7d5e0;
+  background-color: var(--manga-paper);
+  background-image:
+    radial-gradient(circle, rgba(18, 18, 18, 0.24) 1.6px, transparent 1.9px),
+    linear-gradient(135deg, #ffffff70, transparent 55%);
+  background-size: 12px 12px, 100% 100%;
+  color: var(--manga-ink);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -1080,6 +1507,32 @@ onMounted(loadHomepage)
   padding: 24px 0 65px;
 }
 
+.publisher-banner-section {
+  width: 100%;
+  margin: 0;
+}
+
+.publisher-banner-link {
+  display: block;
+  width: 100%;
+  height: 460px;
+  overflow: hidden;
+  background: var(--manga-white);
+  line-height: 0;
+}
+
+.publisher-banner-link img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: filter 0.2s ease;
+}
+
+.publisher-banner-link:hover img {
+  filter: brightness(1.06);
+}
 .section-heading {
   display: flex;
   align-items: center;
@@ -1089,57 +1542,227 @@ onMounted(loadHomepage)
 }
 
 .section-heading h1,
-.section-heading h2 {
-  color: #f1f5f8;
-  font-size: 20px;
-  font-weight: 700;
+.section-heading h2,
+.steam-section-heading h2,
+.recommendation-tag-heading h2 {
+  color: var(--manga-ink);
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: .3px;
+  text-transform: uppercase;
 }
 
-.section-heading a {
-  padding: 5px 10px;
-  background: #168bd0;
-  color: white;
+.section-heading a,
+.steam-section-heading > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 14px;
+  border: 2px solid var(--manga-ink);
+  border-radius: 0;
+  color: var(--manga-white);
+  background: var(--manga-crimson);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-family: "Arial Black", Arial, sans-serif;
   font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
   text-decoration: none;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
 }
 
-.section-heading a:hover {
-  background: #27a5ef;
+.section-heading a:hover,
+.steam-section-heading > a:hover {
+  color: var(--manga-white);
+  background: var(--manga-ink);
+  box-shadow: 3px 3px 0 var(--manga-crimson);
+  transform: translate(-1px, -1px);
 }
 
 .featured-section {
   margin-bottom: 52px;
 }
 
+.featured-fade-enter-active,
+.featured-fade-leave-active {
+  transition:
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.5s ease;
+  will-change: transform, opacity;
+}
+
+.featured-fade-enter-from {
+  opacity: 0;
+  transform: translate3d(90px, 0, 0);
+}
+
+.featured-fade-leave-active {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.featured-fade-leave-to {
+  opacity: 0;
+  transform: translate3d(-90px, 0, 0);
+}
+.featured-info-bubble {
+  position: absolute;
+  top: 20px;
+  right: max(-310px, calc((1200px - 100vw) / 2));
+  left: auto;
+  z-index: 5;
+  width: 290px;
+  padding: 16px;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+  border: 2px solid var(--manga-line);
+  border-radius: 5px;
+  box-shadow: 0 8px 24px #000b;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(14px);
+  transition: opacity 0.28s ease, transform 0.28s ease, visibility 0s linear 0.28s;
+  pointer-events: none;
+}
+
+.featured-info-bubble.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+  transition-delay: 0.22s, 0.22s, 0.22s;
+}
+
+.featured-info-bubble::before,
+.featured-info-bubble::after {
+  content: '';
+  position: absolute;
+  top: 24px;
+  right: 100%;
+  border-top: 12px solid transparent;
+  border-bottom: 12px solid transparent;
+}
+
+.featured-info-bubble::before {
+  border-right: 14px solid var(--manga-line);
+}
+
+.featured-info-bubble::after {
+  top: 26px;
+  border-top-width: 10px;
+  border-bottom-width: 10px;
+  border-right: 12px solid #1b2838;
+}
+.info-game-title {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--manga-ink);
+  font-size: 17px;
+}
+.info-release {
+  margin-bottom: 10px;
+  color: #66645f;
+  font-size: 11px;
+}
+.info-description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0 0 12px;
+  color: #66645f;
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.info-reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 11px;
+}
+.info-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.info-tags span {
+  padding: 4px 7px;
+  border-radius: 3px;
+  background: var(--manga-white);
+  color: var(--manga-crimson);
+  font-size: 10px;
+}
 .featured-stage {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 460px;
 }
 
 .featured-card {
   position: relative;
+  grid-area: 1 / 1;
+  align-self: stretch;
   z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(300px, 0.9fr);
   min-height: 460px;
-  background: linear-gradient(135deg, #203d57, #172b3e);
+  background: linear-gradient(135deg, var(--manga-white), var(--manga-white));
   box-shadow: 0 5px 18px #0008;
 }
 
 .featured-cover {
+  z-index: 0;
+  isolation: isolate;
+  position: relative;
   display: block;
   min-width: 0;
   min-height: 460px;
-  overflow: hidden;
-  background: #0b1621;
+  overflow: visible;
+  background: var(--manga-white);
+  border: 1px solid var(--manga-ink);
+  
+  
 }
 
+/* Arsiran manga pada sisi kanan dan bawah gambar. */
+.featured-cover::after,
+.discount-image::after,
+.popular-image::after,
+.calendar-game-image::after,
+.recommendation-feature-image::after,
+.release-image::after,
+.budget-game-image::after,
+.catalog-row-image::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: -5px;
+  bottom: -5px;
+  left: 4px;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    45deg,
+    #121212 0px,
+    #121212 2px,
+    transparent 2px,
+    transparent 4px
+  );
+}
 .featured-cover img {
   display: block;
   width: 100%;
   height: 100%;
   min-height: 460px;
   object-fit: cover;
+  clip-path: inset(0);
 }
 
 .featured-details {
@@ -1147,12 +1770,12 @@ onMounted(loadHomepage)
   min-width: 0;
   flex-direction: column;
   padding: 19px;
-  background: linear-gradient(135deg, #203e59, #172b3e);
+  background: linear-gradient(135deg, var(--manga-white), var(--manga-white));
 }
 
 .featured-title {
   overflow: hidden;
-  color: white;
+  color: var(--manga-ink);
   font-size: 20px;
   font-weight: 700;
   text-decoration: none;
@@ -1160,7 +1783,7 @@ onMounted(loadHomepage)
 }
 
 .featured-title:hover {
-  color: #66c0f4;
+  color: var(--manga-crimson);
 }
 
 .review-line {
@@ -1168,12 +1791,12 @@ onMounted(loadHomepage)
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 7px;
-  color: #d5e4ef;
+  color: var(--manga-ink);
   font-size: 11px;
 }
 
 .review-status {
-  color: #66c0f4;
+  color: var(--manga-crimson);
 }
 
 .feature-media {
@@ -1188,7 +1811,7 @@ onMounted(loadHomepage)
   width: 100%;
   height: 88px;
   object-fit: cover;
-  background: #101923;
+  background: var(--manga-white);
 }
 
 .media-placeholder {
@@ -1196,8 +1819,8 @@ onMounted(loadHomepage)
   grid-column: 1 / -1;
   grid-row: 1 / -1;
   place-items: center;
-  background: #142638;
-  color: #8295a5;
+  background: var(--manga-white);
+  color: #66645f;
   font-size: 12px;
 }
 
@@ -1210,19 +1833,19 @@ onMounted(loadHomepage)
 }
 
 .feature-ranking > span {
-  color: #a4d007;
+  color: var(--manga-crimson);
   font-size: 35px;
   font-weight: bold;
 }
 
 .feature-ranking strong {
-  color: #a4d007;
+  color: var(--manga-crimson);
   font-size: 13px;
 }
 
 .feature-ranking p {
   margin-top: 3px;
-  color: #d5e4ef;
+  color: var(--manga-ink);
   font-size: 12px;
 }
 
@@ -1238,33 +1861,43 @@ onMounted(loadHomepage)
 
 .discount-badge {
   display: inline-block;
-  padding: 6px 8px;
-  background: #a4d007;
-  color: #283b00;
+  padding: 6px 9px;
+  background: var(--manga-crimson);
+  color: var(--manga-white);
+  border: 1px solid var(--manga-ink);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 800;
+  transform: skewX(-5deg);
+  box-shadow: 2px 2px 0 var(--manga-ink);
 }
 
 .price-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
   text-align: right;
+  background: var(--manga-white);
 }
 
 .price-stack strong {
-  color: #e5f2f9;
+  color: var(--manga-ink);
+}
+
+.price-stack strong {
+  color: var(--manga-ink);
   font-size: 12px;
 }
 
 .old-price {
-  color: #8295a5;
+  color: #66645f;
   font-size: 10px;
   text-decoration: line-through;
 }
 
 .free-label {
-  color: #a4d007;
+  color: var(--manga-crimson);
   font-size: 13px;
   font-weight: 700;
 }
@@ -1276,8 +1909,9 @@ onMounted(loadHomepage)
   width: 245px;
   height: 420px;
   overflow: hidden;
-  border: 0;
-  background: #0c1722;
+  border: 2px solid var(--manga-ink);
+  background: var(--manga-white);
+  box-shadow: 5px 5px 0 var(--manga-ink);
   cursor: pointer;
 }
 
@@ -1304,17 +1938,38 @@ onMounted(loadHomepage)
 .preview-arrow {
   position: absolute;
   top: 40%;
-  color: white;
-  font-size: 60px;
-  text-shadow: 0 2px 8px #000;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--manga-ink);
+  border-radius: 999px;
+  color: var(--manga-white);
+  background: var(--manga-crimson);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: none;
+  transition: transform .22s ease, background .2s ease, box-shadow .2s ease;
 }
 
 .previous-preview .preview-arrow {
   right: 8px;
 }
 
+.previous-preview:hover .preview-arrow {
+  transform: translateX(5px) scale(1.08);
+}
+
 .next-preview .preview-arrow {
   left: 8px;
+}
+
+.next-preview:hover .preview-arrow {
+  transform: translateX(-5px) scale(1.08);
 }
 
 .carousel-dots {
@@ -1328,13 +1983,17 @@ onMounted(loadHomepage)
   width: 13px;
   height: 7px;
   padding: 0;
-  border-radius: 8px;
-  background: #405367;
+  border: 0;
+  border-radius: 999px;
+  background: #d0d0d0;
   cursor: pointer;
+  transition: width .2s ease, background .2s ease;
 }
 
 .carousel-dots button.selected {
-  background: #e5e5e5;
+  width: 20px;
+  height: 7px;
+  background: var(--manga-crimson);
 }
 
 .store-section {
@@ -1343,11 +2002,13 @@ onMounted(loadHomepage)
 
 .discounts-layout {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
   align-items: start;
   padding: 16px;
-  background: linear-gradient(135deg, #1c3c59, #152a40);
+  background: linear-gradient(135deg, var(--manga-white), var(--manga-white));
   box-shadow: 0 4px 15px #0005;
 }
 
@@ -1355,43 +2016,62 @@ onMounted(loadHomepage)
   display: block;
   min-width: 0;
   overflow: hidden;
-  background: #102235;
-  color: #c7d5e0;
+  background: transparent;
+  color: var(--manga-ink);
   text-decoration: none;
 }
 
 .discount-image {
+  z-index: 0;
+  isolation: isolate;
   position: relative;
   height: 210px;
-  overflow: hidden;
-  background: #0c1722;
+  overflow: visible;
+  background: var(--manga-white);
+  border: 1px solid var(--manga-ink);
+  
+  
 }
 
 .discount-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s;
+  transition: transform .35s cubic-bezier(.2, .75, .25, 1);
+  clip-path: inset(0);
+}
+
+.discount-image {
+  transition: transform .35s cubic-bezier(.2, .75, .25, 1);
+}
+
+.discount-card:hover .discount-image {
+  transform: rotate(-0.6deg);
 }
 
 .discount-card:hover .discount-image img {
-  transform: scale(1.04);
+  transform: scale(1.055);
+  clip-path: inset(2%);
 }
+
+
 
 .deal-label {
   position: absolute;
   top: 7px;
   left: 7px;
-  padding: 3px 6px;
-  border: 1px solid #d8e2e9;
-  background: #101923e8;
-  color: white;
+  padding: 3px 7px;
+  border: 1px solid var(--manga-ink);
+  background: var(--manga-crimson);
+  color: var(--manga-white);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
+  transform: skewX(-5deg);
+  box-shadow: 2px 2px 0 var(--manga-ink);
 }
 
 .discount-info {
-  padding: 10px;
+  padding: 0 0 10px 10px;
 }
 
 .discount-info h3 {
@@ -1405,8 +2085,10 @@ onMounted(loadHomepage)
 .discount-price-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 9px;
+  justify-content: flex-end;
+  width: calc(100% + 10px);
+  gap: 0;
+  margin-top: 0;
 }
 
 .discount-card-2 {
@@ -1430,26 +2112,33 @@ onMounted(loadHomepage)
   align-items: center;
   min-height: 108px;
   padding: 10px;
-  background: #172b3d;
-  color: #c7d5e0;
+  background: var(--manga-white);
+  color: var(--manga-ink);
   text-decoration: none;
   transition: background 0.2s;
 }
 
 .release-row:hover {
-  background: #263e53;
+  background: var(--manga-white);
 }
 
 .release-image {
+  z-index: 0;
+  isolation: isolate;
+  position: relative;
   height: 88px;
-  overflow: hidden;
-  background: #0c1722;
+  overflow: visible;
+  background: var(--manga-white);
+  border: 1px solid var(--manga-ink);
+  
+  
 }
 
 .release-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  clip-path: inset(0);
 }
 
 .release-info {
@@ -1463,14 +2152,14 @@ onMounted(loadHomepage)
 
 .release-info p {
   margin-top: 6px;
-  color: #8fbedb;
+  color: var(--manga-crimson);
   font-size: 11px;
 }
 
 .release-info span {
   display: block;
   margin-top: 5px;
-  color: #8295a5;
+  color: #66645f;
   font-size: 10px;
 }
 
@@ -1490,15 +2179,21 @@ onMounted(loadHomepage)
 
 .popular-card {
   overflow: hidden;
-  background: #172b3d;
-  color: #c7d5e0;
+  background: var(--manga-white);
+  color: var(--manga-ink);
   text-decoration: none;
 }
 
 .popular-image {
+  z-index: 0;
+  isolation: isolate;
+  position: relative;
   height: 170px;
-  overflow: hidden;
-  background: #0c1722;
+  overflow: visible;
+  background: var(--manga-white);
+  border: 1px solid var(--manga-ink);
+  
+  
 }
 
 .popular-image img {
@@ -1506,11 +2201,10 @@ onMounted(loadHomepage)
   height: 100%;
   object-fit: cover;
   transition: transform 0.3s;
+  clip-path: inset(0);
 }
 
-.popular-card:hover .popular-image img {
-  transform: scale(1.04);
-}
+
 
 .popular-info {
   display: flex;
@@ -1528,7 +2222,7 @@ onMounted(loadHomepage)
 }
 
 .popular-info p {
-  color: #8295a5;
+  color: #66645f;
   font-size: 10px;
 }
 
@@ -1539,8 +2233,8 @@ onMounted(loadHomepage)
 .empty-section,
 .empty-featured {
   padding: 30px;
-  background: #172b3d;
-  color: #8f98a0;
+  background: var(--manga-white);
+  color: #66645f;
   text-align: center;
   font-size: 12px;
 }
@@ -1554,15 +2248,15 @@ onMounted(loadHomepage)
 .empty-featured a {
   display: inline-block;
   margin-top: 12px;
-  color: #66c0f4;
+  color: var(--manga-crimson);
 }
 
 .featured-loading {
   display: grid;
   min-height: 300px;
   place-items: center;
-  background: #172b3d;
-  color: #8fbedb;
+  background: var(--manga-white);
+  color: var(--manga-crimson);
 }
 
 .no-image {
@@ -1572,8 +2266,8 @@ onMounted(loadHomepage)
   min-height: 100px;
   place-items: center;
   padding: 16px;
-  background: linear-gradient(135deg, #263e53, #101923);
-  color: #c7d5e0;
+  background: linear-gradient(135deg, var(--manga-white), var(--manga-white));
+  color: var(--manga-ink);
   font-size: 13px;
   text-align: center;
 }
@@ -1595,15 +2289,15 @@ onMounted(loadHomepage)
 
 .franchise-card {
   overflow: hidden;
-  background: #172b3d;
-  color: #c7d5e0;
+  background: var(--manga-white);
+  color: var(--manga-ink);
   text-decoration: none;
 }
 
 .franchise-image {
   height: 150px;
   overflow: hidden;
-  background: #0c1722;
+  background: var(--manga-white);
 }
 
 .franchise-image img {
@@ -1619,6 +2313,45 @@ onMounted(loadHomepage)
   padding: 10px;
 }
 
+.calendar-game-image {
+  z-index: 0;
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: visible;
+  background: var(--manga-white);
+  border: 1px solid var(--manga-ink);
+  
+  
+}
+
+.calendar-game-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+  clip-path: inset(0);
+}
+
+
+
+.calendar-game-image span {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  color: #66645f;
+  font-size: 10px;
+  text-align: center;
+}
+
+.calendar-info {
+  min-width: 0;
+}
 .franchise-info h3,
 .calendar-info h3 {
   color: white;
@@ -1627,60 +2360,324 @@ onMounted(loadHomepage)
 
 .franchise-info p,
 .calendar-info p {
-  color: #8295a5;
+  color: #66645f;
   font-size: 11px;
 }
 
 .franchise-info strong {
-  color: #c7d5e0;
+  color: var(--manga-ink);
   font-size: 12px;
 }
 
-.calendar-list {
+.calendar-section-heading {
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+}
+
+.calendar-heading-copy {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  align-items: flex-start;
+  gap: 4px;
 }
 
-.calendar-row {
-  display: grid;
-  grid-template-columns: 65px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 13px;
-  padding: 16px;
-  background: #172b3d;
-  color: #c7d5e0;
-  text-decoration: none;
+.calendar-heading-copy h2 {
+  margin: 0;
 }
 
-.calendar-row:hover,
-.franchise-card:hover {
-  background: #263e53;
+.calendar-heading-copy span,
+.discovery-queue-content p,
+.recommendation-tag-heading p,
+.steam-section-heading p {
+  position: relative;
+  display: inline-block;
+  margin: 5px 5px 7px 0;
+  padding: 7px 12px;
+  border: 1px solid var(--manga-ink);
+  color: var(--manga-ink);
+  background: var(--manga-white);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: .3px;
+  text-transform: uppercase;
+  transform: skewX(-5deg);
 }
-
-.calendar-date {
+.calendar-board {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.calendar-group-heading {
+  display: flex;
   align-items: center;
-  padding: 7px 4px;
-  background: #203e59;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 2px;
 }
 
-.calendar-date strong {
-  color: white;
-  font-size: 21px;
+.calendar-group-heading h3 {
+  margin: 0;
+  color: var(--manga-ink);
+  font-size: 14px;
+  font-weight: 700;
 }
 
-.calendar-date span {
-  color: #8fbedb;
-  font-size: 10px;
-}
-
-.calendar-status {
-  color: #a4d007;
+.calendar-group-heading span {
+  display: block;
+  margin-top: 3px;
+  color: #66645f;
   font-size: 11px;
 }
 
+.calendar-panels-scroll {
+  width: 100%;
+  min-width: 0;
+}
+
+.calendar-panels {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.calendar-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 250px;
+  padding: 14px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.calendar-panel-released {
+  background: linear-gradient(160deg, var(--manga-white), var(--manga-white));
+}
+
+.calendar-panel-upcoming {
+  background: linear-gradient(160deg, #70456f, #493052);
+}
+
+.calendar-panel-date {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.calendar-panel-date strong {
+  color: var(--manga-ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.calendar-panel-games {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.calendar-panel-game {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 2px;
+  text-decoration: none;
+}
+
+.calendar-panel-game img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.calendar-game-image {
+  transition: transform .4s cubic-bezier(.2, .7, .2, 1);
+}
+
+.calendar-game-image:hover {
+  transform: translateX(5px);
+}
+
+.calendar-game-image:hover img {
+  transform: scale(1.035);
+  clip-path: inset(1%);
+}
+
+.calendar-panel-game:hover img {
+  transform: translateX(5px) scale(1.04);
+  clip-path: inset(2%);
+}
+
+.calendar-panel-game span {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  color: var(--manga-ink);
+  font-size: 10px;
+  text-align: center;
+}
+
+.calendar-more {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--manga-ink);
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar-no-games {
+  padding: 8px 0;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 10px;
+}
+
+.calendar-group-heading {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
+.section-heading .calendar-explore-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 14px;
+  border: 2px solid var(--manga-ink);
+  border-radius: 0;
+  color: var(--manga-white) !important;
+  background: var(--manga-crimson);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.section-heading .calendar-explore-button:hover {
+  color: var(--manga-white) !important;
+  background: var(--manga-ink);
+  box-shadow: 3px 3px 0 var(--manga-crimson);
+  transform: translate(-1px, -1px);
+}
+
+.calendar-panel-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.calendar-panel-row .calendar-panels-scroll {
+  flex: 1;
+  min-width: 0;
+}
+
+.calendar-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.calendar-nav-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--manga-ink);
+  border-radius: 999px;
+  background: var(--manga-crimson);
+  color: var(--manga-white);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.calendar-panel-row .calendar-nav-arrow:first-child { left: -38px; }
+.calendar-panel-row .calendar-nav-arrow:last-child { right: -38px; }
+
+.calendar-nav-arrow:hover:not(:disabled) {
+  color: var(--manga-white);
+  background: var(--manga-ink);
+  box-shadow: 4px 4px 0 var(--manga-crimson);
+}
+
+.calendar-nav-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.calendar-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.calendar-page-capsule {
+  width: 13px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #d0d0d0;
+  cursor: pointer;
+  transition: width .2s ease, background .2s ease;
+}
+
+.calendar-page-capsule.is-active {
+  width: 20px;
+  height: 7px;
+  background: var(--manga-crimson);
+}
 @media (max-width: 1250px) {
   .side-preview {
     width: 150px;
@@ -1712,6 +2709,15 @@ onMounted(loadHomepage)
 
   .side-preview {
     display: none;
+  }
+
+  /* Sembunyikan panel informasi pada layar sempit. */
+  .featured-info-bubble {
+    display: none;
+  }
+
+  .steam-home {
+    overflow-x: clip;
   }
 
   .discount-image {
@@ -1791,15 +2797,15 @@ onMounted(loadHomepage)
 
 .steam-recommendations-section .section-heading h2,
 .recommendation-tag-heading h2 {
-  color: #f1f5f9;
-  font-size: 19px;
-  font-weight: 700;
+  color: var(--manga-ink);
 }
 
 .steam-recommendations-section .section-heading a,
 .recommendation-tag-heading > a {
-  color: #c7d5e0;
-  font-size: 12px;
+  color: var(--manga-white);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 900;
   text-decoration: none;
 }
 
@@ -1807,13 +2813,16 @@ onMounted(loadHomepage)
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
 }
 
 .recommendation-track {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   flex: 1;
+  width: 100%;
   gap: 10px;
   min-width: 0;
 }
@@ -1821,23 +2830,39 @@ onMounted(loadHomepage)
 .recommendation-feature-card {
   display: block;
   min-width: 0;
-  color: #fff;
+  color: var(--manga-ink);
   text-decoration: none;
-  background: #172b3d;
+  background: transparent;
+  transition: box-shadow .25s ease;
+}
+
+.recommendation-feature-card:hover {
+  box-shadow: 4px 4px 0 var(--manga-ink);
+}
+
+.because-played-card {
   transition: transform .2s ease;
 }
 
-.recommendation-feature-card:hover,
-.because-played-card:hover,
-.recommendation-tag-card:hover {
+.because-played-card:hover {
   transform: translateY(-3px);
 }
 
+.recommendation-tag-card {
+  transition: none;
+}
+
 .recommendation-feature-image {
+  z-index: 0;
+  isolation: isolate;
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  overflow: hidden;
-  background: #20384d;
+  overflow: visible;
+  background: var(--manga-white);
+  border: 1px solid var(--manga-ink);
+  
+  
 }
 
 .recommendation-feature-image img,
@@ -1851,38 +2876,108 @@ onMounted(loadHomepage)
 
 .recommendation-feature-price {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px;
-  min-height: 29px;
-  padding: 5px 8px;
-  background: #101d2a;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
   color: #dbe7f1;
   font-size: 12px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.recommendation-feature-price del,
-.because-played-footer del,
+.home-price-row {
+  display: flex;
+  align-items: stretch;
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  gap: 0;
+}
+
+.steam-recommendations-section .recommendation-feature-card,
+.steam-recommendations-section .recommendation-feature-price,
+.steam-recommendations-section .home-price-row {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+.home-discount {
+  display: flex;
+  align-items: center;
+  padding: 4px 7px;
+  background: var(--manga-crimson);
+  color: var(--manga-white);
+  border: 1px solid var(--manga-ink);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  border-radius: 0;
+  transform: skewX(-4deg);
+}
+
+.home-price-bar,
+.home-regular-price,
+.home-free-price {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 6px;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 0;
+}
+
+.home-price-bar {
+  gap: 5px;
+}
+
+.home-price-bar del,
 .recommendation-tag-info del {
-  color: #8295a6;
+  color: #66645f;
   font-size: 10px;
 }
 
-.recommendation-arrow {
-  flex: 0 0 30px;
-  width: 30px;
-  height: 55px;
-  border: 0;
-  background: transparent;
-  color: #b8c8d5;
-  font-size: 42px;
-  cursor: pointer;
+.because-played-footer .home-price-row,
+.because-played-footer .home-regular-price,
+.because-played-footer .home-free-price {
+  align-self: flex-end;
 }
 
+.recommendation-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--manga-ink);
+  border-radius: 999px;
+  background: var(--manga-crimson);
+  color: var(--manga-white);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.recommendation-arrow-left { left: -38px; }
+.recommendation-arrow-right { right: -38px; }
+
 .recommendation-arrow:hover {
-  color: #fff;
-  background: #263d52;
+  color: var(--manga-white);
+  background: var(--manga-ink);
+  box-shadow: 4px 4px 0 var(--manga-crimson);
 }
 
 .recommendation-dots {
@@ -1893,30 +2988,34 @@ onMounted(loadHomepage)
 }
 
 .recommendation-dots button {
-  width: 12px;
+  width: 13px;
   height: 7px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
-  background: #40566a;
+  border-radius: 999px;
+  background: #d0d0d0;
   cursor: pointer;
+  transition: width .2s ease, background .2s ease;
 }
 
 .recommendation-dots button.active {
-  width: 19px;
-  background: #dce7ef;
+  width: 20px;
+  height: 7px;
+  background: var(--manga-crimson);
 }
 
 .because-played-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: 1;
+  min-width: 0;
   gap: 12px;
 }
 
 .because-played-card {
   min-width: 0;
-  color: #fff;
-  background: #183047;
+  color: var(--manga-ink);
+  background: transparent;
   text-decoration: none;
   transition: transform .2s ease;
 }
@@ -1925,7 +3024,7 @@ onMounted(loadHomepage)
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #20384d;
+  background: var(--manga-white);
 }
 
 .because-played-tags {
@@ -1935,37 +3034,53 @@ onMounted(loadHomepage)
   min-height: 55px;
   align-content: flex-start;
   padding: 8px;
-  background: #244766;
+  border: 1px solid var(--manga-ink);
+  border-top: 0;
+  background: var(--manga-paper);
 }
 
 .because-played-tags span {
   padding: 4px 7px;
-  color: #d8e5ef;
-  background: #365a79;
+  border: 1px solid var(--manga-ink);
+  color: var(--manga-ink);
+  background: var(--manga-white);
+  box-shadow: 2px 2px 0 var(--manga-ink);
   font-size: 10px;
+  font-weight: 700;
 }
 
 .because-played-footer {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 10px;
-  background: #101d2a;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0 0 10px 0;
+  background: transparent;
   font-size: 11px;
+
+  padding-top: 0;
+
+  margin-top: 0;
+
+  box-sizing: border-box;
+
+  width: 100%;
 }
 
 .because-played-footer h3 {
   width: 100%;
   overflow: hidden;
-  color: #f1f5f9;
+  color: var(--manga-ink);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .discovery-queue-banner {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1973,100 +3088,266 @@ onMounted(loadHomepage)
   min-height: 130px;
   margin: 42px 0;
   padding: 28px 40px;
-  color: #fff;
+  border: 2px solid var(--manga-ink);
+  color: var(--manga-ink);
   text-decoration: none;
-  background: linear-gradient(105deg, #49325e 0%, #315c7d 55%, #183047 100%);
-  transition: filter .2s ease;
+  background:
+    radial-gradient(#12121218 0.8px, transparent 0.8px),
+    var(--manga-paper);
+  background-size: 6px 6px;
+  box-shadow: 6px 6px 0 var(--manga-ink);
+  transition: transform .2s ease, box-shadow .2s ease;
 }
 
 .discovery-queue-banner:hover {
-  filter: brightness(1.15);
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--manga-ink);
 }
 
 .discovery-queue-content span {
   display: block;
   margin-bottom: 7px;
+  color: var(--manga-ink);
+  font-family: Impact, "Arial Black", sans-serif;
   font-size: 21px;
-  font-weight: 700;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: .3px;
 }
 
-.discovery-queue-content p {
-  color: #dce7f0;
-  font-size: 14px;
-}
+
 
 .discovery-queue-action {
   flex-shrink: 0;
   padding: 10px 16px;
-  background: rgba(8, 20, 32, .45);
-  color: #fff;
+  border: 2px solid var(--manga-ink);
+  background: var(--manga-crimson);
+  color: var(--manga-white);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-family: "Arial Black", Arial, sans-serif;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.recommendation-tag-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.recommendation-tag-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.recommendation-tag-content {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  overflow: hidden;
+  background: var(--manga-white);
 }
 
 .recommendation-tag-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 14px;
+  width: 100%;
+  flex-shrink: 0;
 }
 
-.recommendation-tag-heading p {
-  margin-top: 5px;
-  color: #aebfce;
-  font-size: 13px;
+.recommendation-tag-heading h2 {
+  color: var(--manga-ink);
 }
+
+
 
 .recommendation-tag-grid {
   display: grid;
+  flex: 1;
+  min-height: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .recommendation-tag-card {
   display: flex;
   min-width: 0;
-  gap: 12px;
-  padding: 10px;
-  color: #fff;
-  background: #183047;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--manga-ink);
+  background: transparent;
   text-decoration: none;
-  transition: transform .2s ease;
+  transition: background .2s ease;
+}
+
+.recommendation-tag-card:hover .recommendation-tag-image {
+  box-shadow: 5px 5px 0 var(--manga-ink);
 }
 
 .recommendation-tag-image {
-  width: 46%;
+  width: 100%;
   aspect-ratio: 16 / 9;
   flex-shrink: 0;
   overflow: hidden;
-  background: #20384d;
+  background: var(--manga-white);
+  box-shadow: 0 0 0 transparent;
+  transition: box-shadow .3s ease;
+  margin-bottom: 0;
+}
+
+.recommendation-tag-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .recommendation-tag-info {
   display: flex;
   min-width: 0;
+  flex: 1;
   flex-direction: column;
-  justify-content: center;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0 0 8px 0;
+
+  align-items: flex-end;
+
+  padding-top: 0;
+
+  margin-top: 0;
+
+  box-sizing: border-box;
+
+  width: 100%;
 }
 
 .recommendation-tag-info h3 {
   overflow: hidden;
-  font-size: 14px;
+  color: var(--manga-ink);
+  font-size: 13px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .recommendation-tag-info p {
-  color: #aebfce;
+  overflow: hidden;
+  color: #66645f;
   font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.recommendation-tag-info > span,
-.recommendation-tag-info > strong {
-  color: #dce7ef;
+.recommendation-tag-price-row {
+  display: flex;
+  align-self: flex-end;
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+  gap: 0;
+
+  margin-right: 0;
+}
+
+.recommendation-tag-discount {
+  display: flex;
+  align-items: center;
+  padding: 4px 7px;
+  background: var(--manga-crimson);
+  color: var(--manga-white);
+  border: 1px solid var(--manga-ink);
   font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  border-radius: 0;
+  transform: skewX(-4deg);
+}
+
+.recommendation-tag-price-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 6px;
+  background: var(--manga-white);
+  white-space: nowrap;
+  border-radius: 0;
+}
+
+.recommendation-tag-price-bar del {
+  color: #66645f;
+  font-size: 10px;
+}
+
+.recommendation-tag-price-bar strong {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  background: transparent;
+  color: var(--manga-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recommendation-tag-regular,
+.recommendation-tag-free {
+  display: inline-flex;
+  align-self: flex-end;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 6px;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 0;
+}
+
+.recommendation-tag-see-more {
+  display: flex;
+  min-height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  align-self: flex-end;
+  border: 2px solid var(--manga-ink);
+  border-radius: 0;
+  color: var(--manga-white);
+  background: var(--manga-crimson);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.recommendation-tag-see-more:hover {
+  color: var(--manga-white);
+  background: var(--manga-ink);
+  box-shadow: 3px 3px 0 var(--manga-crimson);
+  transform: translate(-1px, -1px);
+}
+
+@media (max-width: 600px) {
+  .recommendation-tag-sections {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 900px) {
@@ -2092,14 +3373,8 @@ onMounted(loadHomepage)
     display: none;
   }
 
-  .recommendation-arrow {
-    flex-basis: 22px;
-    width: 22px;
-    font-size: 30px;
-  }
 
-  .because-played-grid,
-  .recommendation-tag-grid {
+  .because-played-grid {
     grid-template-columns: 1fr;
   }
 
@@ -2122,18 +3397,13 @@ onMounted(loadHomepage)
   margin-bottom: 14px;
 }
 .steam-section-heading h2 {
-  color: #f1f5f9;
-  font-size: 20px;
-  font-weight: 700;
+  color: var(--manga-ink);
 }
-.steam-section-heading p {
-  margin-top: 5px;
-  color: #aebfce;
-  font-size: 13px;
-}
+
 .steam-section-heading > a {
-  color: #c7d5e0;
-  font-size: 12px;
+  color: var(--manga-white);
+  font-size: 11px;
+  font-weight: 900;
   text-decoration: none;
 }
 .catalog-tabs {
@@ -2141,20 +3411,59 @@ onMounted(loadHomepage)
   flex-wrap: wrap;
   gap: 3px;
   margin-bottom: 12px;
-  background: #162635;
+  background: var(--manga-white);
 }
 .catalog-tabs button {
   padding: 11px 15px;
   border: 0;
-  color: #b8c7d4;
+  color: #66645f;
   background: transparent;
   font-size: 13px;
   cursor: pointer;
 }
 .catalog-tabs button.active,
 .catalog-tabs button:hover {
-  color: #fff;
-  background: #29445b;
+  color: var(--manga-ink);
+  background: var(--manga-white);
+}
+.popular-new-releases-see-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  color: var(--manga-ink);
+  background: transparent;
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.popular-new-releases-see-more a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 14px;
+  border: 2px solid var(--manga-ink);
+  border-radius: 0;
+  color: var(--manga-white);
+  background: var(--manga-crimson);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.popular-new-releases-see-more a:hover {
+  color: var(--manga-white);
+  background: var(--manga-ink);
+  box-shadow: 3px 3px 0 var(--manga-crimson);
+  transform: translate(-1px, -1px);
 }
 .catalog-layout {
   display: grid;
@@ -2177,25 +3486,50 @@ onMounted(loadHomepage)
   min-height: 76px;
   padding: 6px;
   border: 1px solid transparent;
-  color: #dce7ef;
-  background: #1b3042;
+  color: var(--manga-ink);
+  background: var(--manga-white);
   text-align: left;
   cursor: pointer;
 }
 .catalog-game-row:hover,
 .catalog-game-row.active {
-  border-color: #477da1;
-  background: #29465e;
+  border-color: var(--manga-crimson);
+  background: var(--manga-white);
+}
+
+.catalog-game-row:hover {
+  box-shadow: 4px 4px 0 var(--manga-ink);
 }
 .catalog-row-image {
+  z-index: 0;
+  isolation: isolate;
+  position: relative;
   height: 66px;
-  overflow: hidden;
-  background: #243c50;
+  overflow: visible;
+  background: var(--manga-white);
+  border: 1px solid var(--manga-ink);
+  
+  
 }
 .catalog-row-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  clip-path: inset(0);
+  transition: transform .3s cubic-bezier(.2, .75, .25, 1);
+}
+
+.catalog-row-image {
+  transition: transform .3s cubic-bezier(.2, .75, .25, 1);
+}
+
+.catalog-game-row:hover .catalog-row-image {
+  transform: translateX(3px) rotate(-0.5deg);
+}
+
+.catalog-game-row:hover .catalog-row-image img {
+  transform: scale(1.06);
+  clip-path: inset(2%);
 }
 .catalog-row-info {
   display: flex;
@@ -2205,7 +3539,7 @@ onMounted(loadHomepage)
 }
 .catalog-row-info strong {
   overflow: hidden;
-  color: #f1f5f9;
+  color: var(--manga-ink);
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2213,7 +3547,7 @@ onMounted(loadHomepage)
 .catalog-row-info span,
 .catalog-row-info small {
   overflow: hidden;
-  color: #aebfce;
+  color: #66645f;
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2227,7 +3561,7 @@ onMounted(loadHomepage)
   font-size: 12px;
 }
 .catalog-row-price del {
-  color: #8295a6;
+  color: #66645f;
   font-size: 10px;
 }
 .catalog-discount {
@@ -2239,7 +3573,7 @@ onMounted(loadHomepage)
 .catalog-detail-panel {
   min-width: 0;
   padding: 12px;
-  background: #172938;
+  background: var(--manga-white);
 }
 .catalog-detail-link {
   color: inherit;
@@ -2247,20 +3581,20 @@ onMounted(loadHomepage)
 }
 .catalog-detail-link h3 {
   margin-bottom: 8px;
-  color: #f1f5f9;
+  color: var(--manga-ink);
   font-size: 17px;
 }
 .catalog-detail-link > p {
   margin: 6px 0;
-  color: #aebfce;
+  color: #66645f;
   font-size: 11px;
 }
 .catalog-rating {
-  color: #66c0f4;
+  color: var(--manga-crimson);
   font-size: 12px;
 }
 .catalog-rating span {
-  color: #aebfce;
+  color: #66645f;
   font-weight: 400;
 }
 .catalog-genre-tags,
@@ -2273,8 +3607,8 @@ onMounted(loadHomepage)
 .catalog-genre-tags span,
 .community-tags span {
   padding: 5px 7px;
-  color: #cbd9e4;
-  background: #304b60;
+  color: #66645f;
+  background: var(--manga-white);
   font-size: 10px;
 }
 .catalog-detail-image {
@@ -2306,7 +3640,7 @@ onMounted(loadHomepage)
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
-  color: #fff;
+  color: var(--manga-ink);
   font-size: 14px;
 }
 .category-card-grid {
@@ -2321,8 +3655,8 @@ onMounted(loadHomepage)
   justify-content: center;
   padding: 12px;
   border-radius: 5px;
-  color: #fff;
-  background-color: #29465e;
+  color: var(--manga-ink);
+  background-color: var(--manga-white);
   background-position: center;
   background-size: cover;
   text-decoration: none;
@@ -2347,86 +3681,170 @@ onMounted(loadHomepage)
 }
 .developer-spotlight-card {
   min-width: 0;
-  background: #1a3045;
+  overflow: hidden;
+  background: transparent;
 }
+
 .developer-game-image {
   display: block;
+  box-sizing: border-box;
+  width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #263f55;
+  background: var(--manga-white);
+  box-shadow: 0 0 0 transparent;
+  transition: box-shadow .3s ease;
 }
+
 .developer-game-image img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.25s ease;
 }
-.developer-card-info {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 7px;
+
+.developer-game-image:hover {
+  box-shadow: 5px 5px 0 var(--manga-ink);
+}
+
+.developer-game-image:hover img {
+  transform: translateX(6px) scale(1.04);
+}
+
+.developer-game-placeholder {
+  display: flex;
+  width: 100%;
+  height: 100%;
   align-items: center;
-  padding: 10px;
-  color: #e4edf5;
+  justify-content: center;
+  padding: 12px;
+  color: var(--manga-ink);
+  text-align: center;
 }
-.developer-card-info strong {
+
+/* Harga developer mengikuti tata letak Recommended Based on the Games You Play */
+.developer-game-price {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+  padding: 0;
+  background: transparent;
+}
+
+.developer-game-price .home-price-row,
+.developer-game-price .home-regular-price,
+.developer-game-price .home-free-price {
+  align-self: flex-end;
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.developer-game-price .home-price-bar,
+.developer-game-price .home-regular-price,
+.developer-game-price .home-free-price {
+  width: fit-content;
+  min-height: 0;
+  padding: 4px 6px;
+}
+
+.developer-game-price del {
+  color: #66645f;
+  font-size: 10px;
+}
+
+.developer-game-price strong {
+  color: var(--manga-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.developer-card-info {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 94px;
+  grid-template-columns: minmax(0, 1fr) 42px 130px minmax(0, 1fr);
+  grid-template-rows: 42px 30px;
+  column-gap: 9px;
+  row-gap: 5px;
+  align-items: center;
+  justify-items: start;
+  padding: 9px;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+}
+
+.developer-avatar {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+  font-size: 19px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.developer-card-name {
+  grid-column: 3;
+  grid-row: 1;
   overflow: hidden;
+  color: var(--manga-ink);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.developer-card-info span {
-  grid-column: 1 / -1;
-  color: #9fb2c2;
-  font-size: 10px;
-}
+
 .developer-card-info button {
-  padding: 5px 9px;
-  border: 1px solid #52728d;
-  color: #dce7ef;
-  background: #294b68;
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+  margin-right: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--manga-line);
+  border-radius: 2px;
+  background: var(--manga-white);
+  color: var(--manga-ink);
   font-size: 10px;
+  font-weight: 600;
   cursor: pointer;
-}
-.developer-card-games {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 0 10px 10px;
-}
-.developer-card-games a {
-  overflow: hidden;
-  color: #aebfce;
-  font-size: 10px;
-  text-decoration: none;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.developer-card-games a:hover {
-  color: #fff;
+
+.developer-card-info button:hover {
+  background: var(--manga-white);
 }
 .community-feature {
   display: grid;
   grid-template-columns: 32px minmax(0, 1.5fr) minmax(250px, 1fr) 32px;
   gap: 10px;
   align-items: stretch;
-  background: #142536;
+  background: var(--manga-white);
 }
 .community-arrow {
   border: 0;
-  color: #c7d5e0;
+  color: var(--manga-ink);
   background: transparent;
   font-size: 38px;
   cursor: pointer;
 }
 .community-arrow:hover {
-  color: #fff;
-  background: #29465e;
+  color: var(--manga-ink);
+  background: var(--manga-white);
 }
 .community-feature-image {
   display: block;
   min-height: 280px;
   overflow: hidden;
-  background: #263f55;
+  background: var(--manga-white);
 }
 .community-feature-image img {
   width: 100%;
@@ -2439,22 +3857,22 @@ onMounted(loadHomepage)
   align-items: flex-start;
   gap: 12px;
   padding: 20px 12px;
-  color: #dce7ef;
+  color: var(--manga-ink);
 }
 .community-eyebrow {
-  color: #66c0f4;
+  color: var(--manga-crimson);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: .1em;
 }
 .community-feature-info h3 {
-  color: #fff;
+  color: var(--manga-ink);
   font-size: 19px;
 }
 .community-feature-info p {
   display: -webkit-box;
   overflow: hidden;
-  color: #c2d0dc;
+  color: #66645f;
   font-size: 12px;
   line-height: 1.6;
   -webkit-box-orient: vertical;
@@ -2468,7 +3886,7 @@ onMounted(loadHomepage)
   font-size: 12px;
 }
 .community-rating strong {
-  color: #66c0f4;
+  color: var(--manga-crimson);
 }
 .community-rating span {
   color: #9fb2c2;
@@ -2528,5 +3946,960 @@ onMounted(loadHomepage)
     grid-row: 1 / span 2;
     font-size: 28px;
   }
+}
+
+.steam-recommendations-section .recommendation-feature-price .home-price-row,
+.steam-recommendations-section .recommendation-feature-price .home-free-price {
+  align-self: flex-end;
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.steam-recommendations-section .recommendation-feature-price .home-price-bar {
+  background: var(--manga-white) !important;
+}
+
+.discount-price-row .home-price-bar {
+  background: var(--manga-white);
+  padding: 4px 6px;
+}
+
+.discount-price-row .home-price-bar strong {
+  color: var(--manga-ink);
+}
+
+/* Discounts: harga rata kanan tepat mengikuti tepi gambar */
+.discount-info .discount-price-row {
+  width: calc(100% + 10px);
+  margin-top: 0;
+  margin-right: 0;
+  justify-content: flex-end;
+}
+.budget-games-section {
+  margin-top: 34px;
+}
+
+.budget-games-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  flex: 1;
+  min-width: 0;
+  gap: 14px;
+}
+
+
+
+.budget-game-card:hover {
+  transform: translateY(-3px);
+  background: var(--manga-white);
+}
+
+.budget-game-image {
+  z-index: 0;
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: visible;
+  background: var(--manga-white);
+  border: 1px solid var(--manga-ink);
+  
+  
+}
+
+.budget-game-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  clip-path: inset(0);
+}
+
+.budget-game-image {
+  transition: transform .35s cubic-bezier(.2, .75, .25, 1);
+}
+
+.budget-game-card:hover .budget-game-image {
+  transform: translateX(3px) rotate(-0.5deg);
+}
+
+.budget-game-card:hover .budget-game-image img {
+  transform: scale(1.055);
+  clip-path: inset(1%);
+  box-shadow: 4px 4px 0 var(--manga-ink);
+}
+
+.budget-game-info {
+  display: flex;
+  min-height: 76px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0 10px 10px;
+}
+
+.budget-game-info > strong:first-child {
+  display: -webkit-box;
+  overflow: hidden;
+  width: 100%;
+  color: var(--manga-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.budget-game-info .home-price-row {
+  align-self: flex-end;
+  margin-left: auto;
+}
+
+.budget-game-info .home-price-bar {
+  background: transparent;
+  padding: 0;
+}
+
+.budget-game-info .home-price-bar strong {
+  color: var(--manga-ink);
+}
+
+.budget-game-info .home-regular-price {
+  align-self: flex-end;
+  width: auto;
+  padding: 0;
+  color: var(--manga-ink);
+  background: transparent;
+  font-size: 12px;
+}
+.budget-games-section .budget-game-card {
+  position: relative;
+}
+
+.budget-games-section .budget-game-info {
+  display: flex;
+  min-height: 0;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 0;
+  background: transparent;
+}
+
+.budget-games-section .budget-game-info .home-price-row {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: flex-end;
+  margin: 0;
+  padding: 0;
+  gap: 5px;
+}
+
+.budget-games-section .budget-game-info .home-price-bar,
+.budget-games-section .budget-game-info .home-regular-price {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 6px !important;
+  background: var(--manga-white) !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.budget-games-section .budget-game-info .home-regular-price {
+  position: static;
+  color: var(--manga-ink);
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .budget-games-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .budget-games-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* HOMEPAGE CAROUSEL CONTROLS */
+.home-carousel-block {
+  width: 100%;
+  min-width: 0;
+}
+
+.home-carousel-shell {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.home-carousel-track {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.home-carousel-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 2px solid var(--manga-ink);
+  border-radius: 999px;
+  color: var(--manga-white);
+  background: var(--manga-crimson);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background .2s ease, box-shadow .2s ease;
+}
+
+.home-carousel-arrow:first-child { left: -38px; }
+.home-carousel-arrow:last-child { right: -38px; }
+
+.home-carousel-arrow:hover {
+  color: var(--manga-white);
+  background: var(--manga-ink);
+  box-shadow: 4px 4px 0 var(--manga-crimson);
+}
+
+.home-carousel-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 13px;
+}
+
+.home-carousel-dot {
+  width: 13px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #d0d0d0;
+  cursor: pointer;
+  transition: width .2s ease, background .2s ease;
+}
+
+.home-carousel-dot:hover {
+  background: var(--manga-crimson);
+}
+
+.home-carousel-dot.active {
+  width: 20px;
+  height: 7px;
+  background: var(--manga-crimson);
+}
+
+.home-carousel-navigation {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+
+.calendar-list {
+  min-width: 0;
+}
+
+.category-card-grid,
+.developer-spotlight-grid {
+  flex: 1;
+  min-width: 0;
+}
+
+.discounts-layout .discount-image,
+.discounts-layout .discount-card-3 .discount-image {
+  height: 175px;
+}
+
+.community-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+}
+
+.community-featured-review {
+  position: relative;
+  width: 100%;
+  padding: 12px;
+  background: var(--manga-white);
+  box-sizing: border-box;
+}
+
+.community-game-switcher {
+  position: absolute;
+  top: calc(50% - 16px);
+  left: -38px;
+  z-index: 10;
+  display: flex;
+  width: calc(100% + 76px);
+  height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.community-game-switcher span {
+  display: none;
+}
+
+.community-game-switcher button {
+  display: flex;
+  width: 34px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid var(--manga-ink);
+  border-radius: 999px;
+  background: var(--manga-crimson);
+  color: var(--manga-white);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-family: Arial, sans-serif;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.community-game-switcher button:hover {
+  background: var(--manga-ink);
+  color: var(--manga-white);
+  box-shadow: 4px 4px 0 var(--manga-crimson);
+}
+
+.community-review-navigation button {
+  border: 0;
+  background: transparent;
+  color: var(--manga-ink);
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.community-review-navigation button:hover {
+  color: var(--manga-ink);
+}
+
+.community-game-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 12px;
+}
+
+.community-game-pagination button {
+  width: 13px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #d0d0d0;
+  cursor: pointer;
+  transition: width .2s ease, background .2s ease;
+}
+
+.community-game-pagination button.active {
+  width: 20px;
+  height: 7px;
+  background: var(--manga-crimson);
+}
+.community-review-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 42%) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.community-featured-image {
+  display: flex;
+  min-height: 300px;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+  text-decoration: none;
+}
+
+.community-featured-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+  object-fit: cover;
+}
+
+.community-review-content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.community-featured-title {
+  color: var(--manga-ink);
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.community-featured-title:hover {
+  color: var(--manga-crimson);
+}
+
+.community-review-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 14px;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+}
+
+.community-review-score {
+  margin-bottom: 9px;
+  color: var(--manga-crimson);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.community-review-panel p {
+  margin: 0;
+  color: var(--manga-ink);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.community-read-review {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--manga-crimson);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.community-read-review:hover {
+  color: var(--manga-ink);
+}
+
+.community-reviewer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.community-reviewer > img {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.community-reviewer-details {
+  display: flex;
+  min-width: 105px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.community-reviewer-details strong {
+  color: var(--manga-ink);
+  font-size: 12px;
+}
+
+.community-reviewer-details span,
+.community-review-helpful {
+  color: #66645f;
+  font-size: 10px;
+}
+
+.community-review-helpful {
+  margin-left: auto;
+  text-align: right;
+}
+
+.community-review-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #263747;
+  color: #66645f;
+  font-size: 11px;
+}
+
+.community-review-navigation button {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.community-review-navigation button:hover {
+  background: var(--manga-white);
+  color: var(--manga-ink);
+}
+
+.community-featured-price {
+  display: inline-flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 5px 8px;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.community-featured-price del {
+  color: #66645f;
+  font-size: 10px;
+}
+
+.community-featured-price strong {
+  color: var(--manga-ink);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .community-game-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 12px;
+}
+
+.community-game-pagination button {
+  width: 13px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #d0d0d0;
+  cursor: pointer;
+  transition: width .2s ease, background .2s ease;
+}
+
+.community-game-pagination button.active {
+  width: 20px;
+  height: 7px;
+  background: var(--manga-crimson);
+}
+.community-review-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .community-featured-image,
+  .community-featured-image img {
+    min-height: 190px;
+    max-height: 260px;
+  }
+
+  .community-review-helpful {
+    max-width: 110px;
+  }
+}
+.budget-filter-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.budget-filter-controls > span {
+  color: var(--manga-ink);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 13px;
+}
+
+.budget-filter-controls a {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 2px solid var(--manga-ink);
+  border-radius: 0;
+  color: var(--manga-white);
+  background: var(--manga-crimson);
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.budget-filter-controls a:hover {
+  border-color: var(--manga-ink);
+  color: var(--manga-white);
+  background: var(--manga-ink);
+  box-shadow: 3px 3px 0 var(--manga-crimson);
+  transform: translate(-1px, -1px);
+}
+
+@media (max-width: 1100px) {
+  .discounts-layout,
+  .category-card-grid,
+  .developer-spotlight-grid,
+  .community-cards-grid,
+  .budget-games-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 750px) {
+  .discounts-layout,
+  .category-card-grid,
+  .developer-spotlight-grid,
+  .community-cards-grid,
+  .budget-games-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .because-played-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-carousel-shell {
+    gap: 5px;
+  }
+
+
+  .budget-filter-controls {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 450px) {
+  .discounts-layout,
+  .category-card-grid,
+  .developer-spotlight-grid,
+  .community-cards-grid,
+  .budget-games-row,
+  .because-played-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .discounts-layout {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .calendar-row {
+    grid-template-columns: 48px 82px minmax(0, 1fr);
+    gap: 10px;
+    padding: 9px;
+  }
+
+  .calendar-status {
+    display: none;
+  }
+
+  .calendar-date {
+    min-height: 52px;
+  }
+
+  .calendar-date strong {
+    font-size: 19px;
+  }
+}.steam-recommendations-section .section-heading .recommendation-explore-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 14px;
+  border: 2px solid var(--manga-ink);
+  border-radius: 0;
+  color: var(--manga-white) !important;
+  background: var(--manga-crimson) !important;
+  box-shadow: 3px 3px 0 var(--manga-ink);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  text-decoration: none !important;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.steam-recommendations-section .section-heading .recommendation-explore-button:hover {
+  background: var(--manga-ink) !important;
+  color: var(--manga-white) !important;
+  box-shadow: 3px 3px 0 var(--manga-crimson);
+  transform: translate(-1px, -1px);
+}
+
+/* Transisi gambar homepage dengan karakter Manga berbeda */
+.discount-image img,
+.release-image img {
+  transition: transform .35s cubic-bezier(.2, .75, .25, 1);
+}
+
+.budget-game-image img {
+  transition: transform .35s cubic-bezier(.2, .75, .25, 1), box-shadow .3s ease;
+}
+
+.calendar-panel-game img {
+  transition: transform .3s ease-out;
+}
+
+.recommendation-tag-image img {
+  transition: transform .2s cubic-bezier(.3, .7, .2, 1);
+}
+
+.recommendation-feature-image img {
+  transition: transform .3s cubic-bezier(.2, .75, .25, 1);
+}
+
+.calendar-game-image img {
+  transition: transform .4s cubic-bezier(.2, .7, .2, 1);
+}
+
+.developer-game-image img {
+  transition: transform .35s cubic-bezier(.2, .7, .2, 1);
+}
+
+.because-played-image img {
+  transition: transform .35s cubic-bezier(.2, .7, .3, 1);
+}
+
+.franchise-image img {
+  transition: transform .22s cubic-bezier(.2, .8, .3, 1);
+}
+
+.catalog-row-image img,
+.catalog-detail-image,
+.catalog-detail-media img {
+  transition: transform .25s ease-out;
+}
+
+.community-featured-image img {
+  transition: transform .3s cubic-bezier(.2, .75, .25, 1);
+}
+
+.featured-cover img,
+.side-preview img {
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* Manga impact tilt pada Featured */
+.featured-cover {
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+
+.featured-cover:hover {
+  transform: translateX(2px) rotate(-0.7deg);
+}
+
+.featured-cover:hover img {
+  transform: scale(1.035);
+  clip-path: inset(2%);
+}
+
+/* Hover gambar lain */
+.catalog-detail-link:hover .catalog-detail-image,
+.catalog-detail-link:hover .catalog-detail-media img,
+.side-preview:hover img {
+  transform: scale(1.04);
+  clip-path: inset(2%);
+}
+
+.community-featured-image:hover {
+  box-shadow: 4px 4px 0 var(--manga-ink);
+}
+
+.community-featured-image:hover img {
+  transform: rotate(-0.6deg) scale(1.045);
+  clip-path: inset(1%);
+}
+
+/* Speed-Line Reveal untuk Recommended Tag */
+.recommendation-tag-card:hover .recommendation-tag-image img {
+  transform: translateX(7px) scale(1.055);
+  clip-path: inset(0 0 0 2%);
+}
+
+/* Gentle Tilt untuk Because You Played */
+.because-played-card:hover .because-played-image img {
+  transform: rotate(1.2deg) scale(1.035);
+  clip-path: inset(1%);
+}
+
+/* Soft Pop-up untuk Recommended Based */
+.recommendation-feature-image {
+  transition: transform .3s cubic-bezier(.2, .75, .25, 1);
+}
+
+.recommendation-feature-card:hover .recommendation-feature-image {
+  transform: translateX(3px) rotate(-0.5deg);
+}
+
+.recommendation-feature-card:hover .recommendation-feature-image img {
+  transform: scale(1.045);
+  clip-path: inset(1%);
+}
+
+/* Impact panel untuk Recommended Franchise */
+.franchise-card:hover .franchise-image img {
+  transform: scale(1.07);
+  clip-path: inset(0 0 3% 0);
+}
+
+/* Menghilangkan gerakan kartu ke atas */
+.recommendation-feature-card:hover,
+.because-played-card:hover,
+.recommendation-tag-card:hover,
+.store-category-card:hover,
+.budget-game-card:hover {
+  transform: none !important;
+}
+
+/* Kategori memakai background image, jadi zoom melalui ukuran background */
+.store-category-card {
+  transition: filter .2s ease, background-size .3s ease;
+}
+
+.store-category-card:hover {
+  background-size: 108% auto;
+}
+/* Penyempurnaan hover Browse by Category */
+.store-category-card {
+  overflow: hidden;
+  border: none;
+  border-radius: 12px;
+  background-size: 100% auto;
+  box-shadow: 0 0 0 transparent;
+  transition: background-size .65s cubic-bezier(.2, .75, .25, 1), filter .4s ease, box-shadow .3s ease;
+  transform: none !important;
+}
+
+.store-category-card:hover {
+  background-size: 112% auto;
+  filter: brightness(1.08);
+  transform: none !important;
+  box-shadow: 5px 5px 0 var(--manga-ink);
+}
+
+.store-category-card span {
+  border: none;
+  border-radius: 7px;
+  transition: transform .35s ease;
+}
+
+.store-category-card:hover span {
+  transform: translateY(4px);
+}
+/* Hilangkan bar harga saat hover budget game */
+.budget-games-section .budget-game-card:hover .home-price-bar,
+.budget-games-section .budget-game-card:hover .home-regular-price {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+/* Koreksi final tampilan harga Under Rp 90.000 */
+.budget-games-section .budget-game-card,
+.budget-games-section .budget-game-card:hover {
+  background: transparent !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.budget-games-section .budget-game-info {
+  display: flex;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  align-items: flex-end;
+  justify-content: flex-start;
+  background: transparent !important;
+}
+
+.budget-games-section .budget-game-info .home-price-row {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  justify-content: flex-end;
+  align-items: center;
+  background: transparent !important;
+}
+
+.budget-games-section .budget-game-info .home-price-bar,
+.budget-games-section .budget-game-info .home-regular-price {
+  width: fit-content;
+  margin: 0;
+  padding: 4px 8px !important;
+  color: var(--manga-ink) !important;
+  background: var(--manga-white) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Perbaikan warna harga saat hover */
+.budget-games-section .budget-game-card:hover .budget-game-info .home-price-bar,
+.budget-games-section .budget-game-card:hover .budget-game-info .home-regular-price {
+  background: var(--manga-white) !important;
+  color: var(--manga-ink) !important;
 }
 </style>

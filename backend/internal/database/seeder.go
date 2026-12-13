@@ -2,6 +2,7 @@ package database
 
 import (
 	"log"
+	"os"
 
 	"ecommerce-backend/internal/models"
 
@@ -12,32 +13,52 @@ import (
 func SeedData(db *gorm.DB) {
 	// 1. Seed Users (Admin & Customer)
 	var userCount int64
-	db.Model(&models.User{}).Count(&userCount)
-	if userCount == 0 {
-		hashedPassword, _ := bcrypt.GenerateFromPassword([]byte("password123"), bcrypt.DefaultCost)
-		users := []models.User{
-			{
-				Name:     "Admin DukaMarket",
-				Email:    "admin@dukamarket.test",
-				Password: string(hashedPassword),
-				Phone:    "081234567890",
-				Address:  "Central Tech Hub, Manhattan, New York",
-				Role:     "admin",
-			},
-			{
-				Name:     "Customer Member",
-				Email:    "user@dukamarket.test",
-				Password: string(hashedPassword),
-				Phone:    "089876543210",
-				Address:  "Maple Street No. 42, Brooklyn, New York",
-				Role:     "user",
-			},
-		}
-		db.Create(&users)
-		log.Println("Seeder: Berhasil menambahkan pengguna awal (Admin & User)!")
-	}
+        db.Model(&models.User{}).Count(&userCount)
+        if userCount == 0 {
+                adminPassword := os.Getenv("ADMIN_SEED_PASSWORD")
+                userPassword := os.Getenv("USER_SEED_PASSWORD")
 
-	// 2. Seed Slides
+                if adminPassword == "" || userPassword == "" {
+                        log.Println("Seeder: Akun awal dilewati. Password seed belum dikonfigurasi.")
+                } else {
+                        adminHash, err := bcrypt.GenerateFromPassword([]byte(adminPassword), bcrypt.DefaultCost)
+                        if err != nil {
+                                log.Printf("Seeder: Gagal membuat hash password Admin: %v", err)
+                        } else {
+                                userHash, err := bcrypt.GenerateFromPassword([]byte(userPassword), bcrypt.DefaultCost)
+                                if err != nil {
+                                        log.Printf("Seeder: Gagal membuat hash password User: %v", err)
+                                } else {
+                                        users := []models.User{
+                                                {
+                                                        Name:     "Admin [GS] Game Store",
+                                                        Email:    "admin@gs-gamestore.test",
+                                                        Password: string(adminHash),
+                                                        Phone:    "081234567890",
+                                                        Address:  "Central Tech Hub, Manhattan, New York",
+                                                        Role:     "admin",
+                                                },
+                                                {
+                                                        Name:     "[GS] Game Store Member",
+                                                        Email:    "user@gs-gamestore.test",
+                                                        Password: string(userHash),
+                                                        Phone:    "089876543210",
+                                                        Address:  "Maple Street No. 42, Brooklyn, New York",
+                                                        Role:     "user",
+                                                },
+                                        }
+
+                                        if err := db.Create(&users).Error; err != nil {
+                                                log.Printf("Seeder: Gagal membuat akun awal: %v", err)
+                                        } else {
+                                                log.Println("Seeder: Berhasil menambahkan akun awal [GS] Game Store!")
+                                        }
+                                }
+                        }
+                }
+        }
+
+        // 2. Seed Slides
 	var slideCount int64
 	db.Model(&models.Slide{}).Count(&slideCount)
 	if slideCount == 0 {
@@ -65,7 +86,7 @@ func SeedData(db *gorm.DB) {
 			},
 		}
 		db.Create(&slides)
-		log.Println("Seeder: Berhasil menambahkan banner slide DukaMarket!")
+		log.Println("Seeder: Berhasil menambahkan banner slide [GS] Game Store!")
 	}
 
 	// 3. Seed Categories

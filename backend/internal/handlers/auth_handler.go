@@ -73,7 +73,21 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		return
 	}
 
-	var existingUser models.User
+	req.Phone = strings.TrimSpace(req.Phone)
+
+        // Validasi nomor telepon agar hanya menerima angka.
+        if len(req.Phone) > 20 {
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor telepon maksimal 20 digit"})
+                return
+        }
+        for _, digit := range req.Phone {
+                if digit < '0' || digit > '9' {
+                        c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor telepon hanya boleh berisi angka"})
+                        return
+                }
+        }
+
+        var existingUser models.User
 	if err := database.DB.Where("email = ?", req.Email).First(&existingUser).Error; err == nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Email sudah terdaftar"})
 		return
@@ -160,6 +174,47 @@ func (h *AuthHandler) Me(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"user": userPayload(user)})
 }
 
+func (h *AuthHandler) ChangePassword(c *gin.Context) {
+        var req struct {
+                CurrentPassword string `json:"current_password" binding:"required"`
+                NewPassword     string `json:"new_password" binding:"required,min=8"`
+        }
+
+        if err := c.ShouldBindJSON(&req); err != nil {
+                c.JSON(http.StatusBadRequest, gin.H{"error": "Password lama dan password baru minimal 8 karakter wajib diisi"})
+                return
+        }
+
+        userID, exists := c.Get("userID")
+        if !exists {
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Identitas pengguna tidak ditemukan"})
+                return
+        }
+
+        var user models.User
+        if err := database.DB.First(&user, userID).Error; err != nil {
+                c.JSON(http.StatusNotFound, gin.H{"error": "Pengguna tidak ditemukan"})
+                return
+        }
+
+        if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.CurrentPassword)); err != nil {
+                c.JSON(http.StatusUnauthorized, gin.H{"error": "Password lama tidak sesuai"})
+                return
+        }
+
+        hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+        if err != nil {
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengenkripsi password baru"})
+                return
+        }
+
+        if err := database.DB.Model(&user).Update("password", string(hashedPassword)).Error; err != nil {
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memperbarui password"})
+                return
+        }
+
+        c.JSON(http.StatusOK, gin.H{"message": "Password berhasil diperbarui"})
+}
 func (h *AuthHandler) UpdateProfile(c *gin.Context) {
 	var req UpdateProfileRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -208,13 +263,19 @@ func (h *AuthHandler) UpdateProfile(c *gin.Context) {
 	}
 
 	if req.Phone != nil {
-		value := strings.TrimSpace(*req.Phone)
-		if len(value) > 20 {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor telepon maksimal 20 karakter"})
-			return
-		}
-		updates["phone"] = value
-	}
+                value := strings.TrimSpace(*req.Phone)
+                if len(value) > 20 {
+                        c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor telepon maksimal 20 digit"})
+                        return
+                }
+                for _, digit := range value {
+                        if digit < '0' || digit > '9' {
+                                c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor telepon hanya boleh berisi angka"})
+                                return
+                        }
+                }
+                updates["phone"] = value
+        }
 
 	if req.Address != nil {
 		value := strings.TrimSpace(*req.Address)

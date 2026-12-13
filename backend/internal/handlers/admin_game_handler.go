@@ -20,23 +20,24 @@ func NewAdminGameHandler() *AdminGameHandler {
 }
 
 type AdminGameInput struct {
-	Name             string  `json:"name" binding:"required"`
-	Slug             string  `json:"slug"`
-	ShortDescription string  `json:"short_description"`
-	Description      string  `json:"description"`
-	Developer        string  `json:"developer"`
-	Publisher        string  `json:"publisher"`
-	ReleaseDate      *string `json:"release_date"`
-	Price            uint64  `json:"price"`
-	DiscountPrice    uint64  `json:"discount_price"`
-	Currency         string  `json:"currency"`
-	IsFree           bool    `json:"is_free"`
-	Status           string  `json:"status"`
-	IsFeatured       bool    `json:"is_featured"`
-	CoverImageURL    string  `json:"cover_image_url"`
-	HeaderImageURL   string  `json:"header_image_url"`
-	GenreIDs         []uint  `json:"genre_ids"`
-	TagIDs           []uint  `json:"tag_ids"`
+	Name             string   `json:"name" binding:"required"`
+	Slug             string   `json:"slug"`
+	ShortDescription string   `json:"short_description"`
+	Description      string   `json:"description"`
+	Developer        string   `json:"developer"`
+	Publisher        string   `json:"publisher"`
+	ReleaseDate      *string  `json:"release_date"`
+	Price            uint64   `json:"price"`
+	DiscountPrice    uint64   `json:"discount_price"`
+	Currency         string   `json:"currency"`
+	IsFree           bool     `json:"is_free"`
+	Status           string   `json:"status"`
+	IsFeatured       bool     `json:"is_featured"`
+	CoverImageURL    string   `json:"cover_image_url"`
+	HeaderImageURL   string   `json:"header_image_url"`
+	Platforms        []string `json:"platforms"`
+	GenreIDs         []uint   `json:"genre_ids"`
+	TagIDs           []uint   `json:"tag_ids"`
 }
 
 func normalizeGameSlug(name string) string {
@@ -221,6 +222,7 @@ func (h *AdminGameHandler) CreateGame(c *gin.Context) {
 		IsFeatured:       input.IsFeatured,
 		CoverImageURL:    input.CoverImageURL,
 		HeaderImageURL:   input.HeaderImageURL,
+		Platforms:        input.Platforms,
 		ReleaseDate:      releaseDate,
 	}
 
@@ -312,6 +314,7 @@ func (h *AdminGameHandler) UpdateGame(c *gin.Context) {
 	game.IsFeatured = input.IsFeatured
 	game.CoverImageURL = input.CoverImageURL
 	game.HeaderImageURL = input.HeaderImageURL
+	game.Platforms = input.Platforms
 	game.ReleaseDate = releaseDate
 
 	err = database.DB.Transaction(func(tx *gorm.DB) error {
@@ -363,43 +366,53 @@ func (h *AdminGameHandler) UpdateGame(c *gin.Context) {
 
 func (h *AdminGameHandler) UpdateGameStatus(c *gin.Context) {
 	var input struct {
-		Status string `json:"status" binding:"required"`
+		Status    *string  `json:"status"`
+		Platforms []string `json:"platforms"`
 	}
-
 	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Status wajib diisi"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Data tidak valid"})
 		return
 	}
-
-	switch input.Status {
-	case "draft", "published", "archived":
-	default:
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Status tidak valid"})
-		return
-	}
-
 	var game models.Game
 	if err := database.DB.First(&game, c.Param("id")).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Game tidak ditemukan"})
 		return
 	}
-
-	if input.Status == "published" && strings.TrimSpace(game.CoverImageURL) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Game harus memiliki cover sebelum diterbitkan"})
+	updates := map[string]interface{}{}
+	if input.Status != nil {
+		switch *input.Status {
+		case "draft", "published", "archived":
+		default:
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Status tidak valid"})
+			return
+		}
+		if *input.Status == "published" && strings.TrimSpace(game.CoverImageURL) == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Game harus memiliki cover sebelum diterbitkan"})
+			return
+		}
+		updates["status"] = *input.Status
+	}
+	if input.Platforms != nil {
+		for _, platform := range input.Platforms {
+			switch platform {
+			case "windows", "mac", "linux", "vr":
+			default:
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Platform tidak valid"})
+				return
+			}
+		}
+		game.Platforms = input.Platforms
+		updates["platforms"] = game.Platforms
+	}
+	if len(updates) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Tidak ada data untuk diperbarui"})
 		return
 	}
-
-	if err := database.DB.Model(&game).Update("status", input.Status).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengubah status game"})
+	if err := database.DB.Model(&game).Select("Status", "Platforms").Updates(game).Error; err != nil {
 		return
 	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"message": "Status game berhasil diperbarui",
-		"data":    gin.H{"id": game.ID, "status": input.Status},
-	})
+	c.JSON(http.StatusOK, gin.H{"message": "Game berhasil diperbarui"})
 }
-
 func (h *AdminGameHandler) DeleteGame(c *gin.Context) {
 	var game models.Game
 

@@ -5,7 +5,7 @@
   >
     <!-- Top Row Badges -->
     <div class="flex items-center justify-between mb-2">
-      <!-- Discount Badge (Green like Dukamarket) -->
+      <!-- Discount Badge (Green like [GS] Game Store) -->
       <span
         v-if="discountPercent > 0"
         class="bg-[#00a651] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-sm"

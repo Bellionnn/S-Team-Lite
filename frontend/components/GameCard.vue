@@ -37,6 +37,26 @@
         </span>
       </div>
 
+      <!-- Wishlist -->
+      <button
+        type="button"
+        class="absolute right-2 top-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#0e1722]/90 text-[#c7d5e0] shadow-lg transition hover:bg-[#1a9fff] hover:text-white"
+        :class="{ 'text-[#ff6b6b]': wishlistStore.isInWishlist(game.id) }"
+        :aria-label="wishlistStore.isInWishlist(game.id) ? 'Remove from Wishlist' : 'Add to Wishlist'"
+        :title="wishlistStore.isInWishlist(game.id) ? 'Remove from Wishlist' : 'Add to Wishlist'"
+        @click.stop.prevent="wishlistStore.toggleWishlist(game)"
+      >
+        <svg
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          :fill="wishlistStore.isInWishlist(game.id) ? 'currentColor' : 'none'"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+        </svg>
+      </button>
+
       <!-- Discount -->
       <div
         v-if="discountPercent > 0"
@@ -129,7 +149,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 interface GameGenre {
   id: number
@@ -159,6 +179,14 @@ const props = defineProps<{
 const { formatRupiah, calcDiscountPercent } = useFormat()
 
 const imageFailed = ref(false)
+const wishlistStore = useWishlistStore()
+const authStore = useAuthStore()
+
+onMounted(() => {
+  if (authStore.isAuthenticated) {
+    void wishlistStore.fetchWishlist()
+  }
+})
 
 const genreNames = computed(() =>
   props.game.genres?.map(genre => genre.name).join(', ') || ''

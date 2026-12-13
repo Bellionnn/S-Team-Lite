@@ -1,10 +1,10 @@
 package handlers
 
 import (
-	"net/http"
-
 	"ecommerce-backend/internal/database"
 	"ecommerce-backend/internal/models"
+	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -48,24 +48,97 @@ func (h *AdminHandler) GetDashboardStats(c *gin.Context) {
 
 // GetAllTransactions mengambil seluruh transaksi pelanggan untuk admin
 func (h *AdminHandler) GetAllTransactions(c *gin.Context) {
-	var transactions []models.Transaction
-	query := database.DB.Preload("User").Preload("Items").Preload("Items.Product").Order("id desc")
+	// Membaca filter status dari permintaan halaman admin
+	status := c.Query("status")
 
-	if status := c.Query("status"); status != "" && status != "all" {
-		query = query.Where("status = ?", status)
+	// Membaca kata kunci pencarian invoice atau pelanggan
+	search := strings.ToLower(strings.TrimSpace(c.Query("q")))
+
+	// Menyiapkan tempat untuk menampung transaksi game dari database
+	var gameTransactions []models.GameTransaction
+
+	// Menyiapkan query transaksi game beserta data pengguna dan item game
+	gameQuery := database.DB.
+		Preload("User").
+		Preload("Items").
+		Order("created_at DESC")
+
+	// Memfilter transaksi berdasarkan status yang dipilih admin
+	if status != "" && status != "all" {
+		gameQuery = gameQuery.Where("status = ?", status)
 	}
 
-	if search := c.Query("q"); search != "" {
-		searchTerm := "%" + search + "%"
-		query = query.Where("invoice_number LIKE ? OR customer_name LIKE ?", searchTerm, searchTerm)
-	}
-
-	if err := query.Find(&transactions).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data transaksi"})
+	// Mengambil transaksi game dari database
+	if err := gameQuery.Find(&gameTransactions).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil transaksi game"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"data": transactions})
+	// Menyiapkan daftar hasil yang akan dikirim ke halaman admin
+	results := make([]gin.H, 0, len(gameTransactions))
+
+	// Memproses setiap transaksi game agar sesuai dengan format halaman admin
+	for _, transaction := range gameTransactions {
+		// Menyiapkan nama dan email pelanggan
+		customerName := ""
+		customerEmail := ""
+
+		// Mengambil identitas pelanggan jika data pengguna tersedia
+		if transaction.User != nil {
+			customerName = transaction.User.Name
+			customerEmail = transaction.User.Email
+		}
+
+		// Memeriksa apakah invoice atau identitas pelanggan cocok dengan pencarian
+		if search != "" &&
+			!strings.Contains(strings.ToLower(transaction.InvoiceNumber), search) &&
+			!strings.Contains(strings.ToLower(customerName), search) &&
+			!strings.Contains(strings.ToLower(customerEmail), search) {
+			continue
+		}
+
+		// Menyiapkan daftar item game dalam transaksi
+		items := make([]gin.H, 0, len(transaction.Items))
+
+		// Mengubah setiap item game ke format yang dibaca halaman admin
+		for _, game := range transaction.Items {
+			items = append(items, gin.H{
+				"id":            game.ID,
+				"game_name":     game.GameName,
+				"product_name":  game.GameName,
+				"game_price":    game.GamePrice,
+				"product_price": game.GamePrice,
+				"quantity":      game.Quantity,
+				"subtotal":      game.Subtotal,
+			})
+		}
+
+		// Menambahkan transaksi game ke daftar hasil
+		results = append(results, gin.H{
+			"id":                  transaction.ID,
+			"transaction_type":    "game",
+			"invoice_number":      transaction.InvoiceNumber,
+			"customer_name":       customerName,
+			"customer_email":      customerEmail,
+			"customer_phone":      "",
+			"payment_method":      transaction.PaymentMethod,
+			"shipping_address":    "",
+			"shipping_method":     "",
+			"shipping_cost":       0,
+			"grand_total":         transaction.TotalAmount,
+			"total_amount":        transaction.TotalAmount,
+			"total_product_price": transaction.TotalAmount,
+			"status":              transaction.Status,
+			"notes":               transaction.Notes,
+			"payment_deadline":    transaction.PaymentDeadline,
+			"payment_proof":       transaction.PaymentProof,
+			"items":               items,
+			"created_at":          transaction.CreatedAt,
+		})
+	}
+
+	// Mengirim daftar transaksi game ke halaman admin
+	c.JSON(http.StatusOK, gin.H{"data": results})
 }
 
 type UpdateStatusInput struct {

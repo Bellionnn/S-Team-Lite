@@ -1,149 +1,189 @@
 <template>
-  <div class="flex min-h-screen bg-gray-100">
+  <div class="genre-admin">
     <AdminSidebar />
 
-    <div class="flex-1 flex flex-col min-w-0">
-      <header class="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between">
+    <div class="genre-main">
+      <header class="genre-header">
         <div>
-          <h2 class="text-xl font-bold text-gray-800">Master Kategori</h2>
-          <p class="text-xs text-gray-500">Kelola kategori produk dan ikon menu belanja Shopee</p>
+          <span class="eyebrow">[GS] Game Store CONTROL PANEL</span>
+          <h1>Genre Management</h1>
+          <p>Organize and manage the genres available in your game store.</p>
         </div>
 
-        <button
-          @click="openCreateModal"
-          class="bg-[#233a95] hover:bg-[#1a2b6b] text-white px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-          Tambah Kategori Baru
+        <button class="primary-button" @click="openCreateModal">
+          <span>＋</span> Add New Genre
         </button>
       </header>
 
-      <main class="p-8">
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div class="overflow-x-auto text-xs">
-            <table class="w-full text-left">
-              <thead class="bg-gray-50 text-gray-500 font-semibold border-b border-gray-200">
+      <main class="genre-content">
+        <section class="intro-panel">
+          <div>
+            <span class="intro-label">GAME STORE CATALOG</span>
+            <h2>Manage Game Genres</h2>
+            <p>Create and maintain genres to help customers discover games.</p>
+          </div>
+          <div class="intro-decoration">G</div>
+        </section>
+
+        <section class="summary-grid">
+          <article class="summary-card">
+            <span class="summary-label">TOTAL GENRES</span>
+            <strong>{{ categories.length }}</strong>
+            <span class="summary-description">Genres currently loaded</span>
+          </article>
+
+          <article class="summary-card">
+            <span class="summary-label">GENRES IN USE</span>
+            <strong>{{ categories.filter(item => Number(item.games_count) > 0).length }}</strong>
+            <span class="summary-description">Genres assigned to games</span>
+          </article>
+
+          <article class="summary-card">
+            <span class="summary-label">TOTAL GAME ASSIGNMENTS</span>
+            <strong>{{ categories.reduce((total, item) => total + Number(item.games_count || 0), 0) }}</strong>
+            <span class="summary-description">Across loaded genres</span>
+          </article>
+        </section>
+
+        <section class="genre-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">CATALOG CONFIGURATION</span>
+              <h2>All Genres</h2>
+            </div>
+
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m16 16 4 4" />
+              </svg>
+              <input
+                v-model="searchQuery"
+                type="search"
+                placeholder="Search genres..."
+                @keyup.enter="fetchCategories"
+              />
+              <button v-if="searchQuery" @click="clearSearch">Clear</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
                 <tr>
-                  <th class="p-4 w-16">ID</th>
-                  <th class="p-4 w-24">Ikon</th>
-                  <th class="p-4">Nama Kategori</th>
-                  <th class="p-4">Slug</th>
-                  <th class="p-4">Deskripsi</th>
-                  <th class="p-4 text-right">Aksi</th>
+                  <th class="id-column">ID</th>
+                  <th>GENRE NAME</th>
+                  <th>URL SLUG</th>
+                  <th>DESCRIPTION</th>
+                  <th>GAMES</th>
+                  <th class="actions-column">ACTIONS</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-gray-100 text-gray-700">
-                <tr v-for="cat in categories" :key="cat.id" class="hover:bg-gray-50">
-                  <td class="p-4 font-mono font-semibold">{{ cat.id }}</td>
-                  <td class="p-4">
-                    <img
-                      :src="cat.icon_url || 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=200'"
-                      :alt="cat.name"
-                      class="w-10 h-10 object-cover rounded-full border border-orange-200 p-0.5 bg-orange-50"
-                    />
+
+              <tbody>
+                <tr v-for="genre in categories" :key="genre.id">
+                  <td class="id-cell">#{{ genre.id }}</td>
+                  <td>
+                    <div class="genre-name">
+                      <span class="genre-symbol">G</span>
+                      <strong>{{ genre.name }}</strong>
+                    </div>
                   </td>
-                  <td class="p-4 font-bold text-gray-900">{{ cat.name }}</td>
-                  <td class="p-4 font-mono text-gray-500">{{ cat.slug }}</td>
-                  <td class="p-4 text-gray-500 max-w-sm truncate" :title="cat.description">{{ cat.description || '-' }}</td>
-                  <td class="p-4 text-right space-x-2">
-                    <button
-                      @click="openEditModal(cat)"
-                      class="px-2.5 py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded font-medium transition"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      @click="deleteCategory(cat.id)"
-                      class="px-2.5 py-1 bg-red-50 text-red-600 hover:bg-red-100 rounded font-medium transition"
-                    >
-                      Hapus
-                    </button>
+                  <td><span class="slug-cell">{{ genre.slug }}</span></td>
+                  <td class="description-cell" :title="genre.description">
+                    {{ genre.description || 'No description provided' }}
+                  </td>
+                  <td>
+                    <span class="game-count">{{ genre.games_count || 0 }} games</span>
+                  </td>
+                  <td class="actions-cell">
+                    <button class="edit-button" @click="openEditModal(genre)">Edit</button>
+                    <button class="delete-button" @click="deleteCategory(genre.id)">Delete</button>
                   </td>
                 </tr>
 
                 <tr v-if="categories.length === 0">
-                  <td colspan="6" class="p-12 text-center text-gray-400">
-                    Belum ada kategori. Klik tombol di kanan atas untuk membuat.
+                  <td colspan="6" class="empty-state">
+                    <div class="empty-symbol">G</div>
+                    <strong>No genres found</strong>
+                    <span>Try another search or create a new genre.</span>
+                    <button @click="openCreateModal">Add New Genre</button>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+
+          <div class="panel-footer">
+            <span>Showing {{ categories.length }} genre(s)</span>
+            <button @click="fetchCategories" :disabled="loading">
+              {{ loading ? 'Loading...' : '↻ Refresh List' }}
+            </button>
+          </div>
+        </section>
+
+        <footer class="genre-footer">
+          <span>[GS] Game Store ADMIN PANEL</span>
+          <span>Digital Game Store Management</span>
+        </footer>
       </main>
     </div>
 
-    <!-- Modal Form Tambah / Edit Kategori -->
     <div
       v-if="modalOpen"
-      class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
+      class="modal-overlay"
       @click.self="modalOpen = false"
     >
-      <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
-        <h3 class="font-bold text-base text-gray-900 pb-2 border-b">
-          {{ isEdit ? 'Edit Kategori' : 'Tambah Kategori Baru' }}
-        </h3>
-
-        <form @submit.prevent="saveCategory" class="space-y-3">
+      <div class="genre-modal">
+        <div class="modal-heading">
           <div>
-            <label class="block font-semibold text-gray-700 mb-1">Nama Kategori</label>
+            <span class="eyebrow">GENRE CONFIGURATION</span>
+            <h2>{{ isEdit ? 'Edit Genre' : 'Create New Genre' }}</h2>
+          </div>
+          <button class="close-button" @click="modalOpen = false">×</button>
+        </div>
+
+        <form @submit.prevent="saveCategory">
+          <div class="form-field">
+            <label for="genre-name">Genre Name <span>*</span></label>
             <input
+              id="genre-name"
               v-model="formData.name"
               type="text"
               required
-              placeholder="Contoh: Elektronik & Gadget"
-              class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
+              maxlength="100"
+              placeholder="Example: Action"
             />
           </div>
 
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Slug (URL)</label>
+          <div class="form-field">
+            <label for="genre-slug">URL Slug</label>
             <input
+              id="genre-slug"
               v-model="formData.slug"
               type="text"
-              placeholder="elektronik-gadget (opsional, auto-generate)"
-              class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
+              placeholder="action (optional, auto-generated)"
             />
+            <small>Used in the store URL. Leave blank to generate automatically.</small>
           </div>
 
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">URL Ikon / Gambar</label>
-            <input
-              v-model="formData.icon_url"
-              type="url"
-              placeholder="https://images.unsplash.com/..."
-              class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
-            />
-          </div>
-
-          <div v-if="formData.icon_url" class="flex items-center gap-3 p-2 bg-gray-50 rounded border">
-            <img :src="formData.icon_url" class="w-10 h-10 object-cover rounded-full" />
-            <span class="text-gray-500 text-[10px]">Preview Ikon Kategori</span>
-          </div>
-
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Deskripsi Kategori</label>
+          <div class="form-field">
+            <label for="genre-description">Description</label>
             <textarea
+              id="genre-description"
               v-model="formData.description"
-              rows="2"
-              placeholder="Penjelasan singkat kategori produk"
-              class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
+              rows="4"
+              maxlength="1000"
+              placeholder="Write a short description about this genre..."
             ></textarea>
           </div>
 
-          <div class="pt-4 border-t flex justify-end gap-2">
-            <button
-              type="button"
-              @click="modalOpen = false"
-              class="px-4 py-2 border rounded hover:bg-gray-100 transition font-medium"
-            >
-              Batal
+          <div class="modal-actions">
+            <button type="button" class="cancel-button" @click="modalOpen = false">
+              Cancel
             </button>
-            <button
-              type="submit"
-              class="px-5 py-2 bg-[#233a95] hover:bg-[#1a2b6b] text-white rounded font-bold transition shadow-sm"
-            >
-              {{ isEdit ? 'Simpan Perubahan' : 'Buat Kategori' }}
+            <button type="submit" class="primary-button" :disabled="saving">
+              {{ saving ? 'Saving...' : isEdit ? 'Save Changes' : 'Create Genre' }}
             </button>
           </div>
         </form>
@@ -163,21 +203,35 @@ const categories = ref<any[]>([])
 const modalOpen = ref(false)
 const isEdit = ref(false)
 const editId = ref<number | null>(null)
+const searchQuery = ref('')
+const loading = ref(false)
+const saving = ref(false)
 
 const formData = ref({
   name: '',
   slug: '',
-  icon_url: '',
   description: ''
 })
 
 const fetchCategories = async () => {
+  loading.value = true
   try {
-    const res: any = await apiFetch('/categories')
+    const query = searchQuery.value.trim()
+    const res: any = await apiFetch(
+      `/admin/genres${query ? `?q=${encodeURIComponent(query)}` : ''}`
+    )
     categories.value = res.data || []
-  } catch (err) {
-    console.error('Error categories:', err)
+  } catch (err: any) {
+    console.error('Error genres:', err)
+    toast.error(err.data?.error || 'Failed to load genres', 'Error')
+  } finally {
+    loading.value = false
   }
+}
+
+const clearSearch = () => {
+  searchQuery.value = ''
+  fetchCategories()
 }
 
 const openCreateModal = () => {
@@ -186,56 +240,64 @@ const openCreateModal = () => {
   formData.value = {
     name: '',
     slug: '',
-    icon_url: '',
     description: ''
   }
   modalOpen.value = true
 }
 
-const openEditModal = (cat: any) => {
+const openEditModal = (genre: any) => {
   isEdit.value = true
-  editId.value = cat.id
+  editId.value = genre.id
   formData.value = {
-    name: cat.name,
-    slug: cat.slug,
-    icon_url: cat.icon_url,
-    description: cat.description
+    name: genre.name || '',
+    slug: genre.slug || '',
+    description: genre.description || ''
   }
   modalOpen.value = true
 }
 
 const saveCategory = async () => {
+  if (saving.value) return
+
+  saving.value = true
   try {
     if (isEdit.value && editId.value) {
-      await apiFetch(`/admin/categories/${editId.value}`, {
+      await apiFetch(`/admin/genres/${editId.value}`, {
         method: 'PUT',
         body: formData.value
       })
-      toast.success('Kategori berhasil diperbarui!', 'Kategori')
+      toast.success('Genre successfully updated!', 'Genre')
     } else {
-      await apiFetch('/admin/categories', {
+      await apiFetch('/admin/genres', {
         method: 'POST',
         body: formData.value
       })
-      toast.success('Kategori baru berhasil ditambahkan!', 'Kategori')
+      toast.success('New genre successfully created!', 'Genre')
     }
+
     modalOpen.value = false
     await fetchCategories()
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal menyimpan kategori', 'Gagal')
+    toast.error(err.data?.error || 'Failed to save genre', 'Error')
+  } finally {
+    saving.value = false
   }
 }
 
 const deleteCategory = async (id: number) => {
-  if (!confirm('Apakah Anda yakin ingin menghapus kategori ini?')) return
+  if (!confirm('Are you sure you want to delete this genre?')) return
+
   try {
-    await apiFetch(`/admin/categories/${id}`, {
+    await apiFetch(`/admin/genres/${id}`, {
       method: 'DELETE'
     })
     await fetchCategories()
-    toast.success('Kategori berhasil dihapus', 'Kategori')
+    toast.success('Genre successfully deleted', 'Genre')
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal menghapus kategori', 'Gagal')
+    toast.error(
+      err.data?.error || 'Failed to delete genre. It may still be assigned to games.',
+      'Error'
+    )
   }
 }
 
@@ -244,6 +306,604 @@ onMounted(() => {
     navigateTo('/login')
     return
   }
+
   fetchCategories()
 })
 </script>
+
+<style scoped>
+.genre-admin {
+  min-height: 100vh;
+  display: flex;
+  background: #F5F4EE;
+  color: #121212;
+}
+
+.genre-main {
+  min-width: 0;
+  flex: 1;
+  background: #F5F4EE;
+}
+
+.genre-header {
+  min-height: 100px;
+  padding: 22px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: #FFFFFF;
+  border-bottom: 4px solid #121212;
+  box-shadow: 0 5px 0 #DC143C;
+}
+
+.eyebrow {
+  color: #E60012;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.genre-header h1 {
+  margin-top: 5px;
+  color: #121212;
+  font-size: 23px;
+  font-family: Impact, "Arial Black", sans-serif;
+}
+
+.genre-header p {
+  margin-top: 3px;
+  color: #666666;
+  font-size: 12px;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 2px solid #121212;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 #121212;
+  background: #E60012;
+  color: #121212;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background .2s, transform .18s, box-shadow .18s;
+}
+
+.primary-button:hover {
+  background: #C90010;
+}
+
+.primary-button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #121212;
+}
+
+.primary-button:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.genre-content {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 30px 36px;
+}
+
+.intro-panel {
+  min-height: 140px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 27px 30px;
+  border: 1px solid #121212;
+  border-left: 5px solid #E60012;
+  border-radius: 2px;
+  background-color: #FFFFFF;
+  background-image: radial-gradient(#D8D8D8 0.8px, transparent 0.8px);
+  background-size: 8px 8px;
+}
+
+.intro-label {
+  color: #E60012;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.intro-panel h2 {
+  margin-top: 8px;
+  color: #121212;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.intro-panel p {
+  margin-top: 6px;
+  color: #555555;
+  font-size: 12px;
+}
+
+.intro-decoration {
+  position: absolute;
+  right: 55px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-8deg);
+  color: #E60012;
+  font-size: 105px;
+  font-weight: 900;
+  opacity: .15;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.summary-card {
+  padding: 19px 21px;
+  border: 1px solid #121212;
+  border-top: 3px solid #121212;
+  border-radius: 2px;
+  background: #FFFFFF;
+}
+
+.summary-label {
+  display: block;
+  color: #666666;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .9px;
+}
+
+.summary-card strong {
+  display: block;
+  margin-top: 12px;
+  color: #121212;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.summary-description {
+  display: block;
+  margin-top: 4px;
+  color: #777777;
+  font-size: 10px;
+}
+
+.genre-panel {
+  margin-top: 25px;
+  overflow: hidden;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #FFFFFF;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 22px;
+  border-bottom: 1px solid #121212;
+}
+
+.panel-heading h2 {
+  margin-top: 5px;
+  color: #121212;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.search-box {
+  min-width: 230px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #FFFFFF;
+}
+
+.search-box:focus-within {
+  border-color: #E60012;
+  box-shadow: inset 0 0 0 1px #E60012;
+}
+
+.search-box svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: #555555;
+}
+
+.search-box input {
+  width: 100%;
+  min-width: 0;
+  outline: none;
+  background: transparent;
+  color: #121212;
+  font-size: 11px;
+}
+
+.search-box input::placeholder {
+  color: #888888;
+}
+
+.search-box button {
+  color: #E60012;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+thead {
+  background: #121212;
+}
+
+th {
+  padding: 14px 16px;
+  color: #FFFFFF;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  white-space: nowrap;
+}
+
+td {
+  padding: 15px 16px;
+  border-top: 1px solid #D8D8D8;
+  color: #333333;
+  font-size: 11px;
+}
+
+tbody tr {
+  transition: background .15s;
+}
+
+tbody tr:hover {
+  background: #F0EEE6;
+}
+
+.id-column {
+  width: 65px;
+}
+
+.id-cell {
+  color: #777777;
+  font-family: monospace;
+}
+
+.genre-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 130px;
+}
+
+.genre-name strong {
+  color: #121212;
+  font-size: 11px;
+}
+
+.genre-symbol {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #F5F4EE;
+  color: #E60012;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.slug-cell {
+  color: #E60012;
+  font-family: monospace;
+}
+
+.description-cell {
+  max-width: 260px;
+  overflow: hidden;
+  color: #666666;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-count {
+  display: inline-block;
+  padding: 5px 8px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #F5F4EE;
+  color: #121212;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.actions-column,
+.actions-cell {
+  text-align: right;
+}
+
+.actions-cell {
+  white-space: nowrap;
+}
+
+.edit-button,
+.delete-button {
+  padding: 6px 10px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  transition: background .2s, color .2s;
+}
+
+.edit-button {
+  margin-right: 6px;
+  background: #FFFFFF;
+  color: #121212;
+}
+
+.edit-button:hover {
+  background: #121212;
+  color: #FFFFFF;
+}
+
+.delete-button {
+  background: #F5DADB;
+  color: #E60012;
+}
+
+.delete-button:hover {
+  background: #E60012;
+  color: #FFFFFF;
+}
+
+.empty-state {
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.empty-symbol {
+  margin-bottom: 10px;
+  color: #E60012;
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.empty-state strong,
+.empty-state span {
+  display: block;
+}
+
+.empty-state strong {
+  color: #121212;
+  font-size: 13px;
+}
+
+.empty-state span {
+  margin-top: 5px;
+  color: #777777;
+  font-size: 11px;
+}
+
+.empty-state button {
+  margin-top: 15px;
+  color: #E60012;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 20px;
+  border-top: 1px solid #D8D8D8;
+  color: #666666;
+  font-size: 10px;
+}
+
+.panel-footer button {
+  color: #E60012;
+  font-weight: 800;
+}
+
+.panel-footer button:disabled {
+  opacity: .5;
+}
+
+.genre-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 25px;
+  padding: 16px 2px;
+  border-top: 1px solid #121212;
+  color: #777777;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .8px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgb(18 18 18 / 72%);
+  backdrop-filter: blur(4px);
+}
+
+.genre-modal {
+  width: 100%;
+  max-width: 490px;
+  padding: 25px;
+  border: 2px solid #121212;
+  border-radius: 2px;
+  background: #F5F4EE;
+}
+
+.modal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 24px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #121212;
+}
+
+.modal-heading h2 {
+  margin-top: 6px;
+  color: #121212;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.close-button {
+  color: #E60012;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.form-field {
+  margin-bottom: 17px;
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: 7px;
+  color: #121212;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.form-field label span {
+  color: #E60012;
+}
+
+.form-field input,
+.form-field textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  outline: none;
+  background: #FFFFFF;
+  color: #121212;
+  font-size: 11px;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+  border-color: #E60012;
+  box-shadow: inset 0 0 0 1px #E60012;
+}
+
+.form-field input::placeholder,
+.form-field textarea::placeholder {
+  color: #888888;
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.form-field small {
+  display: block;
+  margin-top: 6px;
+  color: #777777;
+  font-size: 10px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 24px;
+  padding-top: 17px;
+  border-top: 1px solid #D8D8D8;
+}
+
+.cancel-button {
+  padding: 10px 16px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #FFFFFF;
+  color: #121212;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cancel-button:hover {
+  background: #E8E6DE;
+}
+
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .genre-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .genre-content {
+    padding: 20px;
+  }
+
+  .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .search-box {
+    width: 100%;
+  }
+
+  .genre-footer {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 400px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .genre-modal {
+    padding: 18px;
+  }
+}
+</style>

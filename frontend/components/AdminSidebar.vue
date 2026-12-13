@@ -1,115 +1,130 @@
 <template>
-  <aside class="w-64 bg-gray-900 text-gray-200 min-h-screen flex flex-col justify-between shadow-xl flex-shrink-0">
+  <aside style="font-family: Arial, 'Plus Jakarta Sans', sans-serif; font-size: 11px;" class="w-64 min-h-screen flex flex-col justify-between flex-shrink-0 bg-[#F5F4EE] text-[#121212] border-r border-[#121212]">
     <div>
-      <!-- Brand Logo Admin -->
-      <div class="p-5 border-b border-gray-800 flex items-center gap-3">
-        <div class="w-9 h-9 bg-[#233a95] rounded-lg flex items-center justify-center text-white font-black text-xl shadow border border-blue-400">
-          D
-        </div>
-        <div>
-          <h1 class="font-bold text-white tracking-wide text-sm">DukaMarket Admin</h1>
-          <p class="text-[10px] text-[#fcbe00] font-semibold">Store Management Portal</p>
+      <div class="px-5 py-6 bg-white border-b-[4px] border-[#121212] shadow-[0_5px_0_#DC143C]">
+        <div class="flex items-center gap-3">
+          <div>
+            <div class="whitespace-nowrap">
+  <span class="text-2xl font-black text-[#121212] tracking-tight uppercase">
+    <span class="text-[#DC143C]">[GS]</span> <span class="text-[#121212]">Game Store</span>
+  </span>
+</div>
+            <p class="text-[10px] uppercase tracking-[1.7px] text-[#E60012] font-extrabold mt-1">Game Store Admin</p>
+          </div>
         </div>
       </div>
 
-      <!-- Navigation Links -->
-      <nav class="p-3 space-y-1 text-sm">
-        <div class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">
-          Main
-        </div>
+      <nav class="px-3 py-4 space-y-1 text-[11px] font-sans">
+        <p class="px-3 pt-2 pb-2 text-[10px] font-extrabold uppercase tracking-[1.7px] text-[#777777]">
+          Store Overview
+        </p>
 
         <NuxtLink
           to="/admin"
-          exact-active-class="bg-[#233a95] text-white font-semibold"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 transition text-gray-300"
+          exact-active-class="!bg-[#E60012] !text-[#FFFFFF] !border-[#121212]"
+          class="flex items-center gap-3 px-3 py-3 rounded-none border-l-2 border-transparent text-[#333333] bg-white text-[#121212] border-2 border-transparent relative before:content-[''] before:absolute before:inset-0 before:translate-x-0 before:translate-y-2 before:bg-[repeating-linear-gradient(135deg,#121212_0px,#121212_4px,#FFFFFF_4px,#FFFFFF_8px)] before:[clip-path:inset(92%_0_0_0)] before:opacity-0 before:pointer-events-none hover:before:opacity-100 hover:border-[#121212] hover:shadow-none hover:-translate-y-1 hover:-translate-x-0.5 active:bg-[#E60012] active:text-white active:translate-x-1 active:translate-y-1 active:shadow-none transition-all duration-150 font-bold font-sans"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l9-9 9 9M5 10v10h14V10M9 20v-6h6v6"/>
           </svg>
           Dashboard
         </NuxtLink>
 
         <NuxtLink
           to="/admin/transaksi"
-          active-class="bg-[#233a95] text-white font-semibold"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 transition text-gray-300"
+          active-class="!bg-[#E60012] !text-[#FFFFFF] !border-[#121212]"
+          class="flex items-center gap-3 px-3 py-3 rounded-none border-l-2 border-transparent text-[#333333] bg-white text-[#121212] border-2 border-transparent relative before:content-[''] before:absolute before:inset-0 before:translate-x-0 before:translate-y-2 before:bg-[repeating-linear-gradient(135deg,#121212_0px,#121212_4px,#FFFFFF_4px,#FFFFFF_8px)] before:[clip-path:inset(92%_0_0_0)] before:opacity-0 before:pointer-events-none hover:before:opacity-100 hover:border-[#121212] hover:shadow-none hover:-translate-y-1 hover:-translate-x-0.5 active:bg-[#E60012] active:text-white active:translate-x-1 active:translate-y-1 active:shadow-none transition-all duration-150 font-bold font-sans"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 5h8M8 9h8M8 13h5m-8-9h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z"/>
           </svg>
           Transactions
         </NuxtLink>
 
         <NuxtLink
-          to="/admin/user"
-          active-class="bg-[#233a95] text-white font-semibold"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 transition text-gray-300"
+          to="/admin/game-transaksi"
+          active-class="!bg-[#E60012] !text-[#FFFFFF] !border-[#121212]"
+          class="flex items-center gap-3 px-3 py-3 rounded-none border-l-2 border-transparent text-[#333333] bg-white text-[#121212] border-2 border-transparent relative before:content-[''] before:absolute before:inset-0 before:translate-x-0 before:translate-y-2 before:bg-[repeating-linear-gradient(135deg,#121212_0px,#121212_4px,#FFFFFF_4px,#FFFFFF_8px)] before:[clip-path:inset(92%_0_0_0)] before:opacity-0 before:pointer-events-none hover:before:opacity-100 hover:border-[#121212] hover:shadow-none hover:-translate-y-1 hover:-translate-x-0.5 active:bg-[#E60012] active:text-white active:translate-x-1 active:translate-y-1 active:shadow-none transition-all duration-150 font-bold font-sans"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v14H4zM8 9h8M8 13h5"/>
           </svg>
-          Users
+          Game Orders
         </NuxtLink>
 
-        <div class="px-3 pt-5 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">
-          Master Data
-        </div>
-
         <NuxtLink
-          to="/admin/slides"
-          active-class="bg-[#233a95] text-white font-semibold"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 transition text-gray-300"
+          to="/admin/user"
+          active-class="!bg-[#E60012] !text-[#FFFFFF] !border-[#121212]"
+          class="flex items-center gap-3 px-3 py-3 rounded-none border-l-2 border-transparent text-[#333333] bg-white text-[#121212] border-2 border-transparent relative before:content-[''] before:absolute before:inset-0 before:translate-x-0 before:translate-y-2 before:bg-[repeating-linear-gradient(135deg,#121212_0px,#121212_4px,#FFFFFF_4px,#FFFFFF_8px)] before:[clip-path:inset(92%_0_0_0)] before:opacity-0 before:pointer-events-none hover:before:opacity-100 hover:border-[#121212] hover:shadow-none hover:-translate-y-1 hover:-translate-x-0.5 active:bg-[#E60012] active:text-white active:translate-x-1 active:translate-y-1 active:shadow-none transition-all duration-150 font-bold font-sans"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 20H4v-1a6 6 0 0112 0v1zm-6-10a4 4 0 100-8 4 4 0 000 8zm8-1a4 4 0 10-2-7.46M20 20h-2v-1a6 6 0 00-3-5.2"/>
           </svg>
-          Promo Slides
+          Customers
+        </NuxtLink>
+
+        <p class="px-3 pt-6 pb-2 text-[10px] font-extrabold uppercase tracking-[1.7px] text-[#777777]">
+          Game Catalog
+        </p>
+
+        <NuxtLink
+          to="/admin/product"
+          active-class="!bg-[#E60012] !text-[#FFFFFF] !border-[#121212]"
+          class="flex items-center gap-3 px-3 py-3 rounded-none border-l-2 border-transparent text-[#333333] bg-white text-[#121212] border-2 border-transparent relative before:content-[''] before:absolute before:inset-0 before:translate-x-0 before:translate-y-2 before:bg-[repeating-linear-gradient(135deg,#121212_0px,#121212_4px,#FFFFFF_4px,#FFFFFF_8px)] before:[clip-path:inset(92%_0_0_0)] before:opacity-0 before:pointer-events-none hover:before:opacity-100 hover:border-[#121212] hover:shadow-none hover:-translate-y-1 hover:-translate-x-0.5 active:bg-[#E60012] active:text-white active:translate-x-1 active:translate-y-1 active:shadow-none transition-all duration-150 font-bold font-sans"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7l8-4 8 4v10l-8 4-8-4V7zm0 0l8 4m8-4l-8 4m0 0v10m-4-12l8-4"/>
+          </svg>
+          Games
         </NuxtLink>
 
         <NuxtLink
           to="/admin/kategori"
-          active-class="bg-[#233a95] text-white font-semibold"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 transition text-gray-300"
+          active-class="!bg-[#E60012] !text-[#FFFFFF] !border-[#121212]"
+          class="flex items-center gap-3 px-3 py-3 rounded-none border-l-2 border-transparent text-[#333333] bg-white text-[#121212] border-2 border-transparent relative before:content-[''] before:absolute before:inset-0 before:translate-x-0 before:translate-y-2 before:bg-[repeating-linear-gradient(135deg,#121212_0px,#121212_4px,#FFFFFF_4px,#FFFFFF_8px)] before:[clip-path:inset(92%_0_0_0)] before:opacity-0 before:pointer-events-none hover:before:opacity-100 hover:border-[#121212] hover:shadow-none hover:-translate-y-1 hover:-translate-x-0.5 active:bg-[#E60012] active:text-white active:translate-x-1 active:translate-y-1 active:shadow-none transition-all duration-150 font-bold font-sans"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 13l-7 7-10-10V3h7l10 10zM7 7h.01"/>
           </svg>
-          Categories
+          Genres
         </NuxtLink>
 
+        <p class="px-3 pt-6 pb-2 text-[10px] font-extrabold uppercase tracking-[1.7px] text-[#777777]">
+          Store Content
+        </p>
+
         <NuxtLink
-          to="/admin/product"
-          active-class="bg-[#233a95] text-white font-semibold"
-          class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800 transition text-gray-300"
+          to="/admin/slides"
+          active-class="!bg-[#E60012] !text-[#FFFFFF] !border-[#121212]"
+          class="flex items-center gap-3 px-3 py-3 rounded-none border-l-2 border-transparent text-[#333333] bg-white text-[#121212] border-2 border-transparent relative before:content-[''] before:absolute before:inset-0 before:translate-x-0 before:translate-y-2 before:bg-[repeating-linear-gradient(135deg,#121212_0px,#121212_4px,#FFFFFF_4px,#FFFFFF_8px)] before:[clip-path:inset(92%_0_0_0)] before:opacity-0 before:pointer-events-none hover:before:opacity-100 hover:border-[#121212] hover:shadow-none hover:-translate-y-1 hover:-translate-x-0.5 active:bg-[#E60012] active:text-white active:translate-x-1 active:translate-y-1 active:shadow-none transition-all duration-150 font-bold font-sans"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M9 9h.01"/>
           </svg>
-          Products
+          Featured Content
         </NuxtLink>
       </nav>
     </div>
 
-    <!-- Admin Footer Actions -->
-    <div class="p-4 border-t border-gray-800 space-y-2 text-xs">
+    <div class="p-4 border-t border-[#121212] space-y-2 text-[11px] font-sans">
       <NuxtLink
         to="/"
-        class="w-full flex items-center justify-center gap-2 py-2 px-3 bg-gray-800 hover:bg-gray-700 rounded-md transition text-white font-medium"
+        class="w-full flex items-center gap-3 py-3 px-3 bg-[#FFFFFF] hover:bg-[#E8E6DE] rounded-none transition text-[#121212] hover:text-[#FFFFFF] font-semibold font-sans"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
         </svg>
-        Visit DukaMarket Store
+        View Game Store
       </NuxtLink>
 
-      <button
+      <button style="font-family: Arial, 'Plus Jakarta Sans', sans-serif; font-size: 11px; font-weight: 700;"
         @click="logout"
-        class="w-full flex items-center justify-center gap-2 py-2 px-3 bg-red-950/40 hover:bg-red-900/60 text-red-400 rounded-md transition font-medium"
+        class="w-full flex items-center gap-3 py-3 px-3 rounded-none text-[#E60012] hover:text-[#FFFFFF] hover:bg-[#F5DADB] transition font-semibold font-sans"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
         </svg>
-        Keluar
+        Sign Out
       </button>
     </div>
   </aside>

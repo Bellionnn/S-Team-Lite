@@ -1,130 +1,76 @@
 <template>
-  <div class="min-h-screen bg-[#1e3282] flex flex-col justify-between">
-    <!-- Header Mini Dukamarket -->
-    <header class="bg-white py-4 shadow-sm">
-      <div class="w-full px-4 sm:px-6 lg:px-10 flex items-center justify-between">
-        <NuxtLink to="/" class="flex items-center gap-1.5">
-          <span class="text-2xl font-black text-[#233a95] tracking-tight lowercase">
-            duka<span class="text-[#fcbe00]">market</span>
-          </span>
-          <span class="text-lg font-medium text-gray-800 ml-3">Sign In</span>
-        </NuxtLink>
-        <NuxtLink to="/" class="text-xs text-[#233a95] hover:underline font-semibold">Need Help?</NuxtLink>
-      </div>
+  <div class="steam-login-page">
+    <header class="login-header">
+      <NuxtLink to="/" class="login-brand">
+        <span style="color:#DC143C">[GS]</span>
+        <span style="color:#121212">Game Store</span>
+      </NuxtLink>
+      <span class="header-label">SIGN IN</span>
     </header>
 
-    <!-- Main Section with Dukamarket Theme -->
-    <main class="max-w-6xl mx-auto px-4 py-12 flex-1 w-full flex items-center justify-center md:justify-between">
-      <!-- Left Hero Banner Branding -->
-      <div class="hidden md:flex flex-col text-white max-w-md">
-        <div class="text-4xl lg:text-5xl font-black tracking-tight mb-4 leading-tight drop-shadow-md">
-          Welcome to DukaMarket Online
+    <main class="login-main">
+      <section class="login-panel">
+        <div class="login-heading">
+          <span class="eyebrow">[GS] Game Store ACCOUNT</span>
+          <h1>Sign in</h1>
+          <p>Welcome back. Sign in to continue to your game library.</p>
         </div>
-        <p class="text-blue-100 text-sm leading-relaxed mb-6 font-light">
-          Your premier multi-department marketplace built with high-performance Golang Gin (Air) & Nuxt 3 (Bun) architecture.
-        </p>
 
-        <!-- Quick Demo Credentials Card -->
-        <div class="bg-white/10 backdrop-blur-md rounded-xl p-5 border border-white/20 text-xs space-y-3">
-          <p class="font-bold text-white uppercase tracking-wider text-[11px] text-[#fcbe00]">
-            ⚡ Quick Test Accounts (Demo):
-          </p>
-          <div class="flex gap-2">
-            <button
-              @click="fillAdmin"
-              type="button"
-              class="flex-1 bg-white/20 hover:bg-white/30 text-white py-2 px-3 rounded font-bold transition"
-            >
-              Fill Admin Account
-            </button>
-            <button
-              @click="fillUser"
-              type="button"
-              class="flex-1 bg-white/20 hover:bg-white/30 text-white py-2 px-3 rounded font-bold transition"
-            >
-              Fill Customer Account
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Right Login Card -->
-      <div class="bg-white rounded-lg shadow-2xl p-8 w-full max-w-md border border-gray-100">
-        <h2 class="text-xl font-extrabold text-gray-900 mb-6">Sign In to Your Account</h2>
-
-        <div v-if="errorMessage" class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
+        <div v-if="errorMessage" class="login-error">
           {{ errorMessage }}
         </div>
 
-        <form @submit.prevent="handleLogin" class="space-y-4 text-xs">
-          <div>
-            <label class="block text-gray-700 font-bold mb-1">Email Address</label>
-            <input
-              v-model="email"
-              type="email"
-              required
-              placeholder="admin@dukamarket.test or user@dukamarket.test"
-              class="w-full px-3.5 py-2.5 border border-gray-300 rounded focus:outline-none focus:border-[#233a95] text-sm"
-            />
-          </div>
+        <form class="login-form" @submit.prevent="handleLogin">
+          <label for="email">SIGN IN WITH ACCOUNT NAME</label>
+          <input
+            id="email"
+            v-model="email"
+            type="email"
+            autocomplete="username"
+            placeholder="Email address"
+            required
+          />
 
-          <div>
-            <label class="block text-gray-700 font-bold mb-1">Password</label>
-            <input
-              v-model="password"
-              type="password"
-              required
-              placeholder="Enter password (default: password123)"
-              class="w-full px-3.5 py-2.5 border border-gray-300 rounded focus:outline-none focus:border-[#233a95] text-sm"
-            />
-          </div>
+          <label for="password">PASSWORD</label>
+          <input
+            id="password"
+            v-model="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Password"
+            required
+          />
 
-          <button
-            type="submit"
-            :disabled="loading"
-            class="w-full bg-[#fcbe00] hover:bg-[#e0a800] text-gray-950 py-3 rounded font-extrabold text-sm shadow-md transition disabled:opacity-50 tracking-wider uppercase mt-2"
-          >
-            <span v-if="loading">Signing in...</span>
-            <span v-else>SIGN IN</span>
+          <button type="submit" :disabled="loading">
+            {{ loading ? 'Signing in...' : 'Sign in' }}
           </button>
         </form>
 
-        <div class="mt-6 pt-4 border-t border-gray-100 text-center text-xs text-gray-500">
-          Don't have an account yet?
-          <NuxtLink to="/register" class="text-[#233a95] font-bold hover:underline ml-1">
-            Create an Account
-          </NuxtLink>
+        <div class="login-links">
+          <p>Don't have a [GS] Game Store account?</p>
+          <NuxtLink to="/register">Create a free account</NuxtLink>
         </div>
 
-        <!-- Mobile Demo Buttons -->
-        <div class="mt-4 pt-3 border-t border-gray-100 md:hidden flex gap-2 text-xs">
-          <button
-            @click="fillAdmin"
-            type="button"
-            class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-1.5 rounded font-medium transition"
-          >
-            Demo Admin
-          </button>
-          <button
-            @click="fillUser"
-            type="button"
-            class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-1.5 rounded font-medium transition"
-          >
-            Demo Customer
-          </button>
+        <div class="role-switch">
+          <span>Are you an administrator?</span>
+          <NuxtLink to="/admin/login">Sign in as Admin</NuxtLink>
         </div>
-      </div>
+      </section>
+
+      <p class="login-bottom">
+        [GS] Game Store DIGITAL GAME STORE
+        <span>Discover. Play. Enjoy.</span>
+      </p>
     </main>
-
-    <!-- Footer Mini -->
-    <footer class="bg-black/20 text-white/70 py-4 text-center text-xs border-t border-white/10">
-      Copyright © 2026 DukaMarket. All Rights Reserved.
-    </footer>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+
+definePageMeta({
+  layout: false
+})
 
 const authStore = useAuthStore()
 
@@ -133,35 +79,303 @@ const password = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
 
-const fillAdmin = () => {
-  email.value = 'admin@dukamarket.test'
-  password.value = 'password123'
-}
-
-const fillUser = () => {
-  email.value = 'user@dukamarket.test'
-  password.value = 'password123'
-}
-
 const handleLogin = async () => {
+  if (loading.value) return
+
   loading.value = true
   errorMessage.value = ''
 
-  const res = await authStore.login({
-    email: email.value,
-    password: password.value
-  })
+  try {
+    const res = await authStore.login({
+      email: email.value,
+      password: password.value
+    })
 
-  loading.value = false
-
-  if (res.success) {
-    if (res.user?.role === 'admin') {
-      navigateTo('/admin')
-    } else {
-      navigateTo('/')
+    if (!res.success) {
+      errorMessage.value = res.message
+      return
     }
-  } else {
-    errorMessage.value = res.message
+
+    if (res.user?.role !== 'user') {
+      await authStore.logout('/login')
+      errorMessage.value = 'This is an administrator account. Please use the Admin sign-in page.'
+      return
+    }
+
+    await navigateTo('/')
+  } catch {
+    errorMessage.value = 'Unable to sign in. Please try again.'
+  } finally {
+    loading.value = false
   }
 }
 </script>
+
+<style scoped>
+/* Manga sign-in page */
+.steam-login-page {
+  min-height: 100vh;
+  color: #121212;
+  background-color: #F5F4EE;
+  background-image:
+    radial-gradient(circle, rgba(18, 18, 18, 0.24) 1.6px, transparent 1.9px),
+    radial-gradient(circle at 85% 15%, rgba(216,216,216,0.45), transparent 28%);
+  background-size: 12px 12px, auto;
+  background-repeat: repeat, no-repeat;
+  font-family: Arial, sans-serif;
+}
+
+.login-header {
+  min-height: 76px;
+  padding: 0 max(5%, calc((100% - 1100px) / 2));
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  background: #FFFFFF;
+  border-bottom: 4px solid #121212;
+  box-shadow: 0 5px 0 #DC143C;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #121212;
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: #FFFFFF;
+  background: #E60012;
+  border: 1px solid #121212;
+  transform: skew(-5deg);
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.header-label {
+  padding-left: 18px;
+  color: #E60012;
+  border-left: 1px solid #121212;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.login-main {
+  width: min(100% - 32px, 440px);
+  margin: 0 auto;
+  padding: 75px 0 30px;
+}
+
+.login-panel {
+  position: relative;
+  overflow: hidden;
+  padding: 38px;
+  background: #FFFFFF;
+  border: 2px solid #121212;
+  outline: 1px solid #121212;
+  outline-offset: 4px;
+  box-shadow: 8px 8px 0 rgba(18,18,18,0.12);
+}
+
+.login-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 105px;
+  height: 105px;
+  opacity: 0.5;
+  pointer-events: none;
+  background-image: radial-gradient(#121212 1px, transparent 1px);
+  background-size: 7px 7px;
+  clip-path: polygon(100% 0, 100% 100%, 0 0);
+}
+
+.login-heading {
+  position: relative;
+  margin-bottom: 30px;
+}
+
+.eyebrow {
+  color: #E60012;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.login-heading h1 {
+  margin: 10px 0;
+  color: #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.login-heading p {
+  color: #555555;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.login-form label {
+  margin-top: 9px;
+  color: #121212;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.login-form input {
+  width: 100%;
+  padding: 13px 14px;
+  color: #121212;
+  background: #F5F4EE;
+  border: 1px solid #121212;
+  border-radius: 0;
+  outline: none;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.login-form input:focus {
+  border-color: #E60012;
+  box-shadow: inset 0 0 0 1px #E60012;
+}
+
+.login-form input::placeholder {
+  color: #777777;
+}
+
+.login-form button {
+  margin-top: 17px;
+  padding: 14px;
+  color: #FFFFFF;
+  background: #E60012;
+  border: 1px solid #121212;
+  border-radius: 0;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.login-form button:hover:not(:disabled) {
+  background: #B8000E;
+  transform: translateY(-2px);
+}
+
+.login-form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.login-error {
+  margin-bottom: 18px;
+  padding: 12px;
+  color: #B8000E;
+  background: #FFF0F0;
+  border: 1px solid #E60012;
+  border-left: 4px solid #E60012;
+  border-radius: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.login-links {
+  margin-top: 26px;
+  padding-top: 21px;
+  text-align: center;
+  border-top: 1px solid #D8D8D8;
+}
+
+.login-links p,
+.role-switch span {
+  color: #555555;
+  font-size: 12px;
+}
+
+.login-links a,
+.role-switch a {
+  display: inline-block;
+  margin-top: 8px;
+  color: #E60012;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.login-links a:hover,
+.role-switch a:hover {
+  color: #121212;
+  text-decoration: underline;
+}
+
+.role-switch {
+  margin-top: 23px;
+  padding-top: 18px;
+  text-align: center;
+  border-top: 1px dashed #D8D8D8;
+}
+
+.role-switch a {
+  display: block;
+}
+
+.login-bottom {
+  margin-top: 35px;
+  color: #121212;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  text-align: center;
+}
+
+.login-bottom span {
+  display: block;
+  margin-top: 8px;
+  color: #666666;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@media (max-width: 520px) {
+  .login-header {
+    min-height: 65px;
+    padding: 0 18px;
+  }
+
+  .login-brand {
+    font-size: 16px;
+  }
+
+  .login-main {
+    padding-top: 40px;
+  }
+
+  .login-panel {
+    padding: 27px 22px;
+  }
+}
+</style>

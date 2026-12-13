@@ -1,6 +1,9 @@
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
+  devServer: {
+    port: 3000
+  },
   compatibilityDate: '2024-11-01',
   devtools: { enabled: false },
 
@@ -17,11 +20,11 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'DukaMarket - Modern Electronics & Department Marketplace',
+      title: '[GS] Game Store - Digital Games Marketplace',
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'DukaMarket Online Store - Premium multi-department eCommerce platform' },
+        { name: 'description', content: '[GS] Game Store Online Store - Discover digital games, explore new releases, and find great deals at [GS] Game Store.' },
         { name: 'theme-color', content: '#233a95' }
       ],
       link: [

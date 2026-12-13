@@ -174,7 +174,7 @@
 
         <div class="flex flex-col sm:flex-row items-center justify-between pt-5 gap-4">
           <p class="text-[11px] text-gray-500">
-            By clicking "Place Order", you agree to DukaMarket Terms of Service and Privacy Policy.
+            By clicking "Place Order", you agree to [GS] Game Store Terms of Service and Privacy Policy.
           </p>
 
           <button

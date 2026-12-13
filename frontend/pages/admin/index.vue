@@ -1,177 +1,226 @@
 <template>
-  <div class="flex min-h-screen bg-gray-100">
-    <!-- Sidebar Admin -->
+  <div class="admin-dashboard">
     <AdminSidebar />
 
-    <!-- Main Content -->
-    <div class="flex-1 flex flex-col min-w-0">
-      <!-- Top Bar Admin -->
-      <header class="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between shadow-xs">
+    <div class="dashboard-main">
+      <header class="dashboard-header">
         <div>
-          <h2 class="text-xl font-bold text-gray-800">Store Dashboard</h2>
-          <p class="text-xs text-gray-500">Summary and performance analytics of DukaMarket</p>
+          <div class="header-eyebrow">[GS] Game Store CONTROL PANEL</div>
+          <h1>Store Dashboard</h1>
+          <p>Overview and performance of your digital game store</p>
         </div>
 
-        <div class="flex items-center gap-3 text-xs">
-          <span class="bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-full">Server API Online</span>
-          <span class="text-gray-600 font-medium">{{ authStore.user?.name }} (Administrator)</span>
+        <div class="header-account">
+          <span class="api-status">
+            <span class="status-dot"></span>
+            Server API Online
+          </span>
+          <div class="account-info">
+            <div class="account-avatar">A</div>
+            <div>
+              <strong>{{ authStore.user?.name || 'Administrator' }}</strong>
+              <span>Store Administrator</span>
+            </div>
+          </div>
         </div>
       </header>
 
-      <main class="p-8 space-y-6">
-        <!-- 4 Stat Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <!-- Total Pendapatan -->
-          <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Revenue</p>
-              <h3 class="text-2xl font-black text-emerald-600 mt-1">{{ formatRupiah(stats.total_revenue) }}</h3>
-              <p class="text-[11px] text-gray-400 mt-1">From completed orders</p>
+      <main class="dashboard-content">
+        <section class="welcome-panel">
+          <div>
+            <span class="welcome-label">STORE OVERVIEW</span>
+            <h2>Welcome back, Administrator</h2>
+            <p>Manage your games, customers, and store activity from one place.</p>
+          </div>
+          <div class="welcome-decoration">
+            <span class="decoration-circle circle-one"></span>
+            <span class="decoration-circle circle-two"></span>
+            <span class="decoration-icon">D</span>
+          </div>
+        </section>
+
+        <section class="stats-grid">
+          <article class="stat-card revenue-card">
+            <div class="stat-top">
+              <span class="stat-label">TOTAL REVENUE</span>
+              <div class="stat-icon revenue-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 2v20m5-15H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+              </div>
             </div>
-            <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <h3>{{ formatRupiah(stats.total_revenue) }}</h3>
+            <p>From completed orders</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">TOTAL ORDERS</span>
+              <div class="stat-icon orders-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M4 4h16l-1.5 16h-13L4 4Z"/>
+                  <path d="M9 9V7a3 3 0 0 1 6 0v2"/>
+                </svg>
+              </div>
+            </div>
+            <h3>{{ stats.total_transactions }}</h3>
+            <p>Customer checkouts</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">TOTAL CATALOG ITEMS</span>
+              <div class="stat-icon games-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="5" width="18" height="14" rx="3"/>
+                  <path d="M8 9v6m-3-3h6m5-1h.01M17 13h.01"/>
+                </svg>
+              </div>
+            </div>
+            <h3>{{ stats.total_products }}</h3>
+            <p>Items registered in catalog</p>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">TOTAL USERS</span>
+              <div class="stat-icon users-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="10" cy="7" r="4"/>
+                  <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </div>
+            </div>
+            <h3>{{ stats.total_users }}</h3>
+            <p>Registered members</p>
+          </article>
+        </section>
+
+        <section class="section-block">
+          <div class="section-heading">
+            <div>
+              <span class="section-eyebrow">QUICK ACCESS</span>
+              <h2>Store Management</h2>
             </div>
           </div>
 
-          <!-- Total Transaksi -->
-          <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Orders</p>
-              <h3 class="text-2xl font-black text-[#233a95] mt-1">{{ stats.total_transactions }}</h3>
-              <p class="text-[11px] text-gray-400 mt-1">Customer checkouts</p>
-            </div>
-            <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-[#233a95]">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
-            </div>
+          <div class="actions-grid">
+            <NuxtLink to="/admin/product" class="action-card">
+              <div class="action-icon game-action">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="5" width="18" height="14" rx="3"/>
+                  <path d="M8 9v6m-3-3h6m5-1h.01M17 13h.01"/>
+                </svg>
+              </div>
+              <div class="action-copy">
+                <strong>Game Management</strong>
+                <span>Add, edit, and publish games</span>
+              </div>
+              <span class="action-arrow">→</span>
+            </NuxtLink>
+
+            <NuxtLink to="/admin/kategori" class="action-card">
+              <div class="action-icon genre-action">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M4 4h7l9 9-7 7-9-9V4Z"/>
+                  <circle cx="8" cy="8" r="1"/>
+                </svg>
+              </div>
+              <div class="action-copy">
+                <strong>Genre Management</strong>
+                <span>Organize game genres</span>
+              </div>
+              <span class="action-arrow">→</span>
+            </NuxtLink>
+
+            <NuxtLink to="/admin/transaksi" class="action-card">
+              <div class="action-icon order-action">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M8 6h13M8 12h13M8 18h13"/>
+                  <path d="M3 6h.01M3 12h.01M3 18h.01"/>
+                </svg>
+              </div>
+              <div class="action-copy">
+                <strong>Order Management</strong>
+                <span>Review customer transactions</span>
+              </div>
+              <span class="action-arrow">→</span>
+            </NuxtLink>
+
+            <NuxtLink to="/admin/slides" class="action-card">
+              <div class="action-icon promo-action">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="4" width="18" height="16" rx="2"/>
+                  <circle cx="8.5" cy="9" r="1.5"/>
+                  <path d="m21 15-5-5L5 20"/>
+                </svg>
+              </div>
+              <div class="action-copy">
+                <strong>Promo Slides</strong>
+                <span>Manage store promotional banners</span>
+              </div>
+              <span class="action-arrow">→</span>
+            </NuxtLink>
           </div>
+        </section>
 
-          <!-- Total Produk -->
-          <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
+        <section class="transactions-panel">
+          <div class="panel-heading">
             <div>
-              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Products</p>
-              <h3 class="text-2xl font-black text-blue-600 mt-1">{{ stats.total_products }}</h3>
-              <p class="text-[11px] text-gray-400 mt-1">Active items in catalog</p>
+              <span class="section-eyebrow">LATEST ACTIVITY</span>
+              <h2>Recent Transactions</h2>
             </div>
-            <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
-            </div>
-          </div>
-
-          <!-- Total Pengguna -->
-          <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
-            <div>
-              <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Users</p>
-              <h3 class="text-2xl font-black text-purple-600 mt-1">{{ stats.total_users }}</h3>
-              <p class="text-[11px] text-gray-400 mt-1">Registered members</p>
-            </div>
-            <div class="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center text-purple-600">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-            </div>
-          </div>
-        </div>
-
-        <!-- Quick Actions & Links -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <NuxtLink
-            to="/admin/transaksi"
-            class="bg-white p-4 rounded-lg border border-gray-200 hover:border-[#233a95] shadow-xs flex items-center gap-3 transition group"
-          >
-            <div class="p-2 rounded bg-blue-100 text-[#233a95] group-hover:bg-[#233a95] group-hover:text-white transition">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
-            </div>
-            <div>
-              <p class="font-bold text-xs text-gray-800">Manage Orders</p>
-              <p class="text-[10px] text-gray-500">Update status</p>
-            </div>
-          </NuxtLink>
-
-          <NuxtLink
-            to="/admin/product"
-            class="bg-white p-4 rounded-lg border border-gray-200 hover:border-[#233a95] shadow-xs flex items-center gap-3 transition group"
-          >
-            <div class="p-2 rounded bg-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-            </div>
-            <div>
-              <p class="font-bold text-xs text-gray-800">Master Products</p>
-              <p class="text-[10px] text-gray-500">Add & edit catalog</p>
-            </div>
-          </NuxtLink>
-
-          <NuxtLink
-            to="/admin/kategori"
-            class="bg-white p-4 rounded-lg border border-gray-200 hover:border-[#233a95] shadow-xs flex items-center gap-3 transition group"
-          >
-            <div class="p-2 rounded bg-emerald-100 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
-            </div>
-            <div>
-              <p class="font-bold text-xs text-gray-800">Master Categories</p>
-              <p class="text-[10px] text-gray-500">Departments</p>
-            </div>
-          </NuxtLink>
-
-          <NuxtLink
-            to="/admin/slides"
-            class="bg-white p-4 rounded-lg border border-gray-200 hover:border-[#233a95] shadow-xs flex items-center gap-3 transition group"
-          >
-            <div class="p-2 rounded bg-purple-100 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-            </div>
-            <div>
-              <p class="font-bold text-xs text-gray-800">Promo Slides</p>
-              <p class="text-[10px] text-gray-500">Home banners</p>
-            </div>
-          </NuxtLink>
-        </div>
-
-        <!-- Tabel Transaksi Terbaru -->
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div class="p-5 border-b border-gray-200 flex items-center justify-between">
-            <h3 class="font-bold text-sm text-gray-800">Recent Customer Transactions</h3>
-            <NuxtLink to="/admin/transaksi" class="text-xs text-[#233a95] font-bold hover:underline">
-              View All &rarr;
+            <NuxtLink to="/admin/transaksi" class="view-all">
+              View All <span>→</span>
             </NuxtLink>
           </div>
 
-          <div class="overflow-x-auto text-xs">
-            <table class="w-full text-left">
-              <thead class="bg-gray-50 text-gray-500 font-semibold border-b border-gray-200">
+          <div class="table-wrapper">
+            <table>
+              <thead>
                 <tr>
-                  <th class="p-3.5">Invoice</th>
-                  <th class="p-3.5">Pelanggan</th>
-                  <th class="p-3.5">Pembayaran</th>
-                  <th class="p-3.5">Total Belanja</th>
-                  <th class="p-3.5">Status</th>
-                  <th class="p-3.5">Tanggal</th>
+                  <th>INVOICE</th>
+                  <th>CUSTOMER</th>
+                  <th>PAYMENT</th>
+                  <th>AMOUNT</th>
+                  <th>STATUS</th>
+                  <th>DATE</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-gray-100 text-gray-700">
-                <tr v-for="t in recentTransactions" :key="t.id" class="hover:bg-gray-50">
-                  <td class="p-3.5 font-mono font-bold text-gray-900">{{ t.invoice_number }}</td>
-                  <td class="p-3.5">
-                    <div class="font-medium text-gray-900">{{ t.customer_name }}</div>
-                    <div class="text-[10px] text-gray-400">{{ t.customer_phone }}</div>
+              <tbody>
+                <tr v-for="t in recentTransactions" :key="t.id">
+                  <td class="invoice-cell">{{ t.invoice_number }}</td>
+                  <td>
+                    <div class="customer-name">{{ t.customer_name }}</div>
+                    <div class="customer-phone">{{ t.customer_phone }}</div>
                   </td>
-                  <td class="p-3.5">{{ t.payment_method }}</td>
-                  <td class="p-3.5 font-bold text-emerald-600">{{ formatRupiah(t.grand_total) }}</td>
-                  <td class="p-3.5">
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase" :class="getStatusBadgeClass(t.status)">
+                  <td class="payment-cell">{{ t.payment_method }}</td>
+                  <td class="amount-cell">{{ formatRupiah(t.grand_total) }}</td>
+                  <td>
+                    <span class="status-badge" :class="getStatusBadgeClass(t.status)">
                       {{ t.status }}
                     </span>
                   </td>
-                  <td class="p-3.5 text-gray-400">{{ formatDate(t.created_at) }}</td>
+                  <td class="date-cell">{{ formatDate(t.created_at) }}</td>
                 </tr>
 
                 <tr v-if="recentTransactions.length === 0">
-                  <td colspan="6" class="p-8 text-center text-gray-400">
-                    Belum ada transaksi pelanggan tercatat.
+                  <td colspan="6" class="empty-state">
+                    <div class="empty-icon">▤</div>
+                    <strong>No transactions yet</strong>
+                    <span>Customer transactions will appear here.</span>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
+
+        <footer class="dashboard-footer">
+          <span>[GS] Game Store CONTROL PANEL</span>
+          <span>Digital Game Store Management</span>
+        </footer>
       </main>
     </div>
   </div>
@@ -195,12 +244,12 @@ const recentTransactions = ref<any[]>([])
 
 const getStatusBadgeClass = (status: string) => {
   switch (status) {
-    case 'pending': return 'bg-amber-100 text-amber-800'
-    case 'processing': return 'bg-blue-100 text-blue-800'
-    case 'shipped': return 'bg-purple-100 text-purple-800'
-    case 'completed': return 'bg-emerald-100 text-emerald-800'
-    case 'cancelled': return 'bg-rose-100 text-rose-800'
-    default: return 'bg-gray-100 text-gray-800'
+    case 'pending': return 'status-pending'
+    case 'processing': return 'status-processing'
+    case 'shipped': return 'status-shipped'
+    case 'completed': return 'status-completed'
+    case 'cancelled': return 'status-cancelled'
+    default: return 'status-default'
   }
 }
 
@@ -219,3 +268,593 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+.admin-dashboard {
+  min-height: 100vh;
+  display: flex;
+  background: #F5F4EE;
+  color: #121212;
+}
+
+.dashboard-main {
+  min-width: 0;
+  flex: 1;
+  background: #F5F4EE;
+}
+
+.dashboard-header {
+  min-height: 100px;
+  padding: 22px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: #FFFFFF;
+  border-bottom: 4px solid #121212;
+  box-shadow: 0 5px 0 #DC143C;
+}
+
+.header-eyebrow,
+.section-eyebrow,
+.welcome-label {
+  color: #E60012;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.dashboard-header h1 {
+  margin-top: 5px;
+  color: #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 23px;
+  font-weight: normal;
+}
+
+.dashboard-header p {
+  margin-top: 3px;
+  color: #666666;
+  font-size: 12px;
+}
+
+.header-account,
+.account-info {
+  display: flex;
+  align-items: center;
+}
+
+.header-account {
+  gap: 22px;
+}
+
+.api-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid #121212;
+  color: #121212;
+  background: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #E60012;
+}
+
+.account-info {
+  gap: 10px;
+}
+
+.account-avatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: #E60012;
+  color: #FFFFFF;
+  border: 1px solid #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+}
+
+.account-info strong,
+.account-info span {
+  display: block;
+}
+
+.account-info strong {
+  color: #121212;
+  font-size: 12px;
+}
+
+.account-info span {
+  margin-top: 3px;
+  color: #777777;
+  font-size: 10px;
+}
+
+.dashboard-content {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 30px 36px;
+}
+
+.welcome-panel {
+  min-height: 150px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28px 32px;
+  border: 1.5px solid #121212;
+  background-color: #FFFFFF;
+  background-image: radial-gradient(#D0D0D0 0.8px, transparent 0.8px);
+  background-size: 7px 7px;
+}
+
+.welcome-panel h2 {
+  margin-top: 9px;
+  color: #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 23px;
+  font-weight: normal;
+}
+
+.welcome-panel p {
+  margin-top: 6px;
+  color: #555555;
+  font-size: 12px;
+}
+
+.welcome-decoration {
+  position: absolute;
+  right: 65px;
+  top: 50%;
+  width: 150px;
+  height: 150px;
+  transform: translateY(-50%);
+}
+
+.decoration-circle {
+  position: absolute;
+  border: 1px solid #121212;
+  transform: rotate(12deg);
+  opacity: .2;
+}
+
+.circle-one {
+  inset: 0;
+}
+
+.circle-two {
+  inset: 19px;
+}
+
+.decoration-icon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #E60012;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 70px;
+  opacity: .55;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 22px;
+}
+
+.stat-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1.5px solid #121212;
+  background: #FFFFFF;
+  box-shadow: 3px 3px 0 rgba(18, 18, 18, .12);
+}
+
+.stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-label {
+  color: #666666;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .9px;
+}
+
+.stat-icon,
+.action-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid #121212;
+}
+
+.stat-icon {
+  width: 38px;
+  height: 38px;
+}
+
+.stat-icon svg,
+.action-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.revenue-icon,
+.orders-icon,
+.games-icon,
+.users-icon {
+  color: #E60012;
+  background: #F5F4EE;
+}
+
+.stat-card h3 {
+  margin-top: 17px;
+  overflow-wrap: anywhere;
+  color: #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 25px;
+  font-weight: normal;
+}
+
+.stat-card p {
+  margin-top: 5px;
+  color: #777777;
+  font-size: 11px;
+}
+
+.revenue-card h3 {
+  color: #E60012;
+}
+
+.section-block {
+  margin-top: 32px;
+}
+
+.section-heading,
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.section-heading h2,
+.panel-heading h2 {
+  margin-top: 5px;
+  color: #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 17px;
+  font-weight: normal;
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 15px;
+}
+
+.action-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 14px;
+  border: 1.5px solid #121212;
+  background: #FFFFFF;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+
+.action-card:hover {
+  transform: translateY(-2px);
+  border-color: #E60012;
+  background-color: #F5F4EE;
+  background-image: radial-gradient(#D0D0D0 0.7px, transparent 0.7px);
+  background-size: 5px 5px;
+}
+
+.action-icon {
+  width: 39px;
+  height: 39px;
+  color: #E60012;
+  background: #F5F4EE;
+}
+
+.game-action,
+.genre-action,
+.order-action,
+.promo-action {
+  color: #E60012;
+  background: #F5F4EE;
+}
+
+.action-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.action-copy strong,
+.action-copy span {
+  display: block;
+}
+
+.action-copy strong {
+  color: #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 11px;
+  font-weight: normal;
+}
+
+.action-copy span {
+  margin-top: 5px;
+  color: #777777;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.action-arrow {
+  color: #E60012;
+  font-size: 18px;
+}
+
+.transactions-panel {
+  margin-top: 32px;
+  overflow: hidden;
+  border: 1.5px solid #121212;
+  background: #FFFFFF;
+}
+
+.panel-heading {
+  padding: 20px 22px;
+  border-bottom: 1.5px solid #121212;
+  background: #F5F4EE;
+}
+
+.view-all {
+  color: #E60012;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.view-all:hover {
+  color: #B9000E;
+}
+
+.view-all span {
+  margin-left: 4px;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+thead {
+  background: #121212;
+}
+
+th {
+  padding: 14px 17px;
+  color: #FFFFFF;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 10px;
+  font-weight: normal;
+  letter-spacing: .8px;
+}
+
+td {
+  padding: 14px 17px;
+  border-bottom: 1px solid #D0D0D0;
+  color: #333333;
+  font-size: 11px;
+}
+
+tbody tr {
+  transition: background .15s;
+}
+
+tbody tr:hover {
+  background-color: #F5F4EE;
+  background-image: radial-gradient(#D0D0D0 0.65px, transparent 0.65px);
+  background-size: 5px 5px;
+}
+
+.invoice-cell {
+  color: #E60012;
+  font-family: monospace;
+  font-weight: 800;
+}
+
+.customer-name {
+  color: #121212;
+  font-weight: 700;
+}
+
+.customer-phone {
+  margin-top: 4px;
+  color: #777777;
+  font-size: 10px;
+}
+
+.payment-cell {
+  color: #555555;
+}
+
+.amount-cell {
+  color: #E60012;
+  font-weight: 800;
+}
+
+.date-cell {
+  color: #777777;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 5px 8px;
+  border: 1px solid #121212;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.status-pending {
+  color: #121212;
+  background: #E5B52B;
+}
+
+.status-processing {
+  color: #FFFFFF;
+  background: #121212;
+}
+
+.status-shipped {
+  color: #121212;
+  background: #D8D8D8;
+}
+
+.status-completed {
+  color: #FFFFFF;
+  background: #E60012;
+}
+
+.status-cancelled {
+  color: #FFFFFF;
+  background: #555555;
+}
+
+.status-default {
+  color: #121212;
+  background: #F5F4EE;
+}
+
+.empty-state {
+  padding: 45px 20px;
+  text-align: center;
+}
+
+.empty-icon {
+  margin-bottom: 10px;
+  color: #E60012;
+  font-size: 27px;
+}
+
+.empty-state strong,
+.empty-state span {
+  display: block;
+}
+
+.empty-state strong {
+  color: #121212;
+  font-size: 12px;
+}
+
+.empty-state span {
+  margin-top: 5px;
+  color: #777777;
+  font-size: 11px;
+}
+
+.dashboard-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 25px;
+  padding: 16px 2px;
+  border-top: 1px solid #121212;
+  color: #777777;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .8px;
+}
+
+@media (max-width: 1100px) {
+  .stats-grid,
+  .actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .dashboard-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .header-account {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .dashboard-content {
+    padding: 20px;
+  }
+
+  .welcome-panel {
+    padding: 23px;
+  }
+
+  .welcome-panel h2 {
+    font-size: 19px;
+  }
+
+  .welcome-decoration {
+    right: -55px;
+    opacity: .5;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px;
+  }
+
+  .stat-card h3 {
+    font-size: 19px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+  }
+
+  .actions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-footer {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 380px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

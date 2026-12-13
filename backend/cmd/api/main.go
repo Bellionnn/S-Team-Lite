@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"ecommerce-backend/internal/config"
 	"ecommerce-backend/internal/database"
@@ -21,6 +22,7 @@ func main() {
 
 	r := gin.Default()
 
+	r.Static("/uploads", "./uploads")
 	// Konfigurasi CORS agar frontend Nuxt dapat mengakses API
 	corsConfig := cors.DefaultConfig()
 	corsConfig.AllowAllOrigins = true
@@ -34,7 +36,12 @@ func main() {
 	categoryHandler := handlers.NewCategoryHandler()
 	productHandler := handlers.NewProductHandler()
 	cartHandler := handlers.NewCartHandler()
+	wishlistHandler := handlers.NewWishlistHandler()
 	transactionHandler := handlers.NewTransactionHandler()
+	gameCartHandler := handlers.NewGameCartHandler()
+	gameTransactionHandler := handlers.NewGameTransactionHandler()
+	gameLibraryHandler := handlers.NewGameLibraryHandler()
+	adminGameTransactionHandler := handlers.NewAdminGameTransactionHandler()
 	adminHandler := handlers.NewAdminHandler()
 	gameHandler := handlers.NewGameHandler()
 	adminGameHandler := handlers.NewAdminGameHandler()
@@ -72,6 +79,7 @@ func main() {
 		api.GET("/games/featured", gameHandler.GetFeaturedGames)
 		api.GET("/games/:slug", gameHandler.GetGameDetail)
 
+		api.GET("/games/:slug/reviews", gameHandler.GetGameReviews)
 		// Genre dan Tag
 		api.GET("/genres", gameHandler.GetGenres)
 		api.GET("/tags", gameHandler.GetTags)
@@ -82,7 +90,14 @@ func main() {
 		{
 			userGroup.GET("/auth/me", authHandler.Me)
 			userGroup.PATCH("/auth/profile", authHandler.UpdateProfile)
+                        userGroup.POST("/auth/change-password", authHandler.ChangePassword)
+			// Wishlist Game
+			userGroup.GET("/wishlist", wishlistHandler.GetWishlist)
+			userGroup.POST("/wishlist/:gameId", wishlistHandler.AddToWishlist)
+			userGroup.DELETE("/wishlist/:gameId", wishlistHandler.RemoveFromWishlist)
 
+			userGroup.POST("/games/:slug/reviews", gameHandler.CreateOrUpdateGameReview)
+			userGroup.DELETE("/game-reviews/:id", gameHandler.DeleteGameReview)
 			// Keranjang Belanja (Cart)
 			userGroup.GET("/cart", cartHandler.GetCart)
 			userGroup.POST("/cart", cartHandler.AddToCart)
@@ -90,6 +105,15 @@ func main() {
 			userGroup.DELETE("/cart/:id", cartHandler.DeleteCartItem)
 
 			// Checkout & Transaksi Pengguna
+			userGroup.GET("/game-cart", gameCartHandler.GetCart)
+			userGroup.POST("/game-cart", gameCartHandler.AddToCart)
+			userGroup.PUT("/game-cart/:id", gameCartHandler.UpdateQuantity)
+			userGroup.DELETE("/game-cart/:id", gameCartHandler.DeleteCartItem)
+			userGroup.POST("/game-checkout", gameTransactionHandler.Checkout)
+			userGroup.GET("/game-orders", gameTransactionHandler.GetOrders)
+			userGroup.GET("/game-orders/:id", gameTransactionHandler.GetOrderDetail)
+			userGroup.POST("/game-orders/:id/payment-proof", gameTransactionHandler.UploadPaymentProof)
+			userGroup.GET("/game-library", gameLibraryHandler.GetLibrary)
 			userGroup.POST("/checkout", transactionHandler.Checkout)
 			userGroup.GET("/orders", transactionHandler.GetUserTransactions)
 			userGroup.GET("/orders/:id", transactionHandler.GetTransactionDetail)
@@ -98,13 +122,16 @@ func main() {
 		// 6. Route Admin Panel
 		adminGroup := api.Group("/admin")
 		adminGroup.Use(middleware.AuthMiddleware(cfg.JWTSecret), middleware.AdminMiddleware())
+		adminGroup.DELETE("/game-reviews/:id", gameHandler.AdminDeleteGameReview)
 		{
 			// Overview Dashboard
 			adminGroup.GET("/stats", adminHandler.GetDashboardStats)
 
 			// Transaksi Admin
 			adminGroup.GET("/transactions", adminHandler.GetAllTransactions)
+			adminGroup.GET("/game-orders", adminGameTransactionHandler.GetAllGameOrders)
 			adminGroup.PUT("/transactions/:id/status", adminHandler.UpdateTransactionStatus)
+			adminGroup.PUT("/game-orders/:id/status", adminGameTransactionHandler.UpdateStatus)
 
 			// User Admin
 			adminGroup.GET("/users", adminHandler.GetAllUsers)
@@ -177,6 +204,16 @@ func main() {
 		}
 	}
 
+	go func() {
+		gameTransactionHandler.AutoCancelExpiredOrders()
+
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+
+		for range ticker.C {
+			gameTransactionHandler.AutoCancelExpiredOrders()
+		}
+	}()
 	addr := fmt.Sprintf(":%s", cfg.Port)
 	log.Printf("Server backend berjalan di http://localhost%s\n", addr)
 	if err := r.Run(addr); err != nil {

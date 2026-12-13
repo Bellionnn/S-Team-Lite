@@ -228,7 +228,7 @@ func (h *AdminGameRequirementHandler) UpdateGameRequirement(c *gin.Context) {
 	requirement.Storage = input.Storage
 	requirement.AdditionalNotes = input.AdditionalNotes
 
-	if err := db.Save(&requirement).Error; err != nil {
+	if err := db.Model(&requirement).Select("Platform", "RequirementType", "OperatingSystem", "Processor", "Memory", "Graphics", "DirectX", "Storage", "AdditionalNotes").Updates(&requirement).Error; err != nil {
 		c.JSON(http.StatusConflict, gin.H{
 			"message": "Requirement gagal diperbarui. Kombinasi platform dan tipe mungkin sudah digunakan.",
 		})

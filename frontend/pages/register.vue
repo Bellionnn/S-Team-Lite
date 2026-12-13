@@ -1,115 +1,118 @@
 <template>
-  <div class="min-h-screen bg-[#1e3282] flex flex-col justify-between">
-    <!-- Header Mini Dukamarket -->
-    <header class="bg-white py-4 shadow-sm">
+  <div class="min-h-screen bg-[#F5F4EE] [background-image:radial-gradient(#121212_0.8px,transparent_0.8px)] [background-size:12px_12px] flex flex-col justify-between text-[#121212]">
+    <!-- Header Mini [GS] Game Store -->
+    <header class="bg-white py-4 border-b-[4px] border-[#121212] shadow-[0_5px_0_#DC143C] relative z-10">
       <div class="w-full px-4 sm:px-6 lg:px-10 flex items-center justify-between">
         <NuxtLink to="/" class="flex items-center gap-1.5">
-          <span class="text-2xl font-black text-[#233a95] tracking-tight lowercase">
-            duka<span class="text-[#fcbe00]">market</span>
+          <span class="text-2xl font-black text-[#121212] tracking-tight uppercase">
+            <span class="text-[#DC143C]">[GS]</span> <span class="text-[#121212]">Game Store</span>
           </span>
-          <span class="text-lg font-medium text-gray-800 ml-3">Create Account</span>
+          <span class="text-lg font-black text-[#121212] ml-3 border-l border-[#121212] pl-3">Create Account</span>
         </NuxtLink>
-        <NuxtLink to="/login" class="text-xs text-[#233a95] hover:underline font-semibold">Already have an account? Sign In</NuxtLink>
+        <NuxtLink to="/login" class="text-xs text-[#E60012] hover:text-[#121212] hover:underline font-bold">Already have an account? Sign In</NuxtLink>
       </div>
     </header>
 
     <main class="max-w-6xl mx-auto px-4 py-10 flex-1 w-full flex items-center justify-center md:justify-between">
       <!-- Left Hero Banner -->
-      <div class="hidden md:flex flex-col text-white max-w-md">
-        <div class="text-4xl font-black tracking-tight mb-4 leading-tight drop-shadow-md">
-          Join DukaMarket Today
+      <div class="hidden md:flex relative flex-col text-[#121212] max-w-md border-2 border-[#121212] border-l-[10px] border-l-[#DC143C] bg-white p-7 shadow-[9px_9px_0_#121212]  after:content-[quote(POW!)] after:absolute after:-top-5 after:-right-4 after:bg-[#DC143C] after:text-white after:font-black after:text-xl after:px-3 after:py-1 after:border-2 after:border-[#121212] after:rotate-12 after:shadow-[3px_3px_0_#121212]">
+        <div class="text-4xl font-black tracking-tight mb-4 leading-tight uppercase text-[#121212] drop-shadow-[2px_2px_0_#DC143C]">
+          Join [GS] Game Store Today
         </div>
-        <p class="text-blue-100 text-sm leading-relaxed font-light">
-          Experience seamless online shopping with thousands of electronic, sports, and fashion goods, free express delivery, and exclusive weekly member discounts.
+        <p class="text-[#555555] text-sm leading-relaxed font-normal">
+          Discover a world of digital games, explore exciting releases, and build your personal game library with [GS] Game Store.
         </p>
       </div>
 
       <!-- Right Register Card -->
-      <div class="bg-white rounded-lg shadow-2xl p-8 w-full max-w-md border border-gray-100">
-        <h2 class="text-xl font-extrabold text-gray-900 mb-5">Create New Account</h2>
+      <div class="relative bg-white p-8 w-full max-w-md border-[3px] border-[#121212] shadow-[10px_10px_0_#121212] before:content-[quote( )] before:absolute before:top-2 before:right-2 before:w-3 before:h-3 before:bg-[#DC143C] before:border before:border-[#121212]">
+        <h2 class="text-2xl font-black text-[#121212] mb-5 uppercase border-b-[3px] border-[#DC143C] pb-3 tracking-tight">Create New Account</h2>
 
-        <div v-if="errorMessage" class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded">
+        <div v-if="errorMessage" class="mb-4 p-3 bg-[#FFF0F0] border border-[#E60012] border-l-4 text-[#B8000E] text-xs">
           {{ errorMessage }}
         </div>
 
         <form @submit.prevent="handleRegister" class="space-y-3.5 text-xs">
           <div>
-            <label class="block text-gray-700 font-bold mb-1">Full Name</label>
+            <label class="block text-[#121212] font-black mb-1 uppercase tracking-wide">Full Name</label>
             <input
               v-model="name"
               type="text"
               required
               placeholder="e.g. John Doe"
-              class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95] text-sm"
+              class="w-full px-3.5 py-2.5 border-2 border-[#121212] rounded-none bg-[#F5F4EE] text-[#121212] focus:outline-none focus:border-[#DC143C] focus:ring-2 focus:ring-[#DC143C] focus:bg-white text-sm transition-all"
             />
           </div>
 
           <div>
-            <label class="block text-gray-700 font-bold mb-1">Email Address</label>
+            <label class="block text-[#121212] font-black mb-1 uppercase tracking-wide">Email Address</label>
             <input
               v-model="email"
               type="email"
               required
               placeholder="name@example.com"
-              class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95] text-sm"
+              class="w-full px-3.5 py-2.5 border-2 border-[#121212] rounded-none bg-[#F5F4EE] text-[#121212] focus:outline-none focus:border-[#DC143C] focus:ring-2 focus:ring-[#DC143C] focus:bg-white text-sm transition-all"
             />
           </div>
 
           <div>
-            <label class="block text-gray-700 font-bold mb-1">Phone Number</label>
+            <label class="block text-[#121212] font-black mb-1 uppercase tracking-wide">Phone Number</label>
             <input
               v-model="phone"
-              type="text"
+              type="tel"
+              inputmode="numeric"
+              maxlength="20"
               placeholder="08xxxxxxxxxx"
-              class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95] text-sm"
+              @input="phone = phone.replace(/[^0-9]/g, '').slice(0, 20)"
+              class="w-full px-3.5 py-2.5 border-2 border-[#121212] rounded-none bg-[#F5F4EE] text-[#121212] focus:outline-none focus:border-[#DC143C] focus:ring-2 focus:ring-[#DC143C] focus:bg-white text-sm transition-all"
             />
           </div>
 
           <div>
-            <label class="block text-gray-700 font-bold mb-1">Delivery Address</label>
+            <label class="block text-[#121212] font-black mb-1 uppercase tracking-wide">Delivery Address</label>
             <input
               v-model="address"
               type="text"
               placeholder="City / Delivery Address"
-              class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95] text-sm"
+              class="w-full px-3.5 py-2.5 border-2 border-[#121212] rounded-none bg-[#F5F4EE] text-[#121212] focus:outline-none focus:border-[#DC143C] focus:ring-2 focus:ring-[#DC143C] focus:bg-white text-sm transition-all"
             />
           </div>
 
           <div>
-            <label class="block text-gray-700 font-bold mb-1">Password</label>
+            <label class="block text-[#121212] font-black mb-1 uppercase tracking-wide">Password</label>
             <input
               v-model="password"
               type="password"
               required
               placeholder="Minimum 6 characters"
-              class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95] text-sm"
+              class="w-full px-3.5 py-2.5 border-2 border-[#121212] rounded-none bg-[#F5F4EE] text-[#121212] focus:outline-none focus:border-[#DC143C] focus:ring-2 focus:ring-[#DC143C] focus:bg-white text-sm transition-all"
             />
           </div>
 
           <div>
-            <label class="block text-gray-700 font-bold mb-1">Confirm Password</label>
+            <label class="block text-[#121212] font-black mb-1 uppercase tracking-wide">Confirm Password</label>
             <input
               v-model="confirmPassword"
               type="password"
               required
               placeholder="Re-enter password"
-              class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95] text-sm"
+              class="w-full px-3.5 py-2.5 border-2 border-[#121212] rounded-none bg-[#F5F4EE] text-[#121212] focus:outline-none focus:border-[#DC143C] focus:ring-2 focus:ring-[#DC143C] focus:bg-white text-sm transition-all"
             />
           </div>
 
           <button
             type="submit"
             :disabled="loading"
-            class="w-full bg-[#fcbe00] hover:bg-[#e0a800] text-gray-950 py-3 rounded font-extrabold text-sm shadow-md transition disabled:opacity-50 tracking-wider uppercase mt-3"
+            class="w-full bg-[#DC143C] hover:bg-[#A90F2D] text-white py-3.5 rounded-none border-2 border-[#121212] font-black text-sm shadow-[5px_5px_0_#121212] hover:shadow-[2px_2px_0_#121212] hover:translate-x-[3px] hover:translate-y-[3px] active:translate-x-[5px] active:translate-y-[5px] active:shadow-none transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed tracking-[0.15em] uppercase mt-3 cursor-pointer"
           >
             <span v-if="loading">Creating account...</span>
             <span v-else>CREATE ACCOUNT</span>
           </button>
         </form>
 
-        <div class="mt-6 pt-4 border-t border-gray-100 text-center text-xs text-gray-500">
+        <div class="mt-6 pt-4 border-t border-[#D8D8D8] text-center text-xs text-[#555555]">
           Already have an account?
-          <NuxtLink to="/login" class="text-[#233a95] font-bold hover:underline ml-1">
+          <NuxtLink to="/login" class="text-[#E60012] font-black hover:text-[#121212] hover:underline ml-1">
             Sign In
           </NuxtLink>
         </div>
@@ -117,8 +120,8 @@
     </main>
 
     <!-- Footer Mini -->
-    <footer class="bg-black/20 text-white/70 py-4 text-center text-xs border-t border-white/10">
-      Copyright © 2026 DukaMarket. All Rights Reserved.
+    <footer class="bg-[#121212] text-white/90 py-5 text-center text-xs border-t-[4px] border-[#DC143C] shadow-[0_-4px_0_#121212] font-bold tracking-wider">
+      Copyright &#169; 2026 [GS] Game Store. All Rights Reserved.
     </footer>
   </div>
 </template>

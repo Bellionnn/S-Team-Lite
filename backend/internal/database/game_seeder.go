@@ -16,6 +16,7 @@ type gameSeed struct {
 	Developer   string
 	Publisher   string
 	Price       uint64
+	Platforms   []string
 	Featured    bool
 	Genres      []string
 	Tags        []string
@@ -72,6 +73,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 	games := []gameSeed{
 		{
 			Name: "Stardew Valley", Slug: "stardew-valley",
+			Platforms:   []string{"windows", "mac", "linux"},
 			Description: "Bangun kehidupan baru di sebuah desa, bertani, menjelajah, dan menjalin hubungan dengan penduduk sekitar.",
 			Developer:   "ConcernedApe", Publisher: "ConcernedApe", Price: 75000,
 			Featured: true,
@@ -80,6 +82,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Hollow Knight", Slug: "hollow-knight",
+			Platforms:   []string{"windows", "mac", "linux"},
 			Description: "Jelajahi kerajaan bawah tanah yang luas dalam petualangan action-platformer bergaya metroidvania.",
 			Developer:   "Team Cherry", Publisher: "Team Cherry", Price: 85000,
 			Featured: true,
@@ -88,6 +91,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Hades", Slug: "hades",
+			Platforms:   []string{"windows", "mac"},
 			Description: "Hadapi tantangan dunia bawah dalam game action roguelike dengan cerita dan karakter yang kuat.",
 			Developer:   "Supergiant Games", Publisher: "Supergiant Games", Price: 125000,
 			Featured: true,
@@ -96,6 +100,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Terraria", Slug: "terraria",
+			Platforms:   []string{"windows", "mac", "linux"},
 			Description: "Gali, bangun, jelajahi, dan bertahan hidup di dunia sandbox yang penuh kemungkinan.",
 			Developer:   "Re-Logic", Publisher: "Re-Logic", Price: 65000,
 			Genres: []string{"adventure", "action", "indie"},
@@ -103,6 +108,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Euro Truck Simulator 2", Slug: "euro-truck-simulator-2",
+			Platforms:   []string{"windows", "mac", "linux"},
 			Description: "Jelajahi berbagai kota dan jalan raya Eropa sebagai pengemudi truk dalam simulasi berkendara.",
 			Developer:   "SCS Software", Publisher: "SCS Software", Price: 95000,
 			Genres: []string{"simulation", "indie"},
@@ -110,6 +116,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Portal 2", Slug: "portal-2",
+			Platforms:   []string{"windows", "linux"},
 			Description: "Pecahkan berbagai teka-teki menggunakan portal dalam petualangan puzzle berbasis fisika.",
 			Developer:   "Valve", Publisher: "Valve", Price: 55000,
 			Genres: []string{"puzzle", "adventure"},
@@ -117,6 +124,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "The Witcher 3: Wild Hunt", Slug: "the-witcher-3",
+			Platforms:   []string{"windows"},
 			Description: "Ikuti perjalanan seorang pemburu monster profesional dalam dunia fantasi yang luas.",
 			Developer:   "CD PROJEKT RED", Publisher: "CD PROJEKT RED", Price: 150000,
 			Featured: true,
@@ -125,6 +133,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Left 4 Dead 2", Slug: "left-4-dead-2",
+			Platforms:   []string{"windows", "mac", "linux"},
 			Description: "Bekerja sama dengan pemain lain untuk melewati berbagai skenario survival co-op.",
 			Developer:   "Valve", Publisher: "Valve", Price: 45000,
 			Genres: []string{"action", "horror"},
@@ -132,6 +141,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Celeste", Slug: "celeste",
+			Platforms:   []string{"windows", "mac", "linux"},
 			Description: "Bantu Madeline melewati perjalanan platforming yang menantang di sebuah gunung.",
 			Developer:   "Maddy Makes Games", Publisher: "Maddy Makes Games", Price: 70000,
 			Genres: []string{"platformer", "indie"},
@@ -139,6 +149,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Dead Cells", Slug: "dead-cells",
+			Platforms:   []string{"windows", "mac", "linux"},
 			Description: "Jelajahi area yang terus berubah dalam perpaduan action-platformer dan roguelike.",
 			Developer:   "Motion Twin", Publisher: "Motion Twin", Price: 95000,
 			Genres: []string{"action", "platformer", "indie"},
@@ -146,6 +157,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Slime Rancher", Slug: "slime-rancher",
+			Platforms:   []string{"windows", "mac", "linux"},
 			Description: "Kelola peternakan slime, kumpulkan sumber daya, dan jelajahi dunia yang penuh warna.",
 			Developer:   "Monomi Park", Publisher: "Monomi Park", Price: 85000,
 			Genres: []string{"simulation", "adventure", "casual", "indie"},
@@ -153,6 +165,7 @@ func SeedGameCatalog(db *gorm.DB) error {
 		},
 		{
 			Name: "Ori and the Blind Forest", Slug: "ori-and-the-blind-forest",
+			Platforms:   []string{"windows"},
 			Description: "Ikuti petualangan platforming dengan eksplorasi dan kisah emosional di sebuah hutan ajaib.",
 			Developer:   "Moon Studios", Publisher: "Xbox Game Studios", Price: 90000,
 			Genres: []string{"adventure", "platformer", "indie"},
@@ -190,6 +203,12 @@ func SeedGameCatalog(db *gorm.DB) error {
 			return fmt.Errorf("gagal mencari game %s: %w", item.Slug, err)
 		}
 
+		// Perbarui hanya daftar platform, tanpa menimpa data game lainnya.
+		if err := db.Model(&game).
+			Select("Platforms").
+			Updates(models.Game{Platforms: item.Platforms}).Error; err != nil {
+			return fmt.Errorf("gagal memperbarui platform game %s: %w", item.Slug, err)
+		}
 		for _, slug := range item.Genres {
 			var genre models.Genre
 			if err := db.Where("slug = ?", slug).First(&genre).Error; err != nil {

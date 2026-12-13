@@ -1,0 +1,563 @@
+<template>
+  <div class="profile-page">
+    <header class="profile-header">
+      <NuxtLink to="/" class="brand">
+        <span class="brand-mark">[GS]</span>
+        <span>GAME STORE</span>
+      </NuxtLink>
+      <NuxtLink to="/" class="back-link">← BACK TO STORE</NuxtLink>
+    </header>
+
+    <main class="profile-container">
+      <div class="page-heading">
+        <span class="eyebrow">[GS] GAME STORE ACCOUNT</span>
+        <h1>MY PROFILE<span>.</span></h1>
+        <p>Manage your account information and personal details.</p>
+      </div>
+
+      <div v-if="notice" class="notice" :class="noticeType">
+        {{ notice }}
+      </div>
+
+      <section class="profile-card">
+        <div class="card-heading">
+          <h2>ACCOUNT INFORMATION</h2>
+          <span class="card-number">01 / PROFILE</span>
+        </div>
+
+        <div class="identity">
+          <div class="avatar-frame">
+            <img
+              v-if="avatarPreview"
+              :src="avatarPreview"
+              alt="Profile avatar"
+              @error="avatarError = true"
+            />
+            <span v-else class="avatar-fallback">{{ initials }}</span>
+          </div>
+
+          <div class="identity-details">
+            <h3>{{ authStore.user?.display_name || authStore.user?.name }}</h3>
+            <p>{{ authStore.user?.email }}</p>
+            <span class="role-label">{{ authStore.user?.role }}</span>
+          </div>
+        </div>
+
+        <form class="profile-form" @submit.prevent="saveProfile">
+          <div class="field">
+            <label for="account-name">ACCOUNT NAME</label>
+            <input
+              id="account-name"
+              :value="authStore.user?.name || ''"
+              disabled
+            />
+            <small>Your original account name cannot be changed here.</small>
+          </div>
+
+          <div class="field">
+            <label for="display-name">DISPLAY NAME</label>
+            <input
+              id="display-name"
+              v-model="form.display_name"
+              type="text"
+              minlength="2"
+              maxlength="30"
+              required
+              placeholder="Enter your display name"
+            />
+          </div>
+
+          <div class="field">
+            <label for="avatar">AVATAR IMAGE URL</label>
+            <input
+              id="avatar"
+              v-model="form.avatar"
+              type="url"
+              placeholder="https://example.com/avatar.jpg"
+              @input="avatarError = false"
+            />
+            <small>Use a valid HTTP or HTTPS image URL.</small>
+          </div>
+
+          <div class="field">
+            <label for="email">EMAIL ADDRESS</label>
+            <input
+              id="email"
+              :value="authStore.user?.email || ''"
+              type="email"
+              disabled
+            />
+          </div>
+
+          <div class="field">
+            <label for="phone">PHONE NUMBER</label>
+            <input
+              id="phone"
+              v-model="form.phone"
+              type="tel"
+              maxlength="20"
+              placeholder="Enter your phone number"
+            />
+          </div>
+
+          <div class="field">
+            <label for="address">ADDRESS</label>
+            <textarea
+              id="address"
+              v-model="form.address"
+              maxlength="1000"
+              rows="4"
+              placeholder="Enter your address"
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <NuxtLink to="/" class="cancel-button">CANCEL</NuxtLink>
+            <button type="submit" :disabled="authStore.loading">
+              {{ authStore.loading ? 'SAVING...' : 'SAVE CHANGES →' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <footer class="profile-footer">
+        [GS] GAME STORE — DISCOVER. PLAY. ENJOY.
+      </footer>
+    </main>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { useAuthStore } from '~/stores/auth'
+
+definePageMeta({
+  layout: false
+})
+
+const authStore = useAuthStore()
+
+// Menyimpan nilai profil yang sedang diedit.
+const form = reactive({
+  display_name: '',
+  avatar: '',
+  phone: '',
+  address: ''
+})
+
+const notice = ref('')
+const noticeType = ref('')
+const avatarError = ref(false)
+
+// Menghasilkan inisial nama akun sebagai avatar cadangan.
+const initials = computed(() => {
+  const name = authStore.user?.display_name || authStore.user?.name || 'GS'
+  return name.slice(0, 2).toUpperCase()
+})
+
+// Menentukan URL avatar yang aman untuk preview.
+const avatarPreview = computed(() => {
+  if (avatarError.value || !form.avatar.trim()) return ''
+  try {
+    const url = new URL(form.avatar)
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : ''
+  } catch {
+    return ''
+  }
+})
+
+// Mengisi formulir dari data akun yang tersimpan.
+const fillProfile = () => {
+  const user = authStore.user
+  if (!user) return
+
+  form.display_name = user.display_name || user.name || ''
+  form.avatar = user.avatar || ''
+  form.phone = user.phone || ''
+  form.address = user.address || ''
+}
+
+// Memastikan halaman hanya dapat diakses akun pengguna.
+onMounted(async () => {
+  if (!authStore.token) {
+    await navigateTo('/login')
+    return
+  }
+
+  await authStore.fetchMe()
+
+  if (!authStore.isAuthenticated || authStore.user?.role !== 'user') {
+    await navigateTo('/login')
+    return
+  }
+
+  fillProfile()
+})
+
+// Mengirim perubahan profil ke backend.
+const saveProfile = async () => {
+  notice.value = ''
+  noticeType.value = ''
+
+  const result = await authStore.updateProfile({
+    display_name: form.display_name,
+    avatar: form.avatar,
+    phone: form.phone,
+    address: form.address
+  })
+
+  notice.value = result.message
+  noticeType.value = result.success ? 'success' : 'error'
+
+  if (result.success) {
+    fillProfile()
+  }
+}
+</script>
+
+<style scoped>
+.profile-page {
+  min-height: 100vh;
+  color: #121212;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(220, 20, 60, 0.08), transparent 28%),
+    #F5F4EE;
+  font-family: Arial, sans-serif;
+}
+
+.profile-header {
+  min-height: 76px;
+  padding: 0 max(5%, calc((100% - 1100px) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border-bottom: 4px solid #121212;
+  box-shadow: 0 5px 0 #DC143C;
+}
+
+.brand {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #121212;
+  font-size: 21px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.brand-mark {
+  color: #DC143C;
+}
+
+.back-link {
+  color: #121212;
+  font-size: 11px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.profile-container {
+  width: min(100% - 32px, 760px);
+  margin: 0 auto;
+  padding: 65px 0 30px;
+}
+
+.page-heading {
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  color: #DC143C;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.page-heading h1 {
+  margin: 12px 0 8px;
+  font-size: clamp(34px, 7vw, 52px);
+  font-weight: 1000;
+  letter-spacing: -2px;
+}
+
+.page-heading h1 span {
+  color: #DC143C;
+}
+
+.page-heading p {
+  color: #666;
+  font-size: 14px;
+}
+
+.profile-card {
+  padding: 30px;
+  background: #fff;
+  border: 2px solid #121212;
+  box-shadow: 7px 7px 0 #121212;
+}
+
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 18px;
+  border-bottom: 2px solid #121212;
+}
+
+.card-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.card-number {
+  color: #DC143C;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 24px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.avatar-frame {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #F5F4EE;
+  border: 2px solid #121212;
+  box-shadow: 3px 3px 0 #DC143C;
+}
+
+.avatar-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-fallback {
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.identity-details h3 {
+  margin: 0 0 5px;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.identity-details p {
+  margin: 0 0 8px;
+  color: #777;
+  font-size: 12px;
+}
+
+.role-label {
+  display: inline-block;
+  padding: 4px 9px;
+  color: #fff;
+  background: #121212;
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.profile-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding-top: 25px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field label {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 12px;
+  color: #121212;
+  background: #F8F8F6;
+  border: 1.5px solid #121212;
+  border-radius: 0;
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+}
+
+.field input:focus,
+.field textarea:focus {
+  border-color: #DC143C;
+  box-shadow: 2px 2px 0 #DC143C;
+}
+
+.field input:disabled {
+  color: #777;
+  background: #eaeae6;
+  cursor: not-allowed;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field small {
+  color: #777;
+  font-size: 10px;
+}
+
+.field:nth-child(3),
+.field:nth-child(6) {
+  grid-column: 1 / -1;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 10px;
+}
+
+.form-actions button,
+.cancel-button {
+  min-height: 43px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #121212;
+  font-size: 11px;
+  font-weight: 900;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.form-actions button {
+  position: relative;
+  color: #fff;
+  background: linear-gradient(135deg, #F00024, #B80020);
+  box-shadow: 4px 4px 0 #121212, 0 0 14px rgba(220, 20, 60, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.form-actions button:hover:not(:disabled) {
+  transform: translate(-3px, -3px) scale(1.035);
+  background: linear-gradient(135deg, #FF2445, #DC143C);
+  box-shadow: 7px 7px 0 #121212, 0 0 22px rgba(220, 20, 60, 0.4);
+}
+
+.form-actions button:active:not(:disabled) {
+  transform: translate(2px, 2px) scale(0.98);
+  box-shadow: 1px 1px 0 #121212;
+}
+
+.form-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+.cancel-button {
+  color: #121212;
+  background: #fff;
+  box-shadow: 3px 3px 0 #121212;
+  transition: transform 0.2s ease, color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cancel-button:hover {
+  color: #fff;
+  background: #121212;
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 #DC143C;
+}
+
+.cancel-button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #DC143C;
+}
+
+.notice {
+  margin-bottom: 20px;
+  padding: 13px 16px;
+  border: 2px solid #121212;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.notice.success {
+  background: #e6f5e8;
+}
+
+.notice.error {
+  color: #a00020;
+  background: #ffe8ec;
+}
+
+.profile-footer {
+  margin-top: 40px;
+  color: #777;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .profile-header {
+    padding: 0 18px;
+  }
+
+  .brand {
+    font-size: 16px;
+  }
+
+  .back-link {
+    font-size: 9px;
+  }
+
+  .profile-container {
+    padding-top: 42px;
+  }
+
+  .profile-card {
+    padding: 20px;
+  }
+
+  .profile-form {
+    grid-template-columns: 1fr;
+  }
+
+  .field:nth-child(3),
+  .field:nth-child(6),
+  .form-actions {
+    grid-column: auto;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .form-actions button,
+  .cancel-button {
+    width: 100%;
+  }
+}
+</style>

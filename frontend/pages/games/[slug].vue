@@ -27,24 +27,36 @@
         <h1 class="game-title">{{ game.name }}</h1>
 
         <section class="hero-section">
-          <div class="hero-image">
-            <img
-              :src="game.header_image_url || game.cover_image_url || fallbackImage"
-              :alt="game.name"
-              @error="handleImageError"
-            />
+          <div class="hero-media-column">
+            <div class="hero-image">
+              <img
+                :src="game.header_image_url || game.cover_image_url || fallbackImage"
+                :alt="game.name"
+                @error="handleImageError"
+              />
+            </div>
+
+            <div v-if="mediaItems.length" class="hero-media-thumbnails">
+              <button
+                v-for="media in mediaItems"
+                :key="media.id"
+                type="button"
+                class="media-thumb"
+                :class="{ active: selectedMedia.id === media.id }"
+                @click="selectedMedia = media"
+              >
+                <img
+                  :src="media.thumbnail_url || media.url"
+                  :alt="media.caption || game.name"
+                />
+                <span v-if="isVideo(media)" class="video-indicator">▶</span>
+              </button>
+            </div>
           </div>
 
           <aside class="game-summary">
-            <img
-              class="summary-cover"
-              :src="game.cover_image_url || fallbackImage"
-              :alt="game.name"
-              @error="handleImageError"
-            />
-
             <p class="summary-description">
-              {{ game.short_description || game.description || 'Jelajahi game ini di DukaMarket.' }}
+              {{ game.short_description || game.description || 'Jelajahi game ini di [GS] Game Store.' }}
             </p>
 
             <div class="summary-info">
@@ -67,11 +79,81 @@
             </div>
 
             <div class="rating-box">
-              <span>DUKAMARKET USER RATING</span>
+              <span>[GS] Game Store USER RATING</span>
               <strong>{{ Number(game.rating_average || 0).toFixed(1) }} / 5</strong>
               <small>{{ game.rating_count || 0 }} ratings</small>
             </div>
           </aside>
+        </section>
+
+        <section class="purchase-strip">
+          <div class="purchase-card">
+            <div class="purchase-heading">
+              <span>Purchase</span>
+              <h2>{{ game.name }}</h2>
+            </div>
+
+            <div class="price-area">
+              <span v-if="hasDiscount" class="discount-badge">
+                -{{ discountPercent }}%
+              </span>
+              <div class="price-values">
+                <span v-if="hasDiscount" class="old-price">
+                  {{ formatPrice(game.price) }}
+                </span>
+                <strong v-if="!game.is_free">
+                  {{ formatPrice(currentPrice) }}
+                </strong>
+                <strong v-else>Free to Play</strong>
+              </div>
+            </div>
+
+            <div class="purchase-actions">
+              <button
+                type="button"
+                class="purchase-button"
+                :disabled="addingToCart"
+                @click="addToCart"
+              >
+                {{ addingToCart ? 'Menambahkan...' : 'Masukkan Keranjang' }}
+              </button>
+
+              <button
+                type="button"
+                class="wishlist-button"
+                :class="{ 'is-added': game && wishlistStore.isInWishlist(game.id) }"
+                :aria-pressed="game ? wishlistStore.isInWishlist(game.id) : false"
+                @click="wishlistStore.toggleWishlist(game!)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+                </svg>
+                <span>
+                  {{ wishlistStore.isInWishlist(game.id)
+                    ? 'On Your Wishlist'
+                    : 'Add to Your Wishlist' }}
+                </span>
+              </button>
+
+              <p class="purchase-note">
+                {{ cartMessage || 'Game digital akan tersedia di keranjang untuk checkout.' }}
+              </p>
+
+              <NuxtLink
+                v-if="cartAdded"
+                to="/game-cart"
+                class="view-cart-link"
+              >
+                Lihat Keranjang →
+              </NuxtLink>
+            </div>
+          </div>
         </section>
 
         <section class="detail-layout">
@@ -81,6 +163,90 @@
               <p class="game-description">
                 {{ game.description || game.short_description || 'Belum ada deskripsi untuk game ini.' }}
               </p>
+            </section>
+
+            <section class="content-section reviews-section">
+              <h2>Player Reviews</h2>
+
+              <div class="review-summary">
+                <strong>{{ Number(game.rating_average || 0).toFixed(1) }} / 5</strong>
+                <span>{{ game.rating_count || 0 }} reviews</span>
+              </div>
+
+              <div v-if="authStore.isAuthenticated" class="review-form">
+                <h3>{{ myReview ? 'Edit Your Review' : 'Write a Review' }}</h3>
+
+                <label for="review-rating">Your Rating</label>
+                <select id="review-rating" v-model.number="reviewRating">
+                  <option :value="5">★★★★★ - Excellent</option>
+                  <option :value="4">★★★★ - Very Good</option>
+                  <option :value="3">★★★ - Good</option>
+                  <option :value="2">★★ - Fair</option>
+                  <option :value="1">★ - Poor</option>
+                </select>
+
+                <label for="review-text">Your Review</label>
+                <textarea
+                  id="review-text"
+                  v-model="reviewText"
+                  maxlength="5000"
+                  rows="5"
+                  placeholder="Share your experience playing this game..."
+                ></textarea>
+
+                <div class="review-form-footer">
+                  <small>{{ reviewText.length }}/5000 characters</small>
+                  <button
+                    type="button"
+                    :disabled="submittingReview || !reviewText.trim()"
+                    @click="submitReview"
+                  >
+                    {{ submittingReview ? 'Submitting...' : myReview ? 'Update Review' : 'Submit Review' }}
+                  </button>
+                </div>
+                <p v-if="reviewMessage" class="review-message">{{ reviewMessage }}</p>
+              </div>
+
+              <p v-else class="review-login-note">
+                <NuxtLink to="/login">Login</NuxtLink> to write a review.
+              </p>
+
+              <p v-if="reviewsLoading" class="review-empty">Loading reviews...</p>
+              <p v-else-if="reviewsError" class="review-empty">{{ reviewsError }}</p>
+              <p v-else-if="!reviews.length" class="review-empty">
+                No reviews yet. Be the first to review this game!
+              </p>
+
+              <article v-for="review in reviews" :key="review.id" class="review-card">
+                <div class="review-user">
+                  <img
+                    v-if="review.user.avatar"
+                    :src="review.user.avatar"
+                    alt=""
+                  />
+                  <div v-else class="review-avatar-placeholder">
+                    {{ (review.user.display_name || review.user.name || 'U').charAt(0).toUpperCase() }}
+                  </div>
+                  <div>
+                    <strong>{{ review.user.display_name || review.user.name }}</strong>
+                    <small>{{ formatReviewDate(review.created_at) }}</small>
+                  </div>
+                </div>
+
+                <div class="review-stars" :aria-label="`${review.rating} out of 5 stars`">
+                  {{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}
+                </div>
+                <p class="review-text">{{ review.review_text }}</p>
+
+                <button
+                  v-if="authStore.user?.id === review.user.id"
+                  type="button"
+                  class="review-delete-button"
+                  @click="deleteReview(review.id)"
+                >
+                  Delete my review
+                </button>
+              </article>
             </section>
 
             <section v-if="mediaItems.length" class="content-section">
@@ -177,33 +343,6 @@
           </div>
 
           <aside class="purchase-column">
-            <div class="purchase-card">
-              <h2>Buy {{ game.name }}</h2>
-
-              <div class="price-area">
-                <span v-if="hasDiscount" class="discount-badge">
-                  -{{ discountPercent }}%
-                </span>
-
-                <div class="price-values">
-                  <span v-if="hasDiscount" class="old-price">
-                    {{ formatPrice(game.price) }}
-                  </span>
-                  <strong v-if="!game.is_free">
-                    {{ formatPrice(currentPrice) }}
-                  </strong>
-                  <strong v-else>Free to Play</strong>
-                </div>
-              </div>
-
-              <button class="purchase-button" disabled>
-                {{ game.is_free ? 'Get Game - Coming Soon' : 'Purchase - Coming Soon' }}
-              </button>
-
-              <p class="purchase-note">
-                Fitur pembelian game sedang dalam pengembangan.
-              </p>
-            </div>
 
             <div class="quick-info-card">
               <h3>Game Details</h3>
@@ -255,6 +394,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useWishlistStore } from '~/stores/wishlist'
+import { useAuthStore } from '~/stores/auth'
 
 interface GameGenre {
   id: number
@@ -318,15 +459,52 @@ interface GameDetailResponse {
   data: Game
 }
 
+interface GameReview {
+  id: number
+  game_id: number
+  rating: number
+  review_text: string
+  created_at: string
+  updated_at: string
+  user: {
+    id: number
+    name: string
+    display_name: string
+    avatar: string
+  }
+}
+
+interface GameReviewsResponse {
+  data: GameReview[]
+}
+
 const route = useRoute()
 const api = useApi()
+const wishlistStore = useWishlistStore()
+const authStore = useAuthStore()
+const toast = useToast()
 
 const game = ref<Game | null>(null)
 const loading = ref(true)
 const error = ref('')
 const selectedMedia = ref<GameMedia | null>(null)
+const addingToCart = ref(false)
+const cartMessage = ref('')
+const cartAdded = ref(false)
+const reviews = ref<GameReview[]>([])
+const reviewsLoading = ref(false)
+const reviewsError = ref('')
+const reviewRating = ref(5)
+const reviewText = ref('')
+const submittingReview = ref(false)
+const reviewMessage = ref('')
 
-const fallbackImage = 'https://placehold.co/800x450?text=DukaMarket'
+// Menentukan review milik akun yang sedang login.
+const myReview = computed(() =>
+  reviews.value.find(review => review.user.id === authStore.user?.id)
+)
+
+const fallbackImage = 'https://placehold.co/800x450?text=[GS] Game Store'
 
 const mediaItems = computed(() => {
   if (!game.value?.media) return []
@@ -383,6 +561,126 @@ function handleImageError(event: Event) {
   }
 }
 
+async function addToCart() {
+  if (!game.value || addingToCart.value) return
+
+  if (!authStore.isAuthenticated) {
+    await navigateTo('/login')
+    return
+  }
+
+  addingToCart.value = true
+  cartMessage.value = ''
+
+  try {
+    const response = await api.post<{ message?: string }>('/game-cart', {
+      game_id: game.value.id,
+      quantity: 1
+    })
+
+    const message = response.message || 'Game berhasil ditambahkan ke keranjang.'
+    cartMessage.value = message
+    cartAdded.value = true
+    toast.success(message)
+  } catch (err: any) {
+    const message =
+      err?.data?.message ||
+      err?.message ||
+      'Gagal menambahkan game ke keranjang.'
+
+    cartMessage.value = message
+    toast.error(message)
+  } finally {
+    addingToCart.value = false
+  }
+}
+
+// Mengambil daftar review untuk game yang sedang dibuka.
+async function loadReviews() {
+  reviewsLoading.value = true
+  reviewsError.value = ''
+
+  try {
+    const slug = String(route.params.slug || '')
+    const response = await api.apiFetch<GameReviewsResponse>(
+      `/games/${encodeURIComponent(slug)}/reviews`
+    )
+    reviews.value = response.data || []
+
+    if (myReview.value) {
+      reviewRating.value = myReview.value.rating
+      reviewText.value = myReview.value.review_text
+    } else {
+      reviewRating.value = 5
+      reviewText.value = ''
+    }
+  } catch (err: any) {
+    reviewsError.value = err?.data?.message || 'Gagal memuat review.'
+  } finally {
+    reviewsLoading.value = false
+  }
+}
+
+// Mengubah tanggal review menjadi format lokal.
+function formatReviewDate(value: string) {
+  if (!value) return ''
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date(value))
+}
+
+// Mengirim review baru atau memperbarui review yang sudah ada.
+async function submitReview() {
+  if (!authStore.isAuthenticated) {
+    await navigateTo('/login')
+    return
+  }
+
+  if (!reviewText.value.trim() || submittingReview.value) return
+
+  submittingReview.value = true
+  reviewMessage.value = ''
+
+  try {
+    await api.apiFetch(
+      `/games/${encodeURIComponent(String(route.params.slug || ''))}/reviews`,
+      {
+        method: 'POST',
+        body: {
+          rating: reviewRating.value,
+          review_text: reviewText.value.trim()
+        }
+      }
+    )
+
+    toast.success('Review berhasil disimpan.')
+    await loadGame()
+  } catch (err: any) {
+    reviewMessage.value =
+      err?.data?.message || 'Gagal menyimpan review.'
+    toast.error(reviewMessage.value)
+  } finally {
+    submittingReview.value = false
+  }
+}
+
+// Menghapus review milik akun yang sedang login.
+async function deleteReview(reviewID: number) {
+  if (!confirm('Hapus review kamu untuk game ini?')) return
+
+  try {
+    await api.apiFetch(`/game-reviews/${reviewID}`, {
+      method: 'DELETE'
+    })
+    toast.success('Review berhasil dihapus.')
+    await loadGame()
+  } catch (err: any) {
+    toast.error(err?.data?.message || 'Gagal menghapus review.')
+  }
+}
+
 async function loadGame() {
   loading.value = true
   error.value = ''
@@ -397,6 +695,7 @@ async function loadGame() {
     )
 
     game.value = response.data
+    await loadReviews()
 
     if (mediaItems.value.length) {
       selectedMedia.value =
@@ -409,7 +708,13 @@ async function loadGame() {
   }
 }
 
-onMounted(loadGame)
+onMounted(() => {
+  loadGame()
+
+  if (authStore.isAuthenticated) {
+    void wishlistStore.fetchWishlist()
+  }
+})
 
 watch(
   () => route.params.slug,
@@ -420,53 +725,71 @@ watch(
 <style scoped>
 .game-detail-page {
   min-height: 100vh;
-  background: #1b2838;
-  color: #c7d5e0;
+  color: #121212;
+  background-color: #F5F4EE;
+  background-image:
+    radial-gradient(circle, rgba(18, 18, 18, 0.24) 1.6px, transparent 1.9px),
+    radial-gradient(circle at 85% 10%, rgba(220, 20, 60, 0.14), transparent 30%);
+  background-size: 12px 12px, auto;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: repeat, no-repeat;
 }
 
 .detail-container {
-  width: min(1200px, calc(100% - 40px));
+  width: min(1100px, calc(100% - 40px));
   margin: 0 auto;
-  padding: 32px 0 80px;
+  padding: 28px 0 72px;
 }
 
 .breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 18px;
-  color: #8f98a0;
-  font-size: 13px;
+  margin-bottom: 16px;
+  color: #777;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .breadcrumb a {
-  color: #66c0f4;
+  color: #DC143C;
+  font-weight: 900;
   text-decoration: none;
 }
 
 .breadcrumb a:hover {
-  color: #fff;
+  text-decoration: underline;
 }
 
 .game-title {
-  margin: 0 0 24px;
-  color: #fff;
-  font-size: clamp(26px, 4vw, 36px);
-  font-weight: 700;
+  margin: 0 0 22px;
+  padding-bottom: 12px;
+  color: #121212;
+  border-bottom: 4px solid #DC143C;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 1000;
+  line-height: 1.2;
+  letter-spacing: -1px;
+  text-transform: uppercase;
 }
 
 .hero-section {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-  gap: 20px;
   align-items: start;
-  margin-bottom: 36px;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.hero-media-column {
+  min-width: 0;
 }
 
 .hero-image {
-  overflow: hidden;
-  background: #101822;
+  width: 100%;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #121212;
+  border: 3px solid #121212;
+  box-shadow: 7px 7px 0 #DC143C;
 }
 
 .hero-image img {
@@ -476,144 +799,332 @@ watch(
   object-fit: cover;
 }
 
-.game-summary {
-  min-width: 0;
-  padding: 0 0 14px;
-  background: #16202d;
+.hero-media-thumbnails {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  overflow-x: auto;
+  padding-bottom: 5px;
 }
 
-.summary-cover {
-  display: block;
+.hero-media-thumbnails button {
+  position: relative;
+  flex: 0 0 112px;
+  height: 64px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: #121212;
+  cursor: pointer;
+  opacity: .72;
+}
+
+.hero-media-thumbnails button:hover {
+  opacity: 1;
+}
+
+.hero-media-thumbnails img {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 100%;
   object-fit: cover;
-  background: #101822;
+}
+
+.game-summary {
+  min-width: 0;
+  padding: 18px;
+  color: #121212;
+  background: #fff;
+  border: 2px solid #121212;
+  box-shadow: 5px 5px 0 #121212;
 }
 
 .summary-description {
-  padding: 16px 16px 8px;
-  margin: 0;
-  color: #c7d5e0;
-  font-size: 14px;
-  line-height: 1.6;
+  margin: 0 0 16px;
+  color: #c6d4df;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .summary-info {
-  padding: 8px 16px;
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(199, 213, 224, .12);
 }
 
-.summary-info > div,
-.quick-info-row {
+.summary-info > div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1px solid #263747;
   font-size: 12px;
 }
 
-.summary-info span,
-.quick-info-row span {
-  color: #8f98a0;
+.summary-info span {
+  color: #777;
+  font-weight: 700;
 }
 
-.summary-info strong,
-.quick-info-row strong {
-  color: #c7d5e0;
+.summary-info strong {
+  color: #121212;
   text-align: right;
-  font-weight: 500;
+  font-weight: 800;
 }
 
 .rating-box {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 14px 16px 0;
+  margin-top: 16px;
+  padding: 14px;
+  background: #F5F4EE;
+  border: 2px solid #121212;
+  box-shadow: 3px 3px 0 #DC143C;
 }
 
-.rating-box > span {
-  color: #8f98a0;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
+.rating-box h3 {
+  margin: 0 0 8px;
+  color: #DC143C;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .06em;
 }
 
 .rating-box strong {
-  color: #66c0f4;
-  font-size: 20px;
+  color: #DC143C;
+  font-size: 22px;
+  font-weight: 1000;
 }
 
-.rating-box small {
-  color: #8f98a0;
+.purchase-strip {
+  margin: 22px 0 30px;
+}
+
+.purchase-strip .purchase-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px minmax(230px, 260px);
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  color: #121212;
+  background: #fff;
+  border: 2px solid #121212;
+  box-shadow: 6px 6px 0 #DC143C;
+}
+
+.purchase-heading span {
+  display: block;
+  margin-bottom: 7px;
+  color: #DC143C;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.purchase-heading h2 {
+  margin: 0;
+  color: #121212;
+  font-size: 20px;
+  font-weight: 1000;
+  text-transform: uppercase;
+}
+
+.price-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  background: #F5F4EE;
+  border: 2px solid #121212;
+}
+
+.discount-badge {
+  padding: 6px 9px;
+  color: #fff;
+  background: #DC143C;
+  border: 2px solid #121212;
+  font-size: 14px;
+  font-weight: 1000;
+}
+
+.price-values {
+  display: grid;
+  gap: 2px;
+}
+
+.old-price {
+  color: #888;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: line-through;
+}
+
+.price-values strong {
+  color: #121212;
+  font-size: 18px;
+  font-weight: 1000;
+  white-space: nowrap;
+}
+
+.purchase-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.purchase-button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 2px solid #121212;
+  border-radius: 0;
+  color: #fff;
+  background: #DC143C;
+  box-shadow: 4px 4px 0 #121212;
+  font-size: 14px;
+  font-weight: 1000;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.purchase-button:hover {
+  color: #fff;
+  background: #121212;
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #DC143C;
+}
+
+.purchase-button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.wishlist-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 2px solid #121212;
+  border-radius: 0;
+  color: #121212;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.wishlist-button:hover,
+.wishlist-button.is-added {
+  color: #fff;
+  background: #DC143C;
+  box-shadow: 3px 3px 0 #121212;
+}
+
+.wishlist-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.purchase-note {
+  margin: 0;
+  color: #666;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.view-cart-link {
+  color: #DC143C;
+  font-size: 12px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.view-cart-link:hover {
+  color: #fff;
 }
 
 .detail-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) 280px;
   align-items: start;
+  gap: 24px;
 }
 
-.main-column {
+.main-column,
+.purchase-column {
   min-width: 0;
 }
 
 .content-section {
-  margin-bottom: 32px;
-  padding: 24px;
-  background: #16202d;
+  margin-bottom: 30px;
+  padding: 18px;
+  color: #121212;
+  background: #fff;
+  border: 2px solid #121212;
+  box-shadow: 5px 5px 0 #121212;
 }
 
 .content-section h2 {
   margin: 0 0 18px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #2a475e;
-  color: #fff;
-  font-size: 20px;
-  font-weight: 600;
+  padding-bottom: 10px;
+  border-bottom: 3px solid #DC143C;
+  color: #121212;
+  font-size: 19px;
+  font-weight: 1000;
+  text-transform: uppercase;
 }
 
 .game-description {
   margin: 0;
-  color: #c7d5e0;
-  font-size: 14px;
-  line-height: 1.9;
+  color: #292929;
+  font-size: 13px;
+  line-height: 1.8;
   white-space: pre-line;
 }
 
 .media-viewer {
+  width: 100%;
   overflow: hidden;
-  background: #0e1721;
-  aspect-ratio: 16 / 9;
+  background: #121212;
+  border: 2px solid #121212;
 }
 
-.media-main {
+.media-viewer img,
+.media-viewer video {
   display: block;
   width: 100%;
-  height: 100%;
+  max-height: 520px;
   object-fit: contain;
 }
 
 .media-thumbnails {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
 }
 
 .media-thumb {
   position: relative;
-  width: 112px;
-  height: 64px;
-  padding: 0;
+  flex: 0 0 120px;
+  height: 68px;
   overflow: hidden;
-  border: 2px solid transparent;
-  background: #0e1721;
+  padding: 0;
+  border: 2px solid #121212;
+  background: #121212;
   cursor: pointer;
+  opacity: .7;
+  transition: opacity .18s ease, border-color .18s ease, transform .18s ease;
 }
 
+.media-thumb:hover,
 .media-thumb.active {
-  border-color: #66c0f4;
+  border-color: #DC143C;
+  opacity: 1;
+  transform: translateY(-2px);
 }
 
 .media-thumb img {
@@ -624,293 +1135,452 @@ watch(
 
 .video-indicator {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: white;
-  background: #0006;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 6px;
+  color: #fff;
+  background: rgba(0, 0, 0, .75);
+  font-size: 11px;
 }
 
 .tag-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 7px;
 }
 
 .game-tag {
-  padding: 7px 12px;
-  border-radius: 3px;
-  color: #67c1f5;
-  background: #29445a;
+  padding: 6px 10px;
+  border: 1.5px solid #121212;
+  border-radius: 0;
+  color: #DC143C;
+  background: #F5F4EE;
   font-size: 12px;
+  font-weight: 900;
 }
 
 .requirements-block + .requirements-block {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid #2a475e;
+  margin-top: 20px;
 }
 
 .requirements-block h3 {
-  margin: 0 0 16px;
-  color: #66c0f4;
+  margin: 0 0 12px;
+  padding-left: 9px;
+  color: #DC143C;
+  border-left: 4px solid #121212;
   font-size: 15px;
+  font-weight: 1000;
+  text-transform: uppercase;
 }
 
 .requirements-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 
-.requirements-grid > div span {
-  color: #8f98a0;
+.requirements-grid > div {
+  min-width: 0;
+  padding: 12px;
+  background: #F5F4EE;
+  border: 1.5px solid #121212;
+}
+
+.requirements-grid span {
+  display: block;
+  margin-bottom: 5px;
+  color: #DC143C;
   font-size: 11px;
+  font-weight: 900;
   text-transform: uppercase;
 }
 
 .requirements-grid p {
-  margin: 5px 0 0;
-  color: #c7d5e0;
-  font-size: 13px;
-  line-height: 1.6;
+  margin: 0;
+  color: #121212;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .purchase-column {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  gap: 14px;
 }
 
-.purchase-card,
 .quick-info-card {
-  padding: 20px;
-  background: #16202d;
+  padding: 16px;
+  color: #121212;
+  background: #fff;
+  border: 2px solid #121212;
+  box-shadow: 4px 4px 0 #DC143C;
 }
 
-.purchase-card h2,
 .quick-info-card h3 {
-  margin: 0 0 18px;
+  margin: 0 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(199, 213, 224, .12);
   color: #fff;
-  font-size: 17px;
+  font-size: 15px;
+  font-weight: 500;
 }
 
-.price-area {
+.quick-info-row {
   display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 14px;
-  background: #0e1721;
-}
-
-.discount-badge {
-  padding: 7px 9px;
-  color: #beee11;
-  background: #4c6b22;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.price-values {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-}
-
-.price-values strong {
-  color: #beee11;
-  font-size: 18px;
-}
-
-.old-price {
-  color: #73808c;
+  margin-bottom: 11px;
   font-size: 12px;
-  text-decoration: line-through;
 }
 
-.purchase-button {
-  width: 100%;
-  margin-top: 14px;
-  padding: 13px;
-  border: 0;
-  border-radius: 2px;
-  color: #b8d9ec;
-  background: #315b75;
-  font-size: 14px;
+.quick-info-row span {
+  color: #777;
   font-weight: 700;
-  cursor: not-allowed;
-  opacity: .75;
 }
 
-.purchase-note {
-  margin: 12px 0 0;
-  color: #8f98a0;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.quick-info-card h3 {
-  padding-bottom: 12px;
-  border-bottom: 1px solid #2a475e;
+.quick-info-row strong {
+  color: #121212;
+  text-align: right;
+  font-weight: 800;
 }
 
 .quick-genres {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 14px;
-}
-
-.quick-genres > span {
-  color: #8f98a0;
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
 }
 
 .quick-genres a {
-  color: #66c0f4;
-  font-size: 13px;
+  padding: 5px 8px;
+  color: #DC143C;
+  background: #F5F4EE;
+  border: 1px solid #121212;
+  font-size: 11px;
+  font-weight: 900;
   text-decoration: none;
 }
 
 .quick-genres a:hover {
   color: #fff;
+  background: #DC143C;
 }
 
-.store-link,
-.back-button {
+.store-link {
   display: block;
-  padding: 13px;
-  color: #c7d5e0;
-  background: #263e53;
+  padding: 12px;
+  color: #fff;
+  background: #DC143C;
+  border: 2px solid #121212;
+  box-shadow: 3px 3px 0 #121212;
+  font-size: 13px;
+  font-weight: 900;
   text-align: center;
   text-decoration: none;
-  font-size: 13px;
 }
 
-.store-link:hover,
-.back-button:hover {
-  background: #315b75;
+.store-link:hover {
+  color: #fff;
+  background: #121212;
 }
 
 .loading-state {
+  display: grid;
+  gap: 14px;
   padding: 30px 0;
 }
 
 .skeleton {
-  border-radius: 3px;
-  background: linear-gradient(90deg, #263747 25%, #344b60 50%, #263747 75%);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #243447 25%, #2b4055 50%, #243447 75%);
   background-size: 200% 100%;
-  animation: loading 1.5s infinite;
+  animation: skeleton-loading 1.5s infinite;
 }
 
 .skeleton-title {
-  width: 35%;
-  height: 34px;
-  margin-bottom: 24px;
+  width: 45%;
+  height: 30px;
 }
 
 .skeleton-hero {
-  height: 360px;
-  margin-bottom: 24px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
 }
 
 .skeleton-content {
-  height: 220px;
+  width: 100%;
+  height: 150px;
 }
 
 .error-state {
-  padding: 100px 20px;
+  padding: 50px 20px;
+  color: #121212;
   text-align: center;
 }
 
-.error-state h2 {
-  color: #fff;
-}
-
-.error-state p {
-  margin-bottom: 24px;
-  color: #8f98a0;
-}
-
-.back-button {
-  width: fit-content;
-  margin: 0 auto;
-}
-
-@keyframes loading {
+@keyframes skeleton-loading {
   to {
     background-position: -200% 0;
   }
 }
 
+.reviews-section {
+  padding: 18px;
+  color: #121212;
+  background: #fff;
+  border: 2px solid #121212;
+  box-shadow: 5px 5px 0 #DC143C;
+}
+
+.review-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.review-summary strong {
+  color: #DC143C;
+  font-size: 25px;
+  font-weight: 1000;
+}
+
+.review-summary span,
+.review-empty,
+.review-login-note {
+  color: #666;
+  font-size: 12px;
+}
+
+.review-form {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 16px;
+  background: #F5F4EE;
+  border: 2px solid #121212;
+}
+
+.review-form h3 {
+  margin: 0 0 4px;
+  color: #121212;
+  font-size: 16px;
+  font-weight: 1000;
+}
+
+.review-form label {
+  color: #121212;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.review-form select,
+.review-form textarea {
+  width: 100%;
+  padding: 10px;
+  border: 2px solid #121212;
+  border-radius: 0;
+  color: #121212;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.review-form textarea {
+  resize: vertical;
+}
+
+.review-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.review-form-footer small {
+  color: #666;
+  font-size: 11px;
+}
+
+.review-form-footer button {
+  padding: 10px 18px;
+  border: 2px solid #121212;
+  border-radius: 0;
+  color: #fff;
+  background: #DC143C;
+  box-shadow: 3px 3px 0 #121212;
+  font-weight: 900;
+  cursor: pointer;
+  transition: .18s ease;
+}
+
+.review-form-footer button:hover {
+  background: #121212;
+  box-shadow: 4px 4px 0 #DC143C;
+}
+
+.review-form-footer button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.review-message {
+  margin: 0;
+  color: #ffb4a8;
+  font-size: 12px;
+}
+
+.review-login-note a {
+  color: #DC143C;
+  font-weight: 900;
+}
+
+.review-card {
+  padding: 16px;
+  margin-top: 12px;
+  background: #F5F4EE;
+  border: 1.5px solid #121212;
+  box-shadow: 3px 3px 0 #121212;
+}
+
+.review-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.review-user img,
+.review-avatar-placeholder {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.review-avatar-placeholder {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #DC143C;
+  border: 2px solid #121212;
+  font-weight: 900;
+}
+
+.review-user strong {
+  display: block;
+  color: #121212;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.review-user small {
+  color: #777;
+  font-size: 11px;
+}
+
+.review-stars {
+  margin-top: 10px;
+  color: #DC143C;
+  letter-spacing: 2px;
+}
+
+.review-text {
+  margin: 8px 0;
+  color: #292929;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.review-delete-button {
+  padding: 5px 0;
+  border: 0;
+  color: #DC143C;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
 @media (max-width: 850px) {
   .hero-section {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1.7fr) minmax(230px, 1fr);
   }
 
-  .game-summary {
-    display: grid;
-    grid-template-columns: 180px 1fr;
+  .purchase-strip .purchase-card {
+    grid-template-columns: minmax(0, 1fr) 170px;
   }
 
-  .summary-cover {
-    grid-row: span 3;
-    height: 100%;
+  .purchase-heading {
+    grid-column: 1 / -1;
   }
 
-  .summary-info {
-    grid-column: 2;
-  }
-
-  .rating-box {
-    grid-column: 2;
-  }
-
-  .detail-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .purchase-column {
-    display: grid;
+  .purchase-actions {
+    grid-column: 1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .store-link {
+  .purchase-note,
+  .view-cart-link {
     grid-column: 1 / -1;
+  }
+
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 16px;
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .detail-container {
     width: calc(100% - 24px);
-    padding-top: 22px;
+    padding-top: 20px;
+  }
+
+  .game-title {
+    font-size: 23px;
+  }
+
+  .hero-section,
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .game-summary {
-    display: block;
+    padding: 14px;
   }
 
-  .summary-cover {
-    aspect-ratio: 16 / 9;
+  .purchase-strip .purchase-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
   }
 
-  .purchase-column {
-    display: flex;
+  .purchase-heading,
+  .purchase-actions {
+    grid-column: auto;
   }
 
-  .content-section {
-    padding: 17px;
+  .price-area {
+    justify-content: flex-start;
+  }
+
+  .purchase-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .purchase-note,
+  .view-cart-link {
+    grid-column: auto;
   }
 
   .requirements-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .media-thumb {
-    width: 88px;
-    height: 52px;
+  .content-section {
+    padding: 16px;
   }
 }
 </style>

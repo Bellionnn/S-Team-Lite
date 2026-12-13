@@ -1,210 +1,298 @@
 <template>
-  <div class="flex min-h-screen bg-gray-100">
+  <div class="admin-page">
     <AdminSidebar />
 
-    <div class="flex-1 flex flex-col min-w-0">
-      <header class="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between">
+    <div class="admin-main">
+      <header class="page-header">
         <div>
-          <h2 class="text-xl font-bold text-gray-800">Manajemen Transaksi</h2>
-          <p class="text-xs text-gray-500">Kelola dan perbarui status pesanan seluruh pelanggan</p>
+          <div class="breadcrumb">[GS] Game Store CONTROL PANEL</div>
+          <h1>Order Management</h1>
+          <p>Monitor customer orders and manage transaction statuses.</p>
         </div>
+        <button
+          @click="fetchTransactions"
+          class="refresh-orders-button px-5 py-3 border-2 border-[#121212] bg-[#E60012] text-[#121212] text-sm font-bold"
+        >
+          Refresh Orders
+        </button>
       </header>
 
-      <main class="p-8 space-y-4">
-        <!-- Filter & Search Toolbar -->
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-4 text-xs">
-          <div class="flex items-center gap-3 flex-1 max-w-md">
-            <input
-              v-model="searchQuery"
-              @input="fetchTransactions"
-              type="text"
-              placeholder="Cari berdasarkan No. Invoice atau Nama Pelanggan..."
-              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#233a95]"
-            />
+      <main class="page-content">
+        <section class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">▤</div>
+            <div>
+              <span class="stat-label">Loaded Orders</span>
+              <strong>{{ transactions.length }}</strong>
+            </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <span class="text-gray-500 font-medium">Filter Status:</span>
-            <select
-              v-model="selectedStatus"
-              @change="fetchTransactions"
-              class="px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:border-[#233a95]"
-            >
-              <option value="all">Semua Status</option>
-              <option value="pending">Menunggu Pembayaran (pending)</option>
-              <option value="processing">Sedang Dikemas (processing)</option>
-              <option value="shipped">Sedang Dikirim (shipped)</option>
-              <option value="completed">Selesai (completed)</option>
-              <option value="cancelled">Dibatalkan (cancelled)</option>
-            </select>
+          <div class="stat-card">
+            <div class="stat-icon pending-icon">◷</div>
+            <div>
+              <span class="stat-label">Pending Payment</span>
+              <strong>{{ countByStatus('pending') }}</strong>
+            </div>
           </div>
-        </div>
 
-        <!-- Tabel Transaksi -->
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div class="overflow-x-auto text-xs">
-            <table class="w-full text-left">
-              <thead class="bg-gray-50 text-gray-500 font-semibold border-b border-gray-200">
+          <div class="stat-card">
+            <div class="stat-icon completed-icon">✓</div>
+            <div>
+              <span class="stat-label">Completed Orders</span>
+              <strong>{{ countByStatus('paid') }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="content-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Transaction Overview</h2>
+              <p>Search invoices, review customer details, and update order progress.</p>
+            </div>
+            <span class="result-count">{{ transactions.length }} orders loaded</span>
+          </div>
+
+          <div class="toolbar">
+            <div class="search-box">
+              <span class="search-icon">⌕</span>
+              <input
+                v-model="searchQuery"
+                @input="fetchTransactions"
+                type="text"
+                placeholder="Search invoice or customer name..."
+              />
+            </div>
+
+            <div class="filter-box">
+              <label for="status-filter">ORDER STATUS</label>
+              <select
+                id="status-filter"
+                v-model="selectedStatus"
+                @change="fetchTransactions"
+              >
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending Payment</option>
+                <option value="paid">Paid</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
                 <tr>
-                  <th class="p-4">No. Invoice</th>
-                  <th class="p-4">Pelanggan</th>
-                  <th class="p-4">Alamat Pengiriman</th>
-                  <th class="p-4">Metode Bayar</th>
-                  <th class="p-4">Total Belanja</th>
-                  <th class="p-4">Status</th>
-                  <th class="p-4 text-right">Aksi</th>
+                  <th>Invoice</th>
+                  <th>Customer</th>
+                  <th>Shipping Address</th>
+                  <th>Payment / Shipping</th>
+                  <th>Total Amount</th>
+                  <th>Status</th>
+                  <th class="action-column">Actions</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-gray-100 text-gray-700">
-                <tr v-for="t in transactions" :key="t.id" class="hover:bg-gray-50">
-                  <td class="p-4 font-mono font-bold text-gray-900">{{ t.invoice_number }}</td>
-                  <td class="p-4">
-                    <div class="font-bold text-gray-900">{{ t.customer_name }}</div>
-                    <div class="text-[11px] text-gray-400">{{ t.customer_phone }}</div>
+
+              <tbody>
+                <tr v-for="t in transactions" :key="t.id">
+                  <td>
+                    <div class="invoice-number">{{ t.invoice_number }}</div>
+                    <div class="order-id">ORDER #{{ t.id }}</div>
                   </td>
-                  <td class="p-4 max-w-xs truncate" :title="t.shipping_address">
-                    {{ t.shipping_address }}
+
+                  <td>
+                    <div class="customer-name">{{ t.customer_name }}</div>
+                    <div class="customer-phone">{{ t.customer_email }}</div>
                   </td>
-                  <td class="p-4">
-                    <span class="font-medium text-gray-800">{{ t.payment_method }}</span>
-                    <div class="text-[10px] text-gray-400">{{ t.shipping_method }}</div>
+
+                  <td>
+                    <div class="address-cell" :title="t.shipping_address">
+                      Digital Game Order
+                    </div>
                   </td>
-                  <td class="p-4 font-bold text-[#233a95]">{{ formatRupiah(t.grand_total) }}</td>
-                  <td class="p-4">
-                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase" :class="getStatusBadgeClass(t.status)">
+
+                  <td>
+                    <div class="payment-name">{{ t.payment_method }}</div>
+                    <div class="shipping-name">Digital Game</div>
+                  </td>
+
+                  <td>
+                    <div class="total-amount">{{ formatRupiah(t.grand_total) }}</div>
+                  </td>
+
+                  <td>
+                    <span :class="['status-pill', getStatusBadgeClass(t.status)]">
+                      <span class="status-dot"></span>
                       {{ t.status }}
                     </span>
                   </td>
-                  <td class="p-4 text-right space-x-2">
-                    <button
-                      @click="openDetail(t)"
-                      class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded font-medium transition"
-                    >
-                      Detail
-                    </button>
-                    <button
-                      @click="openStatusModal(t)"
-                      class="px-2.5 py-1 bg-[#233a95] hover:bg-[#1a2b6b] text-white rounded font-medium transition shadow-xs"
-                    >
-                      Ubah Status
-                    </button>
+
+                  <td>
+                    <div class="action-buttons">
+                      <button class="detail-button" @click="openDetail(t)">
+                        Details
+                      </button>
+                      <button class="status-button" @click="openStatusModal(t)">
+                        Update
+                      </button>
+                    </div>
                   </td>
                 </tr>
 
                 <tr v-if="transactions.length === 0">
-                  <td colspan="7" class="p-12 text-center text-gray-400">
-                    Tidak ada transaksi yang cocok dengan filter.
+                  <td colspan="7" class="empty-state">
+                    <div class="empty-icon">▤</div>
+                    <strong>No matching transactions</strong>
+                    <p>There are no orders matching your current search or status filter.</p>
+                    <button class="secondary-button" @click="searchQuery = ''; selectedStatus = 'all'; fetchTransactions()">
+                      Clear Filters
+                    </button>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+
+          <div class="table-footer">
+            Displaying {{ transactions.length }} transaction{{ transactions.length === 1 ? '' : 's' }}
+          </div>
+        </section>
       </main>
     </div>
 
-    <!-- Modal Ubah Status Transaksi -->
+    <!-- Update Status Modal -->
     <div
       v-if="statusModalOpen"
-      class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
+      class="modal-overlay"
       @click.self="statusModalOpen = false"
     >
-      <div class="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4 text-xs">
-        <h3 class="font-bold text-base text-gray-900 pb-2 border-b border-gray-100">
-          Ubah Status Pesanan
-        </h3>
-        <p class="text-gray-500">
-          Ubah status transaksi untuk Invoice: <strong class="text-gray-800 font-mono">{{ activeTransaction?.invoice_number }}</strong>
-        </p>
-
-        <div>
-          <label class="block font-semibold text-gray-700 mb-2">Pilih Status Baru:</label>
-          <select
-            v-model="newStatus"
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:border-[#233a95]"
-          >
-            <option value="pending">Menunggu Pembayaran (pending)</option>
-            <option value="processing">Sedang Dikemas (processing)</option>
-            <option value="shipped">Sedang Dikirim (shipped)</option>
-            <option value="completed">Pesanan Selesai (completed)</option>
-            <option value="cancelled">Batalkan Pesanan (cancelled)</option>
-          </select>
+      <div class="modal-card status-modal">
+        <div class="modal-header">
+          <div>
+            <span class="modal-eyebrow">ORDER MANAGEMENT</span>
+            <h2>Update Order Status</h2>
+            <p>Change the current status of this transaction.</p>
+          </div>
+          <button class="close-button" type="button" @click="statusModalOpen = false">×</button>
         </div>
 
-        <div class="pt-4 border-t flex justify-end gap-2">
-          <button
-            @click="statusModalOpen = false"
-            class="px-4 py-2 border rounded-lg hover:bg-gray-100 transition font-medium"
-          >
-            Batal
+        <div class="modal-body">
+          <div class="invoice-highlight">
+            <span>INVOICE NUMBER</span>
+            <strong>{{ activeTransaction?.invoice_number }}</strong>
+          </div>
+
+          <div class="form-group">
+            <label for="new-status">New Order Status</label>
+            <select id="new-status" v-model="newStatus">
+              <option value="pending">Pending Payment</option>
+              <option value="paid">Paid</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="secondary-button" @click="statusModalOpen = false">
+            Cancel
           </button>
-          <button
-            @click="saveStatus"
-            class="px-5 py-2 bg-[#233a95] hover:bg-[#1a2b6b] text-white rounded-lg font-bold transition shadow-sm"
-          >
-            Simpan Perubahan
+          <button class="primary-button" @click="saveStatus">
+            Save Changes
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Modal Detail Transaksi -->
+    <!-- Transaction Details Modal -->
     <div
       v-if="detailModalOpen && activeTransaction"
-      class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
+      class="modal-overlay"
       @click.self="detailModalOpen = false"
     >
-      <div class="bg-white rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4 text-xs">
-        <div class="flex items-center justify-between pb-3 border-b">
+      <div class="modal-card detail-modal">
+        <div class="modal-header">
           <div>
-            <h3 class="font-bold text-base text-gray-900">Detail Lengkap Transaksi</h3>
-            <span class="font-mono text-gray-500 font-semibold">{{ activeTransaction.invoice_number }}</span>
+            <span class="modal-eyebrow">TRANSACTION INFORMATION</span>
+            <h2>Order Details</h2>
+            <p class="modal-invoice">{{ activeTransaction.invoice_number }}</p>
           </div>
-          <button @click="detailModalOpen = false" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
+          <button class="close-button" type="button" @click="detailModalOpen = false">×</button>
         </div>
 
-        <div class="space-y-3">
-          <div class="p-3 bg-gray-50 rounded-lg border border-gray-200 text-gray-700 leading-relaxed">
-            <p class="font-bold text-gray-900">{{ activeTransaction.customer_name }} ({{ activeTransaction.customer_phone }})</p>
-            <p>{{ activeTransaction.shipping_address }}</p>
-            <p v-if="activeTransaction.notes" class="mt-1 text-gray-500 italic">Catatan: "{{ activeTransaction.notes }}"</p>
-          </div>
+        <div class="modal-body detail-body">
+          <section class="detail-section">
+            <h3>Customer Information</h3>
+            <div class="customer-panel">
+              <strong>{{ activeTransaction.customer_name }}</strong>
+              <span>{{ activeTransaction.customer_email }}</span>
+              <p>Digital game order — no physical shipping required.</p>
+              <p v-if="activeTransaction.notes" class="customer-notes">
+                Note: {{ activeTransaction.notes }}
+              </p>
+            </div>
+          </section>
 
-          <div>
-            <h4 class="font-bold text-gray-700 uppercase mb-2">Item Produk</h4>
-            <div class="divide-y border rounded-lg">
-              <div v-for="item in activeTransaction.items" :key="item.id" class="p-3 flex justify-between items-center">
+          <section class="detail-section">
+            <h3>Order Items</h3>
+            <div class="items-list">
+              <div
+                v-for="item in activeTransaction.items"
+                :key="item.id"
+                class="item-row"
+              >
                 <div>
-                  <p class="font-medium text-gray-800">{{ item.product_name }}</p>
-                  <p class="text-[10px] text-gray-400">{{ item.quantity }} x {{ formatRupiah(item.product_price) }}</p>
+                  <strong>{{ item.product_name }}</strong>
+                  <span>{{ item.quantity }} × {{ formatRupiah(item.product_price) }}</span>
                 </div>
-                <span class="font-bold text-gray-800">{{ formatRupiah(item.subtotal) }}</span>
+                <strong class="item-subtotal">{{ formatRupiah(item.subtotal) }}</strong>
+              </div>
+
+              <div v-if="!activeTransaction.items?.length" class="no-items">
+                No item details available.
               </div>
             </div>
-          </div>
+          </section>
 
-          <div class="space-y-1 pt-2 border-t text-gray-600">
-            <div class="flex justify-between">
-              <span>Total Produk:</span>
-              <span>{{ formatRupiah(activeTransaction.total_product_price) }}</span>
+          <section class="detail-section totals-section">
+            <div class="total-row">
+              <span>Game Total</span>
+              <strong>{{ formatRupiah(activeTransaction.total_amount) }}</strong>
             </div>
-            <div class="flex justify-between">
-              <span>Ongkos Kirim ({{ activeTransaction.shipping_method }}):</span>
-              <span>{{ formatRupiah(activeTransaction.shipping_cost) }}</span>
+            <div class="total-row">
+              <span>Digital Delivery</span>
+              <strong>{{ formatRupiah(activeTransaction.shipping_cost) }}</strong>
             </div>
-            <div class="flex justify-between text-sm font-bold text-gray-900 pt-2 border-t">
-              <span>Grand Total:</span>
-              <span class="text-[#233a95]">{{ formatRupiah(activeTransaction.grand_total) }}</span>
+            <div class="total-row grand-total-row">
+              <span>Grand Total</span>
+              <strong>{{ formatRupiah(activeTransaction.total_amount) }}</strong>
             </div>
-          </div>
+          </section>
+
+          <section class="detail-section payment-detail">
+            <div>
+              <span>Payment Method</span>
+              <strong>{{ activeTransaction.payment_method }}</strong>
+            </div>
+            <div>
+              <span>Shipping Method</span>
+              <strong>Digital Game</strong>
+            </div>
+            <div>
+              <span>Current Status</span>
+              <span :class="['status-pill', getStatusBadgeClass(activeTransaction.status)]">
+                <span class="status-dot"></span>
+                {{ activeTransaction.status }}
+              </span>
+            </div>
+          </section>
         </div>
 
-        <div class="pt-3 border-t flex justify-end">
-          <button
-            @click="detailModalOpen = false"
-            class="px-5 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg font-semibold"
-          >
-            Tutup
+        <div class="modal-footer">
+          <button class="secondary-button" @click="detailModalOpen = false">
+            Close
+          </button>
+          <button class="primary-button" @click="detailModalOpen = false; openStatusModal(activeTransaction)">
+            Update Status
           </button>
         </div>
       </div>
@@ -213,6 +301,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useFormat } from '~/composables/useFormat'
 
@@ -230,14 +319,18 @@ const detailModalOpen = ref(false)
 const activeTransaction = ref<any>(null)
 const newStatus = ref('pending')
 
+const countByStatus = (status: string) =>
+  transactions.value.filter(transaction => transaction.status === status).length
+
 const getStatusBadgeClass = (status: string) => {
   switch (status) {
-    case 'pending': return 'bg-amber-100 text-amber-800'
-    case 'processing': return 'bg-blue-100 text-blue-800'
-    case 'shipped': return 'bg-purple-100 text-purple-800'
-    case 'completed': return 'bg-emerald-100 text-emerald-800'
-    case 'cancelled': return 'bg-rose-100 text-rose-800'
-    default: return 'bg-gray-100 text-gray-800'
+    case 'pending': return 'status-pending'
+    case 'processing': return 'status-processing'
+    case 'shipped': return 'status-shipped'
+    case 'completed': return 'status-completed'
+    case 'paid': return 'status-completed'
+    case 'cancelled': return 'status-cancelled'
+    default: return 'status-default'
   }
 }
 
@@ -267,8 +360,9 @@ const openDetail = (t: any) => {
 
 const saveStatus = async () => {
   if (!activeTransaction.value) return
+
   try {
-    await apiFetch(`/admin/transactions/${activeTransaction.value.id}/status`, {
+    await apiFetch(`/admin/game-orders/${activeTransaction.value.id}/status`, {
       method: 'PUT',
       body: { status: newStatus.value }
     })
@@ -276,7 +370,7 @@ const saveStatus = async () => {
     await fetchTransactions()
     toast.success('Status transaksi berhasil diperbarui!', 'Status Transaksi')
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal mengubah status transaksi', 'Gagal')
+    toast.error(err.data?.message || err.data?.error || 'Gagal mengubah status transaksi', 'Gagal')
   }
 }
 
@@ -288,3 +382,859 @@ onMounted(() => {
   fetchTransactions()
 })
 </script>
+
+<style scoped>
+.admin-page {
+  display: flex;
+  min-height: 100vh;
+  background: #F5F4EE;
+  color: #121212;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.admin-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-header {
+  min-height: 100px;
+  padding: 22px 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: #FFFFFF;
+  border-bottom: 4px solid #121212;
+  box-shadow: 0 5px 0 #DC143C;
+}
+
+.breadcrumb {
+  margin-bottom: 0;
+  color: #E60012 !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.7px !important;
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+.page-header h1 {
+  margin-top: 5px;
+  color: #121212 !important;
+  font-family: Impact, "Arial Black", sans-serif !important;
+  font-size: 23px !important;
+  font-weight: normal !important;
+  letter-spacing: normal !important;
+  line-height: normal !important;
+}
+
+.page-header p {
+  margin-top: 3px;
+  color: #666666;
+  font-size: 12px;
+}
+.refresh-orders-button {
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 #121212;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.refresh-orders-button:hover {
+  filter: brightness(0.98);
+  transform: translateY(-3px);
+  box-shadow: 3px 4px 0 #121212;
+}
+
+.refresh-orders-button:active:not(:disabled) {
+  animation: game-button-impact 0.22s ease;
+}
+
+@keyframes game-button-impact {
+  0%, 100% { transform: translateY(-3px) translateX(0); }
+  25% { transform: translateY(-3px) translateX(-2px); }
+  50% { transform: translateY(-3px) translateX(2px); }
+  75% { transform: translateY(-3px) translateX(-1px); }
+}
+
+.page-content {
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 30px 36px;
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #E60012;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+
+.primary-button:hover {
+  background: #121212;
+  color: #FFFFFF;
+}
+
+.secondary-button {
+  padding: 9px 14px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #F5F4EE;
+  color: #121212;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+
+.secondary-button:hover {
+  background: #121212;
+  color: #FFFFFF;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-height: 94px;
+  padding: 20px;
+  border: 1.5px solid #121212;
+  background: #FFFFFF;
+  box-shadow: 3px 3px 0 rgba(18, 18, 18, .12);
+}
+
+.stat-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid #121212;
+  border-radius: 0;
+  background: #F5F4EE;
+  color: #E60012;
+  font-size: 21px;
+}
+
+.pending-icon {
+  background: #F5DFA8;
+  color: #121212;
+}
+
+.completed-icon {
+  background: #E60012;
+  color: #FFFFFF;
+}
+
+.stat-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #666666;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .9px;
+}
+
+.stat-card strong {
+  color: #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 25px;
+  font-weight: normal;
+}
+.content-panel {
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid #121212;
+  border-radius: 2px;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 21px 23px;
+  border-bottom: 1px solid #121212;
+}
+
+.panel-heading h2 {
+  margin: 0;
+  color: #121212;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.panel-heading p {
+  margin: 6px 0 0;
+  color: #666666;
+  font-size: 11px;
+}
+
+.result-count {
+  color: #666666;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px 22px;
+  background: #F5F4EE;
+  border-bottom: 1px solid #D8D8D8;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  max-width: 440px;
+  min-height: 39px;
+  padding: 0 12px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #FFFFFF;
+}
+
+.search-box:focus-within {
+  border-color: #E60012;
+  box-shadow: 0 0 0 2px rgb(230 0 18 / 12%);
+}
+
+.search-icon {
+  color: #E60012;
+  font-size: 21px;
+}
+
+.search-box input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #121212;
+  font-size: 11px;
+}
+
+.search-box input::placeholder {
+  color: #888888;
+}
+
+.filter-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 190px;
+}
+
+.filter-box label {
+  color: #666666;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+
+.filter-box select {
+  min-height: 39px;
+  padding: 8px 11px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  outline: 0;
+  background: #FFFFFF;
+  color: #121212;
+  font-size: 11px;
+}
+
+.filter-box select:focus {
+  border-color: #E60012;
+  box-shadow: 0 0 0 2px rgb(230 0 18 / 12%);
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 11px;
+}
+
+thead {
+  background: #121212;
+}
+
+th {
+  padding: 14px 15px;
+  color: #FFFFFF;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+td {
+  padding: 15px;
+  border-top: 1px solid #D8D8D8;
+  color: #333333;
+  vertical-align: middle;
+}
+
+tbody tr {
+  transition: background .15s;
+}
+
+tbody tr:hover {
+  background: #F5F4EE;
+}
+
+.invoice-number {
+  color: #E60012;
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.order-id {
+  margin-top: 5px;
+  color: #777777;
+  font-size: 9px;
+}
+
+.customer-name {
+  color: #121212;
+  font-weight: 800;
+}
+
+.customer-phone,
+.shipping-name {
+  margin-top: 5px;
+  color: #777777;
+  font-size: 10px;
+}
+
+.address-cell {
+  max-width: 180px;
+  overflow: hidden;
+  color: #666666;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.payment-name {
+  color: #121212;
+  font-weight: 700;
+}
+
+.total-amount {
+  color: #E60012;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-pending {
+  background: #F5DFA8;
+  color: #795500;
+}
+
+.status-processing {
+  background: #D8D8D8;
+  color: #333333;
+}
+
+.status-shipped {
+  background: #E8E0F5;
+  color: #553B78;
+}
+
+.status-completed {
+  background: #E60012;
+  color: #FFFFFF;
+}
+
+.status-cancelled {
+  background: #F5DADB;
+  color: #B0000D;
+}
+
+.status-default {
+  background: #D8D8D8;
+  color: #333333;
+}
+
+.action-column {
+  text-align: right;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.detail-button,
+.status-button {
+  padding: 7px 9px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .2s, color .2s;
+}
+
+.detail-button {
+  background: #F5F4EE;
+  color: #121212;
+}
+
+.detail-button:hover {
+  background: #121212;
+  color: #FFFFFF;
+}
+
+.status-button {
+  background: #E60012;
+  color: #FFFFFF;
+}
+
+.status-button:hover {
+  background: #121212;
+  color: #FFFFFF;
+}
+
+.empty-state {
+  padding: 55px 20px;
+  text-align: center;
+}
+
+.empty-icon {
+  margin-bottom: 13px;
+  color: #E60012;
+  font-size: 34px;
+}
+
+.empty-state strong {
+  display: block;
+  color: #121212;
+  font-size: 14px;
+}
+
+.empty-state p {
+  margin: 8px 0 17px;
+  color: #666666;
+  font-size: 11px;
+}
+
+.table-footer {
+  padding: 13px 19px;
+  border-top: 1px solid #D8D8D8;
+  background: #F5F4EE;
+  color: #666666;
+  font-size: 10px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgb(18 18 18 / 72%);
+  backdrop-filter: blur(4px);
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 510px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 4px #121212;
+}
+
+.detail-modal {
+  max-width: 600px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 22px 24px;
+  background: #121212;
+  border-bottom: 3px solid #E60012;
+}
+
+.modal-eyebrow {
+  color: #E60012;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.modal-header h2 {
+  margin: 7px 0 0;
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.modal-header p {
+  margin: 6px 0 0;
+  color: #D8D8D8;
+  font-size: 11px;
+}
+
+.modal-invoice {
+  color: #FFFFFF !important;
+  font-family: monospace;
+  font-weight: 700;
+}
+
+.close-button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #FFFFFF;
+  border-radius: 2px;
+  background: #E60012;
+  color: #FFFFFF;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close-button:hover {
+  background: #FFFFFF;
+  color: #E60012;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px;
+}
+
+.invoice-highlight {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px;
+  border: 1px solid #121212;
+  border-left: 3px solid #E60012;
+  border-radius: 2px;
+  background: #F5F4EE;
+}
+
+.invoice-highlight span {
+  color: #666666;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .7px;
+}
+
+.invoice-highlight strong {
+  color: #E60012;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  color: #121212;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.form-group select {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  outline: none;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #FFFFFF;
+  color: #121212;
+  font-size: 11px;
+}
+
+.form-group select:focus {
+  border-color: #E60012;
+  box-shadow: 0 0 0 2px rgb(230 0 18 / 12%);
+}
+
+.detail-body {
+  gap: 20px;
+}
+
+.detail-section h3 {
+  margin: 0 0 10px;
+  color: #E60012;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+}
+
+.customer-panel {
+  padding: 13px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #F5F4EE;
+}
+
+.customer-panel strong,
+.customer-panel span {
+  display: block;
+}
+
+.customer-panel strong {
+  color: #121212;
+  font-size: 12px;
+}
+
+.customer-panel span {
+  margin-top: 5px;
+  color: #666666;
+  font-size: 10px;
+}
+
+.customer-panel p {
+  margin: 10px 0 0;
+  color: #444444;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.customer-panel .customer-notes {
+  color: #777777;
+  font-style: italic;
+}
+
+.items-list {
+  overflow: hidden;
+  border: 1px solid #121212;
+  border-radius: 2px;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px;
+  border-bottom: 1px solid #D8D8D8;
+}
+
+.item-row:last-child {
+  border-bottom: 0;
+}
+
+.item-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-row strong {
+  color: #121212;
+  font-size: 11px;
+}
+
+.item-row span {
+  color: #777777;
+  font-size: 10px;
+}
+
+.item-row .item-subtotal {
+  color: #E60012;
+  white-space: nowrap;
+}
+
+.no-items {
+  padding: 18px;
+  color: #666666;
+  font-size: 11px;
+  text-align: center;
+}
+
+.totals-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #D8D8D8;
+}
+
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  color: #555555;
+  font-size: 11px;
+}
+
+.total-row strong {
+  color: #121212;
+  font-weight: 700;
+}
+
+.grand-total-row {
+  padding-top: 12px;
+  border-top: 1px solid #121212;
+  color: #121212;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.grand-total-row strong {
+  color: #E60012;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.payment-detail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid #121212;
+  border-radius: 2px;
+  background: #F5F4EE;
+}
+
+.payment-detail > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.payment-detail > div > span:first-child {
+  color: #666666;
+  font-size: 9px;
+}
+
+.payment-detail strong {
+  color: #121212;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 17px 24px;
+  border-top: 1px solid #D8D8D8;
+  background: #F5F4EE;
+}
+
+@media (max-width: 900px) {
+  .page-header,
+  .page-content {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .stats-grid {
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 13px;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-heading,
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .search-box {
+    max-width: none;
+  }
+
+  .filter-box {
+    width: 100%;
+  }
+
+  .payment-detail {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-overlay {
+    align-items: flex-start;
+  }
+}
+</style>

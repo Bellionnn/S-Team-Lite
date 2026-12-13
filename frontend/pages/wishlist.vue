@@ -1,178 +1,245 @@
 <template>
-  <div class="min-h-screen bg-[#f4f5f8] flex flex-col justify-between">
+  <div class="wishlist-page">
     <TheHeader />
 
-    <main class="w-full px-4 sm:px-6 lg:px-10 py-8 flex-1">
-      <!-- Breadcrumb -->
-      <nav class="flex items-center space-x-2 text-xs text-gray-500 mb-6">
-        <NuxtLink to="/" class="hover:text-[#233a95]">Home</NuxtLink>
-        <span>/</span>
-        <span class="text-gray-900 font-medium">My Wishlist</span>
-      </nav>
-
-      <!-- Wishlist Title Bar -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 gap-4">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-black text-gray-900 flex items-center gap-2">
-            <span>My Wishlist</span>
-            <span class="text-xs font-bold bg-[#233a95] text-white px-2.5 py-0.5 rounded-full">
-              {{ wishlistStore.totalCount }} items
-            </span>
-          </h1>
-          <p class="text-xs text-gray-500 mt-1">
-            Keep track of your favorite products and add them to your cart anytime.
-          </p>
+    <main class="wishlist-container">
+      <div class="wishlist-profile">
+        <div class="profile-avatar">
+          <img
+            v-if="authStore.user?.avatar"
+            :src="authStore.user.avatar"
+            :alt="wishlistUserName"
+          />
+          <span v-else>{{ wishlistUserName.charAt(0).toUpperCase() }}</span>
         </div>
 
-        <div v-if="wishlistStore.items.length > 0" class="flex items-center gap-3">
-          <button
-            @click="wishlistStore.clearWishlist"
-            class="text-xs text-gray-500 hover:text-red-600 font-semibold flex items-center gap-1.5 transition"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-            </svg>
-            <span>Clear Wishlist</span>
-          </button>
-          <NuxtLink
-            to="/products"
-            class="bg-white hover:bg-gray-50 border border-gray-300 text-gray-800 px-4 py-2 rounded text-xs font-bold transition shadow-sm"
-          >
-            Continue Shopping
-          </NuxtLink>
+        <div class="profile-heading">
+          <div class="breadcrumb">
+            <NuxtLink to="/">STORE</NuxtLink>
+            <span>/</span>
+            <span>WISHLIST</span>
+          </div>
+          <h1>WISHLIST <span>{{ wishlistUserName }}</span></h1>
+          <p>Your personal collection of games you want to play.</p>
         </div>
-      </div>
 
-      <!-- Empty State -->
-      <div
-        v-if="wishlistStore.items.length === 0"
-        class="bg-white rounded-lg p-12 sm:p-16 text-center shadow-sm border border-gray-200"
-      >
-        <div class="w-20 h-20 rounded-full bg-red-50 text-red-500 flex items-center justify-center mx-auto mb-4">
-          <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-          </svg>
-        </div>
-        <h2 class="text-lg font-bold text-gray-800 mb-2">Your Wishlist is Empty</h2>
-        <p class="text-xs text-gray-500 mb-6 max-w-sm mx-auto">
-          You haven't saved any items to your wishlist yet. Browse our store and tap the heart icon on products you love!
-        </p>
-        <NuxtLink
-          to="/products"
-          class="inline-block bg-[#fcbe00] hover:bg-[#e0a800] text-gray-950 px-8 py-3 rounded font-black text-xs uppercase tracking-wider shadow-sm transition"
+        <div
+          v-if="authStore.isAuthenticated && wishlistStore.items.length"
+          class="profile-count"
         >
-          Discover Products
-        </NuxtLink>
-      </div>
-
-      <!-- Wishlist Items Table -->
-      <div v-else class="space-y-6">
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          <!-- Table Header -->
-          <div class="hidden md:grid bg-gray-50 p-4 border-b border-gray-200 grid-cols-12 text-xs font-bold uppercase tracking-wider text-gray-600 items-center">
-            <div class="col-span-5">Product</div>
-            <div class="col-span-2 text-center">Price</div>
-            <div class="col-span-2 text-center">Stock Status</div>
-            <div class="col-span-3 text-right">Actions</div>
-          </div>
-
-          <!-- Items Rows -->
-          <div class="divide-y divide-gray-100">
-            <div
-              v-for="item in wishlistStore.items"
-              :key="item.id"
-              class="p-4 flex flex-col md:grid md:grid-cols-12 items-center text-xs gap-4 hover:bg-gray-50/50 transition"
-            >
-              <!-- Product info -->
-              <div class="w-full md:col-span-5 flex items-center gap-4">
-                <NuxtLink
-                  :to="`/products/${item.id}`"
-                  class="w-16 h-16 rounded border border-gray-200 bg-white p-1 flex-shrink-0 flex items-center justify-center group"
-                >
-                  <img
-                    :src="item.image_url"
-                    :alt="item.name"
-                    class="w-full h-full object-contain group-hover:scale-105 transition-transform"
-                    @error="(e: any) => e.target.src = 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=600&auto=format&fit=crop&q=80'"
-                  />
-                </NuxtLink>
-                <div>
-                  <div class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">
-                    {{ item.category?.name || 'Department' }}
-                  </div>
-                  <NuxtLink
-                    :to="`/products/${item.id}`"
-                    class="font-bold text-gray-900 hover:text-[#233a95] transition line-clamp-1 text-sm"
-                  >
-                    {{ item.name }}
-                  </NuxtLink>
-                  <div class="flex items-center gap-1 text-[11px] text-gray-400 mt-0.5">
-                    <span class="text-[#fcbe00]">★</span>
-                    <span>{{ item.rating ? item.rating.toFixed(1) : '5.0' }}</span>
-                    <span>•</span>
-                    <span>{{ item.sold_count || 0 }} sold</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Price -->
-              <div class="w-full md:col-span-2 text-left md:text-center">
-                <div class="font-extrabold text-sm text-[#233a95]">
-                  {{ formatRupiah(item.discount_price > 0 ? item.discount_price : item.price) }}
-                </div>
-                <div
-                  v-if="item.discount_price > 0 && item.discount_price < item.price"
-                  class="text-[11px] text-gray-400 line-through"
-                >
-                  {{ formatRupiah(item.price) }}
-                </div>
-              </div>
-
-              <!-- Stock Status -->
-              <div class="w-full md:col-span-2 text-left md:text-center">
-                <span
-                  v-if="item.stock > 0"
-                  class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded"
-                >
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  In Stock ({{ item.stock }})
-                </span>
-                <span
-                  v-else
-                  class="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded"
-                >
-                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                  Out of Stock
-                </span>
-              </div>
-
-              <!-- Actions -->
-              <div class="w-full md:col-span-3 flex items-center justify-end gap-3">
-                <button
-                  @click="addToCart(item)"
-                  :disabled="item.stock <= 0"
-                  class="bg-[#fcbe00] hover:bg-[#e0a800] text-gray-950 font-bold px-4 py-2 rounded text-xs uppercase tracking-wider transition shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-                  </svg>
-                  <span>Add to Cart</span>
-                </button>
-
-                <button
-                  @click="wishlistStore.removeFromWishlist(item.id)"
-                  class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition"
-                  title="Remove from wishlist"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
+          <strong>{{ wishlistStore.totalCount }}</strong>
+          <span>GAMES</span>
         </div>
       </div>
+
+      <section v-if="!authStore.isAuthenticated" class="wishlist-message">
+        <div class="message-icon">♡</div>
+        <h2>Sign in to view your Wishlist</h2>
+        <p>Your saved games will be available whenever you sign in.</p>
+        <NuxtLink to="/login" class="primary-link">Sign In</NuxtLink>
+      </section>
+
+      <section v-else-if="wishlistStore.isLoading" class="wishlist-message">
+        <div class="loading-spinner"></div>
+        <p>Loading your Wishlist...</p>
+      </section>
+
+      <section
+        v-else-if="wishlistStore.items.length === 0"
+        class="wishlist-message"
+      >
+        <div class="message-icon">♡</div>
+        <h2>Your Wishlist is empty</h2>
+        <p>Games you add to your Wishlist will appear here.</p>
+        <NuxtLink to="/games" class="primary-link">
+          Browse the Store
+        </NuxtLink>
+      </section>
+
+      <section v-else class="wishlist-content">
+        <div class="wishlist-toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m16 16 4 4" />
+            </svg>
+            <input
+              v-model="searchQuery"
+              type="search"
+              placeholder="Search your Wishlist..."
+              aria-label="Search Wishlist"
+            />
+          </div>
+
+          <div class="toolbar-controls">
+            <select v-model="filterType" aria-label="Filter Wishlist">
+              <option value="all">All Games</option>
+              <option value="discounted">Discounted</option>
+              <option value="free">Free to Play</option>
+            </select>
+
+            <select v-model="sortType" aria-label="Sort Wishlist">
+              <option value="recent">Recently Added</option>
+              <option value="oldest">Oldest Added</option>
+              <option value="name">Name</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+            </select>
+
+            <button class="share-button" @click="shareWishlist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4" />
+              </svg>
+              <span>Share</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wishlist-list-heading">
+          {{ filteredGames.length }} ITEM
+        </div>
+
+        <div v-if="filteredGames.length" class="wishlist-list">
+          <article
+            v-for="(game, index) in filteredGames"
+            :key="game.id"
+            class="wishlist-row"
+          >
+            <span class="game-number">{{ index + 1 }}</span>
+
+            <NuxtLink
+              :to="`/games/${game.slug}`"
+              class="game-cover"
+            >
+              <img
+                v-if="game.header_image_url || game.cover_image_url"
+                :src="game.header_image_url || game.cover_image_url"
+                :alt="game.name"
+                loading="lazy"
+              />
+              <div v-else class="cover-placeholder">
+                {{ game.name }}
+              </div>
+            </NuxtLink>
+
+            <div class="game-information">
+              <NuxtLink
+                :to="`/games/${game.slug}`"
+                class="game-title"
+              >
+                {{ game.name }}
+              </NuxtLink>
+
+              <p class="game-developer">
+                {{ game.developer || game.publisher || 'Game' }}
+              </p>
+
+              <div
+                v-if="game.rating_count && game.rating_count > 0"
+                class="game-reviews"
+              >
+                <span class="review-score">
+                  {{ Number(game.rating_average || 0).toFixed(1) }}
+                </span>
+                <span>
+                  {{ game.rating_count.toLocaleString('id-ID') }} reviews
+                </span>
+              </div>
+
+              <div class="game-tags">
+                <span
+                  v-for="genre in (game.genres || []).slice(0, 3)"
+                  :key="genre.id"
+                >
+                  {{ genre.name }}
+                </span>
+                <span
+                  v-for="tag in (game.tags || []).slice(0, 2)"
+                  :key="`tag-${tag.id}`"
+                  class="secondary-tag"
+                >
+                  {{ tag.name }}
+                </span>
+                <span v-if="game.is_free" class="free-tag">
+                  Free to Play
+                </span>
+              </div>
+
+              <span class="mobile-added">
+                Added {{ formatWishlistDate(game.wishlist_created_at) }}
+              </span>
+            </div>
+
+            <div class="game-added">
+              {{ formatWishlistDate(game.wishlist_created_at) }}
+            </div>
+
+            <div class="game-price">
+              <span v-if="game.is_free" class="free-price">Free</span>
+              <template v-else>
+                <span v-if="hasDiscount(game)" class="discount-label">
+                  -{{ discountPercent(game) }}%
+                </span>
+                <div class="price-values">
+                  <span v-if="hasDiscount(game)" class="old-price">
+                    {{ formatRupiah(game.price) }}
+                  </span>
+                  <strong>
+                    {{ formatRupiah(currentPrice(game)) }}
+                  </strong>
+                </div>
+              </template>
+            </div>
+
+            <div class="game-actions">
+              <NuxtLink
+                :to="`/games/${game.slug}`"
+                class="view-button"
+              >
+                View Game
+              </NuxtLink>
+
+              <button
+                class="remove-button"
+                title="Remove from Wishlist"
+                aria-label="Remove from Wishlist"
+                @click="wishlistStore.removeFromWishlist(game.id)"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path
+                    d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div v-else class="no-results">
+          <h3>No games found</h3>
+          <p>Try changing your search or filter.</p>
+          <button @click="resetFilters">Clear Filters</button>
+        </div>
+
+        <div class="wishlist-footer">
+          <span>
+            Showing {{ filteredGames.length }} of
+            {{ wishlistStore.totalCount }} games
+          </span>
+          <button
+            class="clear-button"
+            @click="wishlistStore.clearWishlist()"
+          >
+            Clear Wishlist
+          </button>
+        </div>
+      </section>
     </main>
 
     <TheFooter />
@@ -180,30 +247,863 @@
 </template>
 
 <script setup lang="ts">
-import { useWishlistStore, type WishlistProduct } from '~/stores/wishlist'
-import { useCartStore } from '~/stores/cart'
+import { computed, onMounted, ref } from 'vue'
+import { useWishlistStore } from '~/stores/wishlist'
 import { useAuthStore } from '~/stores/auth'
 import { useFormat } from '~/composables/useFormat'
-import { useToast } from '~/composables/useToast'
 
 const wishlistStore = useWishlistStore()
-const cartStore = useCartStore()
 const authStore = useAuthStore()
 const { formatRupiah } = useFormat()
 const { showToast } = useToast()
 
-const addToCart = async (item: WishlistProduct) => {
-  if (!authStore.isAuthenticated) {
-    showToast('Please sign in to add products to your cart', 'warning', 'Authentication')
-    navigateTo('/login')
-    return
-  }
+const searchQuery = ref('')
+const filterType = ref('all')
+const sortType = ref('recent')
 
-  const success = await cartStore.addToCart(item.id, 1)
-  if (success) {
-    showToast(`Added ${item.name} to cart!`, 'success', 'Cart Updated')
-  } else {
-    showToast('Failed to add product to cart', 'error')
+const wishlistUserName = computed(() =>
+  authStore.user?.display_name ||
+  authStore.user?.name ||
+  'Gamer'
+)
+
+const hasDiscount = (game: {
+  price: number
+  discount_price: number
+}) =>
+  game.discount_price > 0 &&
+  game.discount_price < game.price
+
+const currentPrice = (game: {
+  price: number
+  discount_price: number
+}) =>
+  hasDiscount(game) ? game.discount_price : game.price
+
+const discountPercent = (game: {
+  price: number
+  discount_price: number
+}) => {
+  if (!hasDiscount(game) || game.price <= 0) return 0
+
+  return Math.round(
+    ((game.price - game.discount_price) / game.price) * 100
+  )
+}
+
+const formatWishlistDate = (date?: string) => {
+  if (!date) return '—'
+
+  const parsed = new Date(date)
+  if (Number.isNaN(parsed.getTime())) return '—'
+
+  return parsed.toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  })
+}
+
+const filteredGames = computed(() => {
+  const query = searchQuery.value.trim().toLowerCase()
+
+  const games = wishlistStore.items.filter(game => {
+    const searchableText = [
+      game.name,
+      game.developer,
+      game.publisher,
+      ...(game.genres || []).map(item => item.name),
+      ...(game.tags || []).map(item => item.name)
+    ].filter(Boolean).join(' ').toLowerCase()
+
+    const matchesSearch = !query || searchableText.includes(query)
+
+    const matchesFilter =
+      filterType.value === 'all' ||
+      (filterType.value === 'free' && game.is_free) ||
+      (filterType.value === 'discounted' && hasDiscount(game))
+
+    return matchesSearch && matchesFilter
+  })
+
+  return games.sort((a, b) => {
+    switch (sortType.value) {
+      case 'oldest':
+        return new Date(a.wishlist_created_at || 0).getTime() -
+          new Date(b.wishlist_created_at || 0).getTime()
+
+      case 'name':
+        return a.name.localeCompare(b.name)
+
+      case 'price-low':
+        return currentPrice(a) - currentPrice(b)
+
+      case 'price-high':
+        return currentPrice(b) - currentPrice(a)
+
+      case 'recent':
+      default:
+        return new Date(b.wishlist_created_at || 0).getTime() -
+          new Date(a.wishlist_created_at || 0).getTime()
+    }
+  })
+})
+
+const resetFilters = () => {
+  searchQuery.value = ''
+  filterType.value = 'all'
+  sortType.value = 'recent'
+}
+
+const shareWishlist = async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    showToast('Wishlist link copied to clipboard!', 'success')
+  } catch {
+    showToast('Unable to copy Wishlist link.', 'error')
   }
 }
+
+onMounted(() => {
+  if (authStore.isAuthenticated) {
+    void wishlistStore.fetchWishlist()
+  }
+})
 </script>
+
+<style scoped>
+.wishlist-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: #121212;
+  background: #F5F4EE;
+}
+
+.wishlist-container {
+  width: min(1200px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 30px 0 55px;
+  flex: 1;
+}
+
+.wishlist-profile {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 28px;
+  padding: 18px;
+  background: #FFFFFF;
+  border: 1px solid #121212;
+  border-left: 5px solid #E60012;
+  box-shadow: 4px 4px 0 rgba(18,18,18,0.08);
+}
+
+.profile-avatar {
+  display: grid;
+  width: 66px;
+  height: 66px;
+  flex: 0 0 66px;
+  place-items: center;
+  overflow: hidden;
+  color: #FFFFFF;
+  background: #121212;
+  border: 2px solid #121212;
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.breadcrumb {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 9px;
+  color: #777777;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.breadcrumb a {
+  color: #E60012;
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: #121212;
+}
+
+.profile-heading h1 {
+  margin: 0;
+  color: #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 27px;
+  font-weight: 400;
+  letter-spacing: .5px;
+}
+
+.profile-heading h1 span {
+  color: #E60012;
+}
+
+.profile-heading p {
+  margin-top: 7px;
+  color: #666666;
+  font-size: 12px;
+}
+
+.profile-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 0 8px;
+}
+
+.profile-count strong {
+  color: #E60012;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 30px;
+  font-weight: 400;
+}
+
+.profile-count span {
+  color: #555555;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.wishlist-content {
+  background: transparent;
+}
+
+.wishlist-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px;
+  margin-bottom: 14px;
+  background: #FFFFFF;
+  border: 1px solid #121212;
+}
+
+.search-box {
+  display: flex;
+  min-width: 180px;
+  max-width: 420px;
+  height: 39px;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  background: #F5F4EE;
+  border: 1px solid #121212;
+}
+
+.search-box svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  stroke-width: 2;
+  color: #121212;
+}
+
+.search-box input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #121212;
+  background: transparent;
+  font-size: 12px;
+}
+
+.search-box input::placeholder {
+  color: #777777;
+}
+
+.search-box:focus-within {
+  border-color: #E60012;
+  box-shadow: inset 0 0 0 1px #E60012;
+}
+
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-controls select {
+  height: 39px;
+  max-width: 165px;
+  padding: 0 10px;
+  border: 1px solid #121212;
+  border-radius: 0;
+  outline: none;
+  color: #121212;
+  background: #F5F4EE;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.toolbar-controls select:focus {
+  border-color: #E60012;
+}
+
+.share-button {
+  display: flex;
+  height: 39px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid #121212;
+  color: #FFFFFF;
+  background: #121212;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.share-button svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+
+.share-button:hover {
+  background: #E60012;
+  border-color: #E60012;
+}
+
+.wishlist-list-heading {
+  padding: 9px 13px;
+  margin-bottom: 10px;
+  color: #FFFFFF;
+  background: #121212;
+  border-left: 4px solid #E60012;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.wishlist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wishlist-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 230px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 155px;
+  padding: 14px;
+  background: #FFFFFF;
+  border: 1px solid #121212;
+  box-shadow: 3px 3px 0 rgba(18,18,18,0.08);
+  transition: background .18s ease, transform .18s ease;
+}
+
+.wishlist-row:hover {
+  background: #FAF9F4;
+  transform: translateY(-2px);
+}
+
+.game-number {
+  color: #777777;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 15px;
+  text-align: center;
+}
+
+.game-cover {
+  display: block;
+  width: 230px;
+  aspect-ratio: 460 / 215;
+  overflow: hidden;
+  background: #D8D8D8;
+  border: 1px solid #121212;
+}
+
+.game-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(35%);
+  transition: filter .2s ease, transform .2s ease;
+}
+
+.game-cover:hover img {
+  filter: grayscale(0%);
+  transform: scale(1.04);
+}
+
+.cover-placeholder {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  color: #121212;
+  background-color: #D8D8D8;
+  background-image: radial-gradient(#AAAAAA 1px, transparent 1px);
+  background-size: 7px 7px;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.game-information {
+  min-width: 0;
+  align-self: stretch;
+  padding: 2px 190px 42px 0;
+}
+
+.game-title {
+  color: #121212;
+  font-size: 15px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.game-title:hover {
+  color: #E60012;
+}
+
+.game-developer {
+  margin: 5px 0 8px;
+  color: #666666;
+  font-size: 10px;
+}
+
+.game-reviews {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: #666666;
+  font-size: 10px;
+}
+
+.review-score {
+  color: #121212;
+  font-weight: 900;
+}
+
+.game-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.game-tags span {
+  padding: 4px 7px;
+  color: #121212;
+  background: #D8D8D8;
+  border: 1px solid #BBBBBB;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.game-tags .secondary-tag {
+  color: #555555;
+  background: #F5F4EE;
+  border-color: #D8D8D8;
+}
+
+.game-tags .free-tag {
+  color: #FFFFFF;
+  background: #121212;
+  border-color: #121212;
+}
+
+.game-added {
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  color: #777777;
+  font-size: 10px;
+  text-align: right;
+}
+
+.mobile-added {
+  display: none;
+}
+
+.game-price {
+  position: absolute;
+  right: 155px;
+  bottom: 13px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+}
+
+.game-price strong {
+  color: #121212;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.game-price .old-price {
+  color: #888888;
+  font-size: 10px;
+  text-decoration: line-through;
+}
+
+.game-price .discount-label {
+  order: -1;
+  padding: 5px 7px;
+  color: #FFFFFF;
+  background: #E60012;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 12px;
+}
+
+.price-values {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.free-price {
+  color: #121212;
+  font-weight: 900;
+}
+
+.game-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 7px;
+}
+
+.view-button {
+  padding: 9px 12px;
+  color: #FFFFFF;
+  background: #E60012;
+  border: 1px solid #121212;
+  font-size: 10px;
+  font-weight: 900;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.view-button:hover {
+  color: #FFFFFF;
+  background: #B8000E;
+}
+
+.remove-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border: 1px solid #121212;
+  color: #121212;
+  background: #F5F4EE;
+  cursor: pointer;
+}
+
+.remove-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.remove-button:hover {
+  color: #FFFFFF;
+  border-color: #E60012;
+  background: #E60012;
+}
+
+.wishlist-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  margin-top: 12px;
+  color: #555555;
+  background: #FFFFFF;
+  border: 1px solid #121212;
+  font-size: 10px;
+}
+
+.clear-button {
+  padding: 9px 13px;
+  border: 1px solid #121212;
+  border-radius: 0;
+  color: #FFFFFF;
+  background: #121212;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.clear-button:hover {
+  color: #FFFFFF;
+  background: #E60012;
+  border-color: #E60012;
+}
+
+.no-results,
+.wishlist-message {
+  position: relative;
+  display: flex;
+  min-height: 300px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid #121212;
+  text-align: center;
+}
+
+.no-results h3,
+.wishlist-message h2 {
+  margin: 0;
+  color: #121212;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.no-results p,
+.wishlist-message p {
+  margin: 10px 0 20px;
+  color: #666666;
+  font-size: 12px;
+}
+
+.no-results button {
+  padding: 10px 16px;
+  border: 1px solid #121212;
+  color: #FFFFFF;
+  background: #121212;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.no-results button:hover {
+  background: #E60012;
+  border-color: #E60012;
+}
+
+.message-icon {
+  margin-bottom: 15px;
+  color: #E60012;
+  font-size: 42px;
+}
+
+.primary-link {
+  padding: 12px 24px;
+  color: #FFFFFF;
+  background: #E60012;
+  border: 1px solid #121212;
+  font-size: 12px;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.primary-link:hover {
+  background: #B8000E;
+}
+
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 16px;
+  border: 3px solid #D8D8D8;
+  border-top-color: #E60012;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1000px) {
+  .wishlist-row {
+    grid-template-columns: 24px 190px minmax(0, 1fr);
+    min-height: 150px;
+  }
+
+  .game-cover {
+    width: 190px;
+  }
+
+  .game-information {
+    padding-right: 145px;
+  }
+
+  .game-price {
+    right: 145px;
+  }
+
+  .view-button {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .wishlist-container {
+    width: calc(100% - 28px);
+    padding-top: 22px;
+  }
+
+  .wishlist-profile {
+    gap: 13px;
+    padding: 13px;
+  }
+
+  .profile-avatar {
+    width: 54px;
+    height: 54px;
+    flex-basis: 54px;
+    font-size: 23px;
+  }
+
+  .profile-heading h1 {
+    font-size: 20px;
+  }
+
+  .profile-heading p {
+    font-size: 10px;
+  }
+
+  .profile-count strong {
+    font-size: 22px;
+  }
+
+  .wishlist-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .search-box {
+    max-width: none;
+  }
+
+  .toolbar-controls {
+    flex-wrap: wrap;
+  }
+
+  .toolbar-controls select {
+    min-width: 0;
+    max-width: none;
+    flex: 1;
+  }
+
+  .wishlist-row {
+    grid-template-columns: 18px 112px minmax(0, 1fr);
+    gap: 10px;
+    min-height: 150px;
+    padding: 12px;
+  }
+
+  .game-cover {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    width: 112px;
+    align-self: start;
+  }
+
+  .game-information {
+    grid-column: 3;
+    padding: 0;
+  }
+
+  .game-title {
+    font-size: 13px;
+  }
+
+  .game-added {
+    display: none;
+  }
+
+  .mobile-added {
+    display: block;
+    margin-top: 8px;
+    color: #777777;
+    font-size: 9px;
+  }
+
+  .game-price {
+    position: static;
+    grid-column: 3;
+    align-items: flex-start;
+    margin-top: 5px;
+  }
+
+  .game-actions {
+    position: static;
+    grid-column: 3;
+    justify-content: flex-start;
+    margin-top: 5px;
+  }
+
+  .game-number {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    padding-top: 5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .wishlist-row {
+    grid-template-columns: 15px 92px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 8px;
+  }
+
+  .game-cover {
+    width: 92px;
+  }
+
+  .toolbar-controls select {
+    font-size: 10px;
+  }
+
+  .share-button {
+    padding: 0 9px;
+  }
+
+  .profile-count {
+    display: none;
+  }
+
+  .wishlist-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+</style>

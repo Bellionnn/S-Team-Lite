@@ -35,6 +35,11 @@ func ConnectDB(cfg *config.Config) *gorm.DB {
 		&models.CartItem{},
 		&models.Transaction{},
 		&models.TransactionItem{},
+		&models.GameWishlist{},
+		&models.GameCartItem{},
+		&models.GameTransaction{},
+		&models.GameTransactionItem{},
+		&models.GameLibrary{},
 	); err != nil {
 		log.Fatalf("Gagal melakukan migrasi marketplace lama: %v", err)
 	}

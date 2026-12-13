@@ -19,6 +19,7 @@ type Game struct {
 	IsFeatured       bool              `gorm:"not null;default:false;index" json:"is_featured"`
 	CoverImageURL    string            `gorm:"type:text" json:"cover_image_url"`
 	HeaderImageURL   string            `gorm:"type:text" json:"header_image_url"`
+	Platforms        []string          `gorm:"serializer:json;type:json" json:"platforms"`
 	RatingAverage    float64           `gorm:"not null;default:0" json:"rating_average"`
 	RatingCount      uint              `gorm:"not null;default:0" json:"rating_count"`
 	Genres           []Genre           `gorm:"many2many:game_genres;" json:"genres,omitempty"`
@@ -27,4 +28,15 @@ type Game struct {
 	Requirements     []GameRequirement `gorm:"foreignKey:GameID" json:"requirements,omitempty"`
 	CreatedAt        time.Time         `json:"created_at"`
 	UpdatedAt        time.Time         `json:"updated_at"`
+}
+// GameReview menyimpan rating dan ulasan pengguna untuk sebuah game.
+type GameReview struct {
+    ID         uint      `gorm:"primaryKey" json:"id"`
+    GameID     uint      `gorm:"not null;uniqueIndex:idx_game_reviews_user_game" json:"game_id"`
+    UserID     uint      `gorm:"not null;uniqueIndex:idx_game_reviews_user_game" json:"user_id"`
+    Rating     uint8     `gorm:"not null" json:"rating"`
+    ReviewText string    `gorm:"type:text;not null" json:"review_text"`
+    User       User      `gorm:"foreignKey:UserID" json:"-"`
+    CreatedAt  time.Time `json:"created_at"`
+    UpdatedAt  time.Time `json:"updated_at"`
 }

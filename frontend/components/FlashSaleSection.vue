@@ -11,7 +11,7 @@
           </h2>
         </div>
 
-        <!-- Dukamarket Red Countdown Timer -->
+        <!-- [GS] Game Store Red Countdown Timer -->
         <div class="flex items-center gap-2">
           <span class="text-xs text-gray-500 font-medium mr-1 hidden sm:inline">Hurry up! Offer ends in:</span>
           <div class="flex items-center gap-1.5 text-xs font-bold text-white">

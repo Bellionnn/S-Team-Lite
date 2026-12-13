@@ -46,7 +46,7 @@
             </svg>
           </div>
 
-          <!-- Info / DukaMarket -->
+          <!-- Info / [GS] Game Store -->
           <div
             v-else
             class="w-7 h-7 rounded-full bg-blue-50 text-[#233a95] flex items-center justify-center"

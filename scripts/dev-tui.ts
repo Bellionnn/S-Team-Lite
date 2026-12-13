@@ -186,7 +186,7 @@ async function checkHealth() {
   } catch {}
 
   try {
-    const res = await fetch('http://localhost:3000', { signal: AbortSignal.timeout(800) })
+    const res = await fetch('http://127.0.0.1:3000', { signal: AbortSignal.timeout(800) })
     if (res.ok) {
       services.frontend.status = 'RUNNING'
     }
@@ -200,20 +200,18 @@ function cleanupAndExit() {
 
   process.stdout.write(CURSOR_SHOW + ALT_BUFFER_OFF + RESET)
 
-  // Kill child processes
+  // Kill child process trees (Windows compatible)
   for (const key of ['backend', 'frontend'] as const) {
     const proc = services[key].process
-    if (proc && !proc.killed) {
+    if (proc?.pid) {
       try {
-        proc.kill('SIGTERM')
+        spawn('taskkill', ['/PID', String(proc.pid), '/T', '/F'], {
+          stdio: 'ignore',
+          windowsHide: true
+        })
       } catch {}
     }
   }
-
-  // Double check kill ports
-  try {
-    spawn('lsof -ti :8080,3000 | xargs kill -9', { shell: true, stdio: 'ignore' })
-  } catch {}
 
   console.log('\nShopee Dev TUI telah ditutup dengan aman. Sampai jumpa!\n')
   process.exit(0)

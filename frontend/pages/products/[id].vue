@@ -293,7 +293,7 @@
                   </div>
                 </div>
                 <p class="text-xs text-gray-600">
-                  Produk sangat berkualitas, pengemasan rapi dan pengiriman super cepat! Sangat puas belanja di DukaMarket.
+                  Produk sangat berkualitas, pengemasan rapi dan pengiriman super cepat! Sangat puas belanja di [GS] Game Store.
                 </p>
               </div>
             </div>
