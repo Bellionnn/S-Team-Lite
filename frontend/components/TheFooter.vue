@@ -91,7 +91,7 @@
         </p>
 
         <div class="footer-legal-links">
-          <NuxtLink to="/">About [GS] Game Store</NuxtLink>
+          <NuxtLink to="/about">About [GS] Game Store</NuxtLink>
           <span>/</span>
           <a href="mailto:support@dukamarket.test">Contact</a>
         </div>

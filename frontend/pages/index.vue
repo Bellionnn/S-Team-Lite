@@ -747,35 +747,57 @@
       <span v-else>{{ communityFeaturedGame.name }}</span>
     </NuxtLink>
 
-    <div class="community-review-content" v-if="communityCurrentReview">
+    <div class="community-review-content">
       <NuxtLink :to="`/games/${communityFeaturedGame.slug}`" class="community-featured-title">
         {{ communityFeaturedGame.name }}
       </NuxtLink>
 
-      <div class="community-review-panel">
-        <div class="community-review-score">Recommended · {{ communityCurrentReview.score }}</div>
-        <p>{{ communityReviewExpanded ? communityCurrentReview.fullText : communityCurrentReview.shortText }}</p>
+      <div v-if="communityCurrentReview" class="community-review-panel">
+        <div class="community-review-score">
+          Recommended · Rating {{ communityCurrentReview.rating }}/5
+        </div>
 
-        <button type="button" class="community-read-review" @click="communityReviewExpanded = !communityReviewExpanded">
+        <p>
+          {{
+            communityReviewExpanded || communityCurrentReview.review_text.length <= 220
+              ? communityCurrentReview.review_text
+              : `${communityCurrentReview.review_text.slice(0, 220)}…`
+          }}
+        </p>
+
+        <button
+          v-if="communityCurrentReview.review_text.length > 220"
+          type="button"
+          class="community-read-review"
+          @click="communityReviewExpanded = !communityReviewExpanded"
+        >
           {{ communityReviewExpanded ? 'Show less' : 'Read entire review' }}
         </button>
 
         <div class="community-reviewer">
-          <img :src="communityCurrentReview.avatar" :alt="communityCurrentReview.author" />
+          <img
+            v-if="communityCurrentReview.user.avatar"
+            :src="communityCurrentReview.user.avatar"
+            :alt="communityCurrentReview.user.display_name || communityCurrentReview.user.name || 'Player'"
+          />
           <div class="community-reviewer-details">
-            <strong>{{ communityCurrentReview.author }}</strong>
-            <span>{{ communityCurrentReview.hours }} hours played</span>
-          </div>
-          <div class="community-review-helpful">
-            {{ communityCurrentReview.helpful }} people found this review helpful
+            <strong>
+              {{ communityCurrentReview.user.display_name || communityCurrentReview.user.name || 'Player' }}
+            </strong>
+            <span>{{ formatCommunityReviewDate(communityCurrentReview.created_at) }}</span>
           </div>
         </div>
 
-        <div class="community-review-navigation">
+        <div v-if="communityReviews.length > 1" class="community-review-navigation">
           <button type="button" aria-label="Previous review" @click="moveCommunityReview(-1)">‹</button>
           <span>{{ communityReviewIndex + 1 }} of {{ communityReviews.length }} reviews</span>
           <button type="button" aria-label="Next review" @click="moveCommunityReview(1)">›</button>
         </div>
+      </div>
+
+      <div v-else class="community-review-panel">
+        <p v-if="communityReviewsLoading">Loading community reviews...</p>
+        <p v-else>No reviews submitted for this game yet.</p>
       </div>
 
       <div class="community-featured-price">
@@ -795,7 +817,7 @@
       type="button"
       :class="{ active: index === communityIndex }"
       :aria-label="`Go to game ${index + 1}`"
-      @click="communityIndex = index; communityReviewIndex = 0; communityReviewExpanded = false"
+      @click="selectCommunityGame(index)"
     ></button>
   </div>
 </div>
@@ -889,6 +911,23 @@ interface Game {
 
 interface GameListResponse {
   data: Game[]
+}
+interface CommunityReview {
+  id: number
+  game_id: number
+  rating: number
+  review_text: string
+  created_at: string
+  user: {
+    id: number
+    name?: string
+    display_name?: string
+    avatar?: string
+  }
+}
+
+interface CommunityReviewsResponse {
+  data: CommunityReview[]
 }
 interface Slide {
   id: number
@@ -1236,21 +1275,14 @@ const toggleFollowStudio = (name: string) => {
     : [...followedStudios.value, name]
 }
 
-const communityGames = computed(() => {
-  const ratedGames = allGames.value.filter(game =>
-    Number(game.rating_count || 0) > 0 || Number(game.rating_average || 0) > 0
-  )
-
-  const source = ratedGames.length ? ratedGames : allGames.value
-
-  return [...source]
+const communityGames = computed(() =>
+  [...allGames.value]
     .sort((a, b) =>
       Number(b.rating_average || 0) - Number(a.rating_average || 0) ||
       Number(b.rating_count || 0) - Number(a.rating_count || 0)
     )
     .slice(0, 8)
-})
-
+)
 const under90Games = computed(() =>
   allGames.value
     .filter(game => {
@@ -1305,50 +1337,55 @@ const communityFeaturedGame = computed(() =>
 
 const communityReviewIndex = ref(0)
 const communityReviewExpanded = ref(false)
+const communityReviews = ref<CommunityReview[]>([])
+const communityReviewsLoading = ref(false)
+let communityReviewRequest = 0
 
-const communityReviews = computed(() => {
+// Mengambil review asli berdasarkan game yang sedang dipilih.
+const loadCommunityReviews = async () => {
   const game = communityFeaturedGame.value
-  if (!game) return []
+  if (!game) {
+    communityReviews.value = []
+    return
+  }
 
-  return [
-    {
-      author: 'Alex Morgan',
-      avatar: 'https://i.pravatar.cc/96?img=12',
-      hours: 42,
-      helpful: 28,
-      score: 'Very Positive',
-      shortText: `A great experience with ${game.name}. The gameplay is engaging and there is plenty to discover.`,
-      fullText: `A great experience with ${game.name}. The gameplay is engaging, the presentation is enjoyable, and there is plenty to discover. I had a good time exploring what the game offers and would recommend giving it a try.`
-    },
-    {
-      author: 'Jamie Parker',
-      avatar: 'https://i.pravatar.cc/96?img=32',
-      hours: 86,
-      helpful: 19,
-      score: 'Very Positive',
-      shortText: `I've spent many hours with ${game.name} and still enjoy coming back to it.`,
-      fullText: `I've spent many hours with ${game.name} and still enjoy coming back to it. There are enough interesting moments to keep the experience fresh. A solid choice for players who enjoy this kind of game.`
-    },
-    {
-      author: 'Taylor Reed',
-      avatar: 'https://i.pravatar.cc/96?img=47',
-      hours: 17,
-      helpful: 14,
-      score: 'Positive',
-      shortText: `${game.name} has a lot of enjoyable moments. A fun game to experience at your own pace.`,
-      fullText: `${game.name} has a lot of enjoyable moments. I especially like the overall atmosphere and the way the game presents its experience. It may not be perfect, but I had fun playing it at my own pace.`
-    },
-    {
-      author: 'Jordan Lee',
-      avatar: 'https://i.pravatar.cc/96?img= male',
-      hours: 63,
-      helpful: 11,
-      score: 'Very Positive',
-      shortText: `A memorable experience. ${game.name} is worth checking out if the genre interests you.`,
-      fullText: `A memorable experience. ${game.name} is worth checking out if the genre interests you. I enjoyed the time I spent with it and can see myself returning to it again.`
+  const requestId = ++communityReviewRequest
+  communityReviewsLoading.value = true
+
+  try {
+    const response = await apiFetch<CommunityReviewsResponse>(
+      `/games/${encodeURIComponent(game.slug)}/reviews`
+    )
+
+    if (
+      requestId === communityReviewRequest &&
+      communityFeaturedGame.value?.slug === game.slug
+    ) {
+      communityReviews.value = response.data || []
+      communityReviewIndex.value = 0
+      communityReviewExpanded.value = false
     }
-  ]
-})
+  } catch {
+    if (requestId === communityReviewRequest) {
+      communityReviews.value = []
+    }
+  } finally {
+    if (requestId === communityReviewRequest) {
+      communityReviewsLoading.value = false
+    }
+  }
+}
+
+// Memformat tanggal review dari backend.
+const formatCommunityReviewDate = (date: string) => {
+  const value = new Date(date)
+  if (Number.isNaN(value.getTime())) return ''
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  }).format(value)
+}
 
 const communityCurrentReview = computed(() =>
   communityReviews.value[communityReviewIndex.value] || null
@@ -1361,20 +1398,32 @@ const moveCommunityReview = (direction: number) => {
   communityReviewExpanded.value = false
 }
 
-const previousCommunityGame = () => {
-  if (!communityGames.value.length) return
-  communityIndex.value = (communityIndex.value - 1 + communityGames.value.length) % communityGames.value.length
+// Memilih game melalui kapsul pagination.
+const selectCommunityGame = (index: number) => {
+  if (index < 0 || index >= communityGames.value.length) return
+  communityIndex.value = index
   communityReviewIndex.value = 0
   communityReviewExpanded.value = false
+  void loadCommunityReviews()
+}
+
+const previousCommunityGame = () => {
+  if (!communityGames.value.length) return
+  communityIndex.value =
+    (communityIndex.value - 1 + communityGames.value.length) % communityGames.value.length
+  communityReviewIndex.value = 0
+  communityReviewExpanded.value = false
+  void loadCommunityReviews()
 }
 
 const nextCommunityGame = () => {
   if (!communityGames.value.length) return
-  communityIndex.value = (communityIndex.value + 1) % communityGames.value.length
+  communityIndex.value =
+    (communityIndex.value + 1) % communityGames.value.length
   communityReviewIndex.value = 0
   communityReviewExpanded.value = false
+  void loadCommunityReviews()
 }
-
 const recommendedFranchise = computed(() =>
   franchiseGames.value
 )

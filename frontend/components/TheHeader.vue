@@ -11,8 +11,8 @@
 
         <nav class="main-nav">
           <NuxtLink to="/" :class="{ active: route.path === '/' }">STORE</NuxtLink>
-          <NuxtLink to="/games">COMMUNITY</NuxtLink>
-          <NuxtLink to="/games">ABOUT</NuxtLink>
+          <NuxtLink to="/community" :class="{ active: route.path === '/community' }">COMMUNITY</NuxtLink>
+          <NuxtLink to="/about" :class="{ active: route.path === '/about' }">ABOUT</NuxtLink>
           <NuxtLink to="/games">SUPPORT</NuxtLink>
         </nav>
 
@@ -1217,7 +1217,7 @@ onBeforeUnmount(() => {
 .mega-left-links a:hover,
 .mega-recommendation-links a:hover,
 .mega-ways-links a:hover {
-  color: #fff;
+  color: #E60012;
   transform: translateY(2px);
 }
 
@@ -1538,7 +1538,7 @@ onBeforeUnmount(() => {
 }
 
 .mega-tags-grid a:hover {
-  color: #fff;
+  color: #E60012;
   background: rgba(230, 0, 18, 0.12);
   transform: translateY(2px);
 }
@@ -1553,7 +1553,7 @@ onBeforeUnmount(() => {
 }
 
 .mega-tags-view-all:hover {
-  color: #fff !important;
+  color: #B8000E !important;
   transform: translateY(2px);
 }
 
@@ -1578,7 +1578,7 @@ onBeforeUnmount(() => {
 }
 
 .mega-tags-toggle:hover span {
-  color: #fff;
+  color: #E60012;
   transform: translateY(2px);
 }
 
@@ -1621,7 +1621,7 @@ onBeforeUnmount(() => {
 }
 
 .mega-way-buttons a:hover {
-  color: #fff;
+  color: #E60012;
 }
 
 .mega-way-buttons a:hover span {
@@ -1803,7 +1803,7 @@ onBeforeUnmount(() => {
 
 .profile-trigger:hover {
   background: #F0EEE6;
-  color: #fff;
+  color: #E60012;
 }
 .profile-avatar-link {
   display: inline-flex;
