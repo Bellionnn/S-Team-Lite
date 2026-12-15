@@ -2,6 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+:where(button, input, select, textarea):disabled { cursor: not-allowed; opacity: .65; }
+:where(a, button, input, select, summary):focus-visible { outline: 2px solid var(--manga-crimson); outline-offset: 2px; }
+.gs-error { padding: 1rem; margin-block: 1rem; background: var(--manga-white); color: var(--manga-ink); border-left: 4px solid var(--manga-crimson); }
+.gs-error button { margin-inline: .5rem; text-decoration: underline; }
+
+/* Sidebar bersama dan ruang kerja admin. Tabel lebar tetap bisa digulir di panelnya. */
+:is(.admin-dashboard, .admin-games, .admin-page, .genre-admin, .admin-users) > .gs-sidebar + * { min-width: 0; }
+@media (max-width: 960px) {
+  body :is(.admin-dashboard, .admin-games, .admin-page, .genre-admin, .admin-users):has(> .gs-sidebar) {
+    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gs-sidebar + :is(div, main) { width: 100%; }
+  .gs-sidebar + div > :is(header, main), aside.gs-sidebar + main.admin-main { padding-inline: 16px; }
+  .gs-sidebar + div > header, .gs-sidebar + main > header { flex-wrap: wrap; gap: 12px; height: auto; }
+}
+
 /* Manga global design tokens */
 :root {
   color-scheme: light;

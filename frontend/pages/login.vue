@@ -5,15 +5,15 @@
         <span style="color:#DC143C">[GS]</span>
         <span style="color:#121212">Game Store</span>
       </NuxtLink>
-      <span class="header-label">SIGN IN</span>
+      <span class="header-label">{{ t('login.headerLabel') }}</span>
     </header>
 
     <main class="login-main">
       <section class="login-panel">
         <div class="login-heading">
-          <span class="eyebrow">[GS] Game Store ACCOUNT</span>
-          <h1>Sign in</h1>
-          <p>Welcome back. Sign in to continue to your game library.</p>
+          <span class="eyebrow">{{ t('login.eyebrow') }}</span>
+          <h1>{{ t('login.title') }}</h1>
+          <p>{{ t('login.description') }}</p>
         </div>
 
         <div v-if="errorMessage" class="login-error">
@@ -21,45 +21,45 @@
         </div>
 
         <form class="login-form" @submit.prevent="handleLogin">
-          <label for="email">SIGN IN WITH ACCOUNT NAME</label>
+          <label for="email">{{ t('login.accountNameLabel') }}</label>
           <input
             id="email"
             v-model="email"
             type="email"
             autocomplete="username"
-            placeholder="Email address"
+            :placeholder="t('login.emailPlaceholder')"
             required
           />
 
-          <label for="password">PASSWORD</label>
+          <label for="password">{{ t('login.passwordLabel') }}</label>
           <input
             id="password"
             v-model="password"
             type="password"
             autocomplete="current-password"
-            placeholder="Password"
+            :placeholder="t('login.passwordPlaceholder')"
             required
           />
 
           <button type="submit" :disabled="loading">
-            {{ loading ? 'Signing in...' : 'Sign in' }}
+            {{ loading ? t('login.signingIn') : t('login.signIn') }}
           </button>
         </form>
 
         <div class="login-links">
-          <p>Don't have a [GS] Game Store account?</p>
-          <NuxtLink to="/register">Create a free account</NuxtLink>
+          <p>{{ t('login.noAccount') }}</p>
+          <NuxtLink to="/register">{{ t('login.createFreeAccount') }}</NuxtLink>
         </div>
 
         <div class="role-switch">
-          <span>Are you an administrator?</span>
-          <NuxtLink to="/admin/login">Sign in as Admin</NuxtLink>
+          <span>{{ t('login.adminQuestion') }}</span>
+          <NuxtLink to="/admin/login">{{ t('login.adminSignIn') }}</NuxtLink>
         </div>
       </section>
 
       <p class="login-bottom">
-        [GS] Game Store DIGITAL GAME STORE
-        <span>Discover. Play. Enjoy.</span>
+        {{ t('login.bottomBrand') }}
+        <span>{{ t('login.bottomTagline') }}</span>
       </p>
     </main>
   </div>
@@ -73,6 +73,7 @@ definePageMeta({
 })
 
 const authStore = useAuthStore()
+const { t } = useLanguage()
 
 const email = ref('')
 const password = ref('')
@@ -98,13 +99,13 @@ const handleLogin = async () => {
 
     if (res.user?.role !== 'user') {
       await authStore.logout('/login')
-      errorMessage.value = 'This is an administrator account. Please use the Admin sign-in page.'
+      errorMessage.value = t('login.adminAccountError')
       return
     }
 
     await navigateTo('/')
   } catch {
-    errorMessage.value = 'Unable to sign in. Please try again.'
+    errorMessage.value = t('login.error')
   } finally {
     loading.value = false
   }

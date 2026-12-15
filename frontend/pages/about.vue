@@ -7,39 +7,34 @@
       <section class="info-hero about-hero">
         <div class="hero-pattern"></div>
         <div class="hero-content">
-          <span class="eyebrow">[GS] GAME STORE / ABOUT US</span>
-          <h1>YOUR NEXT ADVENTURE <span>STARTS HERE.</span></h1>
+          <span class="eyebrow">{{ t('about.eyebrow') }}</span>
+          <h1>{{ t('about.heroTitle') }} <span>{{ t('about.heroTitleAccent') }}</span></h1>
           <p>
-            [GS] Game Store is a digital game store built to help players
-            discover games, explore new experiences, and enjoy the world of gaming.
+            {{ t('about.heroDescription') }}
           </p>
-          <NuxtLink to="/games" class="manga-link">BROWSE OUR GAMES <span>→</span></NuxtLink>
+          <NuxtLink to="/games" class="manga-link">{{ t('about.browseGames') }} <span>→</span></NuxtLink>
         </div>
         <div class="hero-stamp">EST.<br />[GS]</div>
       </section>
 
       <section class="info-section">
         <div class="section-heading">
-          <span class="eyebrow">WHO WE ARE</span>
-          <h2>MORE THAN JUST A GAME STORE.</h2>
+          <span class="eyebrow">{{ t('about.whoWeAre') }}</span>
+          <h2>{{ t('about.moreThanStore') }}</h2>
           <p>
-            We bring games and players together through a simple and enjoyable
-            digital shopping experience.
+            {{ t('about.moreThanStoreDescription') }}
           </p>
         </div>
 
         <div class="about-story">
           <div class="story-mark">[GS]</div>
           <div>
-            <h3>DISCOVER. PLAY. ENJOY.</h3>
+            <h3>{{ t('about.discoverPlayEnjoy') }}</h3>
             <p>
-              Our goal is to make discovering games easier. Browse a growing
-              collection, check game details, find special offers, and keep
-              track of the games you love.
+              {{ t('about.storyParagraph1') }}
             </p>
             <p>
-              Whether you are looking for your next big adventure or something
-              new to try, [GS] Game Store is here to help you find it.
+              {{ t('about.storyParagraph2') }}
             </p>
           </div>
         </div>
@@ -47,38 +42,38 @@
 
       <section class="info-section features-section">
         <div class="section-heading">
-          <span class="eyebrow">WHAT YOU CAN DO</span>
-          <h2>THE STORE EXPERIENCE.</h2>
+          <span class="eyebrow">{{ t('about.whatYouCanDo') }}</span>
+          <h2>{{ t('about.storeExperience') }}</h2>
         </div>
 
         <div class="info-cards">
           <article class="info-card">
-            <span class="card-number">01 / DISCOVER</span>
-            <h3>EXPLORE GAMES</h3>
-            <p>Browse a variety of games, genres, and new releases in one place.</p>
+            <span class="card-number">{{ t('about.card1Label') }}</span>
+            <h3>{{ t('about.card1Title') }}</h3>
+            <p>{{ t('about.card1Description') }}</p>
           </article>
 
           <article class="info-card">
-            <span class="card-number">02 / COLLECT</span>
-            <h3>BUILD YOUR COLLECTION</h3>
-            <p>Save your favorite games to your wishlist and keep track of purchases.</p>
+            <span class="card-number">{{ t('about.card2Label') }}</span>
+            <h3>{{ t('about.card2Title') }}</h3>
+            <p>{{ t('about.card2Description') }}</p>
           </article>
 
           <article class="info-card">
-            <span class="card-number">03 / CONNECT</span>
-            <h3>PLAYER COMMUNITY</h3>
-            <p>Read player reviews and share your own gaming experiences.</p>
+            <span class="card-number">{{ t('about.card3Label') }}</span>
+            <h3>{{ t('about.card3Title') }}</h3>
+            <p>{{ t('about.card3Description') }}</p>
           </article>
         </div>
       </section>
 
       <section class="info-banner">
         <div>
-          <span class="eyebrow">READY TO START?</span>
-          <h2>FIND YOUR NEXT FAVORITE GAME.</h2>
-          <p>Explore the collection and discover your next adventure.</p>
+          <span class="eyebrow">{{ t('about.readyToStart') }}</span>
+          <h2>{{ t('about.findFavorite') }}</h2>
+          <p>{{ t('about.findFavoriteDescription') }}</p>
         </div>
-        <NuxtLink to="/games" class="manga-link">EXPLORE GAMES <span>→</span></NuxtLink>
+        <NuxtLink to="/games" class="manga-link">{{ t('info.exploreGames') }} <span>→</span></NuxtLink>
       </section>
     </main>
 
@@ -87,6 +82,8 @@
 </template>
 
 <script setup>
+const { t } = useLanguage()
+
 // Referensi halaman dan canvas halftone.
 const pageRoot = ref(null)
 const halftoneCanvas = ref(null)

@@ -5,17 +5,17 @@
         <span style="color:#DC143C">[GS]</span>
         <span style="color:#121212">Game Store</span>
       </NuxtLink>
-      <span>ADMINISTRATION</span>
+        <span>{{ t('adminLogin.administration') }}</span>
     </header>
 
     <main class="admin-login-main">
       <section class="admin-login-card">
         <div class="admin-icon">A</div>
 
-        <p class="admin-eyebrow">[GS] Game Store CONTROL PANEL</p>
-        <h1>Administrator Sign In</h1>
+        <p class="admin-eyebrow">{{ t('admin.controlPanel') }}</p>
+        <h1>{{ t('adminLogin.title') }}</h1>
         <p class="admin-description">
-          Sign in with your administrator account to manage the store.
+          {{ t('adminLogin.description') }}
         </p>
 
         <div v-if="errorMessage" class="admin-error">
@@ -23,39 +23,39 @@
         </div>
 
         <form @submit.prevent="handleLogin">
-          <label for="admin-email">EMAIL ADDRESS</label>
+          <label for="admin-email">{{ t('profile.email') }}</label>
           <input
             id="admin-email"
             v-model="email"
             type="email"
             autocomplete="username"
-            placeholder="Administrator email"
+            :placeholder="t('adminLogin.emailPlaceholder')"
             required
           />
 
-          <label for="admin-password">PASSWORD</label>
+          <label for="admin-password">{{ t('login.passwordLabel') }}</label>
           <input
             id="admin-password"
             v-model="password"
             type="password"
             autocomplete="current-password"
-            placeholder="Enter your password"
+            :placeholder="t('adminLogin.passwordPlaceholder')"
             required
           />
 
           <button type="submit" :disabled="loading">
-            {{ loading ? 'Signing in...' : 'Sign in to Admin Panel' }}
+            {{ loading ? t('login.signingIn') : t('adminLogin.submit') }}
           </button>
         </form>
 
         <div class="admin-login-footer">
-          <span>Not an administrator?</span>
-          <NuxtLink to="/login">Sign in as User</NuxtLink>
+          <span>{{ t('adminLogin.userQuestion') }}</span>
+          <NuxtLink to="/login">{{ t('adminLogin.userSignIn') }}</NuxtLink>
         </div>
       </section>
 
       <p class="admin-copyright">
-        [GS] Game Store DIGITAL GAME STORE · ADMINISTRATION
+      {{ t('login.bottomBrand') }} · {{ t('adminLogin.administration') }}
       </p>
     </main>
   </div>
@@ -69,6 +69,7 @@ definePageMeta({
 })
 
 const authStore = useAuthStore()
+const { t } = useLanguage()
 
 const email = ref('')
 const password = ref('')
@@ -94,13 +95,13 @@ const handleLogin = async () => {
 
     if (res.user?.role !== 'admin') {
       await authStore.logout('/admin/login')
-      errorMessage.value = 'This is a User account. Please use the User sign-in page.'
+      errorMessage.value = t('adminLogin.userAccountError')
       return
     }
 
     await navigateTo('/admin')
   } catch {
-    errorMessage.value = 'Unable to sign in. Please try again.'
+    errorMessage.value = t('login.error')
   } finally {
     loading.value = false
   }

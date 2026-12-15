@@ -4,56 +4,64 @@
 
     <main class="checkout-container">
       <div class="breadcrumb">
-        <NuxtLink to="/">STORE</NuxtLink>
+        <NuxtLink to="/games">{{ t('footer.store') }}</NuxtLink>
         <span>/</span>
-        <NuxtLink to="/game-cart">YOUR CART</NuxtLink>
+        <NuxtLink to="/game-cart">{{ t('gameCart.breadcrumb') }}</NuxtLink>
         <span>/</span>
-        <span>CHECKOUT</span>
+        <span>{{ t('gameCheckout.breadcrumbCheckout') }}</span>
       </div>
 
-      <h1>GAME CHECKOUT</h1>
+      <h1>{{ t('gameCheckout.title') }}</h1>
 
       <div v-if="!authStore.isAuthenticated" class="state-box">
-        <h2>Sign in to continue</h2>
-        <NuxtLink to="/login" class="primary-button">Sign In</NuxtLink>
+        <h2>{{ t('gameCheckout.signInTitle') }}</h2>
+        <NuxtLink to="/login" class="primary-button">{{ t('header.signIn') }}</NuxtLink>
       </div>
 
-      <div v-else-if="loading" class="state-box">Loading checkout...</div>
+      <div v-else-if="loading" class="state-box">{{ t('gameCheckout.loading') }}</div>
+      <div v-else-if="failed" class="state-box" role="alert">
+        <p>{{ t('gameCart.loadError') }}</p>
+        <button class="primary-button" @click="fetchCart">{{ t('catalog.tryAgain') }}</button>
+      </div>
+      <div v-else-if="unavailable" class="state-box" role="alert">
+        <p>{{ t('gameCart.unavailable') }}</p>
+        <NuxtLink to="/game-cart" class="secondary-link">{{ t('gameCart.breadcrumb') }}</NuxtLink>
+      </div>
 
       <div v-else-if="order" class="order-result">
-        <h2>ORDER CREATED</h2>
-        <p class="success-text">Your game order has been created successfully.</p>
+        <h2>{{ t('gameCheckout.orderCreated') }}</h2>
+        <p class="success-text">{{ t('gameCheckout.orderCreatedDescription') }}</p>
 
         <div class="order-card">
           <div class="detail-line">
-            <span>Invoice</span>
+            <span>{{ t('gameCheckout.invoice') }}</span>
             <strong>{{ order.invoice_number }}</strong>
           </div>
           <div class="detail-line">
-            <span>Payment method</span>
-            <strong>{{ order.payment_method }}</strong>
+            <span>{{ t('gameCheckout.paymentMethod') }}</span>
+            <strong>{{ paymentLabel(order.payment_method) }}</strong>
           </div>
           <div class="detail-line">
-            <span>Total</span>
+            <span>{{ t('gameCheckout.total') }}</span>
             <strong>{{ formatRupiah(order.total_amount) }}</strong>
           </div>
           <div class="detail-line">
-            <span>Status</span>
-            <strong class="pending">{{ order.status }}</strong>
+            <span>{{ t('gameCheckout.status') }}</span>
+            <strong class="pending">{{ statusLabel(order.status) }}</strong>
           </div>
           <div class="detail-line">
-            <span>Payment deadline</span>
+            <span>{{ t('gameCheckout.paymentDeadline') }}</span>
             <strong>{{ formatDate(order.payment_deadline) }}</strong>
           </div>
         </div>
 
-        <h3>Upload Payment Proof</h3>
-        <p class="muted">Upload JPG, PNG, or WEBP. Maximum 5 MB.</p>
+        <h3>{{ t('gameCheckout.uploadTitle') }}</h3>
+        <p class="muted">{{ t('gameCheckout.uploadHint') }}</p>
 
         <div v-if="order.payment_proof" class="uploaded-proof">
-          <p>Payment proof uploaded:</p>
+          <p>{{ t('gameCheckout.proofUploadedLabel') }}</p>
           <a :href="`${api.baseURL.replace(/\/api\/?$/, '')}${order.payment_proof}`" target="_blank">
-            View uploaded proof
+            {{ t('gameCheckout.viewProof') }}
           </a>
         </div>
 
@@ -68,65 +76,65 @@
             :disabled="!paymentFile || uploading"
             @click="uploadProof"
           >
-            {{ uploading ? 'Uploading...' : 'Upload Proof' }}
+            {{ uploading ? t('gameCheckout.uploading') : t('gameOrders.uploadProof') }}
           </button>
         </div>
 
-        <NuxtLink to="/orders" class="secondary-link">View Orders</NuxtLink>
+        <NuxtLink to="/game-orders" class="secondary-link">{{ t('gameCheckout.viewOrders') }}</NuxtLink>
       </div>
 
       <div v-else-if="!cartItems.length" class="state-box">
-        <h2>Your game cart is empty</h2>
-        <NuxtLink to="/games" class="primary-button">Browse Games</NuxtLink>
+        <h2>{{ t('gameCart.emptyTitle') }}</h2>
+        <NuxtLink to="/games" class="primary-button">{{ t('browseGames') }}</NuxtLink>
       </div>
 
       <div v-else class="checkout-layout">
         <section class="checkout-card">
-          <h2>YOUR GAMES</h2>
+          <h2>{{ t('gameCheckout.yourGames') }}</h2>
 
           <article v-for="item in cartItems" :key="item.id" class="game-row">
             <img
               :src="item.game?.header_image_url || item.game?.cover_image_url || fallbackImage"
-              :alt="item.game?.name || 'Game'"
+              :alt="item.game?.name || t('wishlist.gameFallback')"
               @error="onImageError"
             />
             <div class="game-info">
-              <strong>{{ item.game?.name || 'Unknown game' }}</strong>
-              <span>{{ item.game?.developer || 'Game' }}</span>
+              <strong>{{ item.game?.name || t('gameCart.unknownGame') }}</strong>
+              <span>{{ item.game?.developer || t('library.unknownDeveloper') }}</span>
             </div>
-            <strong class="price">{{ formatRupiah(priceOf(item.game)) }}</strong>
+            <strong class="price"><span v-if="item.quantity > 1">× {{ item.quantity }} </span>{{ item.game?.is_free ? t('free') : formatRupiah(priceOf(item.game) * item.quantity) }}</strong>
           </article>
 
           <div class="total-line">
-            <span>Total</span>
+            <span>{{ t('gameCheckout.total') }}</span>
             <strong>{{ formatRupiah(subtotal) }}</strong>
           </div>
         </section>
 
         <section class="checkout-card payment-card">
-          <h2>PAYMENT</h2>
+          <h2>{{ t('gameCheckout.payment') }}</h2>
 
-          <label for="payment">Payment Method</label>
+          <label for="payment">{{ t('gameCheckout.paymentMethodLabel') }}</label>
           <select id="payment" v-model="paymentMethod">
-            <option value="" disabled>Select payment method</option>
-            <option value="transfer_bank">Bank Transfer</option>
-            <option value="e_wallet">E-Wallet</option>
-            <option value="qris">QRIS</option>
+            <option value="" disabled>{{ t('gameCheckout.selectPayment') }}</option>
+            <option value="transfer_bank">{{ t('gameCheckout.bankTransfer') }}</option>
+            <option value="e_wallet">{{ t('gameCheckout.ewallet') }}</option>
+            <option value="qris">{{ t('gameCheckout.qris') }}</option>
           </select>
 
-          <label for="notes">Notes (optional)</label>
-          <textarea id="notes" v-model="notes" rows="3" placeholder="Additional notes..."></textarea>
+          <label for="notes">{{ t('gameCheckout.notes') }}</label>
+          <textarea id="notes" v-model="notes" rows="3" :placeholder="t('gameCheckout.notesPlaceholder')"></textarea>
 
           <button
             class="primary-button checkout-submit"
             :disabled="submitting || !paymentMethod"
             @click="submitCheckout"
           >
-            {{ submitting ? 'Processing...' : 'Place Order' }}
+            {{ submitting ? t('gameCheckout.processing') : t('gameCheckout.placeOrder') }}
           </button>
 
           <p class="muted deadline-note">
-            You have 24 hours to complete payment after placing your order.
+            {{ t('gameCheckout.deadlineNote') }}
           </p>
         </section>
       </div>
@@ -143,6 +151,7 @@ import { useFormat } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
 
 interface CartGame {
+  status: string
   name: string
   developer?: string
   price: number
@@ -153,6 +162,7 @@ interface CartGame {
 }
 
 interface CartItem {
+  quantity: number
   id: number
   game: CartGame
 }
@@ -169,8 +179,9 @@ interface GameOrder {
 
 const authStore = useAuthStore()
 const api = useApi()
-const { formatRupiah } = useFormat()
+const { formatRupiah, gamePrice: priceOf, formatDate, paymentLabel } = useFormat()
 const toast = useToast()
+const { t } = useLanguage()
 
 const cartItems = ref<CartItem[]>([])
 const loading = ref(true)
@@ -180,42 +191,45 @@ const paymentMethod = ref('')
 const notes = ref('')
 const paymentFile = ref<File | null>(null)
 const order = ref<GameOrder | null>(null)
-const fallbackImage = 'https://placehold.co/460x215?text=Game'
+const fallbackImage = '/game-placeholder.svg'
 
-const priceOf = (game?: CartGame) => {
-  if (!game || game.is_free) return 0
-  return game.discount_price > 0 ? game.discount_price : game.price
+const failed = ref(false)
+const unavailable = computed(() => cartItems.value.some(item => item.game?.status !== 'published'))
+
+function statusLabel(status: string) {
+  switch (status) {
+    case 'pending': return t('gameOrders.tabPending')
+    case 'paid': return t('gameOrders.tabPaid')
+    case 'cancelled': return t('gameOrders.tabCancelled')
+    default: return status
+  }
 }
 
 const subtotal = computed(() =>
-  cartItems.value.reduce((sum, item) => sum + priceOf(item.game), 0)
+  cartItems.value.reduce((sum, item) => sum + priceOf(item.game) * item.quantity, 0)
 )
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleString('id-ID', {
-    dateStyle: 'long',
-    timeStyle: 'short'
-  })
-}
 
 function onImageError(event: Event) {
-  (event.target as HTMLImageElement).src = fallbackImage
+  const image = event.target as HTMLImageElement
+  if (image.getAttribute('src') !== fallbackImage) image.src = fallbackImage
 }
 
 async function fetchCart() {
+  failed.value = false
   loading.value = true
   try {
     const response = await api.get<any>('/game-cart')
     cartItems.value = Array.isArray(response?.data) ? response.data : []
   } catch (error: any) {
-    toast.error(error?.data?.message || 'Gagal mengambil keranjang game.')
+    failed.value = true
   } finally {
     loading.value = false
   }
 }
 
 async function submitCheckout() {
-  if (submitting.value || !paymentMethod.value) return
+  if (submitting.value || !paymentMethod.value || unavailable.value || !cartItems.value.length) return
 
   submitting.value = true
   try {
@@ -225,12 +239,12 @@ async function submitCheckout() {
     })
 
     order.value = response?.data || null
-    if (!order.value) throw new Error('Data transaksi tidak ditemukan.')
+    if (!order.value) throw new Error(t('gameCheckout.transactionNotFound'))
 
     cartItems.value = []
-    toast.success('Pesanan game berhasil dibuat.')
+    toast.success(t('gameCheckout.orderSuccess'))
   } catch (error: any) {
-    toast.error(error?.data?.message || error?.message || 'Checkout gagal.')
+    toast.error(error?.data?.message || error?.message || t('gameCheckout.checkoutFailed'))
   } finally {
     submitting.value = false
   }
@@ -247,7 +261,7 @@ function onFileChange(event: Event) {
 
   const allowed = ['image/jpeg', 'image/png', 'image/webp']
   if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
-    toast.error('Pilih JPG, PNG, atau WEBP dengan ukuran maksimal 5 MB.')
+    toast.error(t('gameCheckout.invalidFile'))
     input.value = ''
     paymentFile.value = null
     return
@@ -277,9 +291,9 @@ async function uploadProof() {
 
     order.value.payment_proof = response?.data?.payment_proof || ''
     paymentFile.value = null
-    toast.success('Bukti pembayaran berhasil diunggah.')
+    toast.success(t('gameOrders.proofUploadSuccess'))
   } catch (error: any) {
-    toast.error(error?.data?.message || 'Gagal mengunggah bukti pembayaran.')
+    toast.error(error?.data?.message || t('gameOrders.proofUploadError'))
   } finally {
     uploading.value = false
   }
@@ -323,6 +337,7 @@ onMounted(async () => {
 }
 
 h1 {
+  color: #fff;
   font-size: 28px;
   font-weight: 800;
   margin: 0 0 28px;
@@ -348,6 +363,7 @@ h1 {
 
 .checkout-card h2,
 .order-result h2 {
+  color: #fff;
   font-size: 15px;
   font-weight: 800;
   letter-spacing: 1px;

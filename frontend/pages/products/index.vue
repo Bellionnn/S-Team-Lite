@@ -5,9 +5,9 @@
     <main class="w-full px-4 sm:px-6 lg:px-10 py-6 flex-1">
       <!-- Breadcrumb -->
       <nav class="flex items-center space-x-2 text-xs text-gray-500 mb-6">
-        <NuxtLink to="/" class="hover:text-[#233a95]">Home</NuxtLink>
+        <NuxtLink to="/" class="hover:text-[#233a95]">{{ t('footer.home') }}</NuxtLink>
         <span>/</span>
-        <span class="text-gray-900 font-medium">Shop Catalog</span>
+        <span class="text-gray-900 font-medium">{{ t('products.breadcrumb') }}</span>
       </nav>
 
       <div class="flex flex-col md:flex-row gap-6">
@@ -17,12 +17,12 @@
             <svg class="w-4 h-4 text-[#233a95]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
             </svg>
-            <h3 class="font-extrabold text-xs text-gray-900 uppercase tracking-wider">Filter Catalog</h3>
+            <h3 class="font-extrabold text-xs text-gray-900 uppercase tracking-wider">{{ t('products.filterCatalog') }}</h3>
           </div>
 
           <!-- Filter Categories -->
           <div class="mb-6">
-            <h4 class="font-bold text-xs text-gray-700 uppercase mb-2.5">All Departments</h4>
+            <h4 class="font-bold text-xs text-gray-700 uppercase mb-2.5">{{ t('products.allDepartments') }}</h4>
             <div class="space-y-1 text-xs max-h-60 overflow-y-auto pr-1">
               <button
                 @click="selectCategory('')"
@@ -31,7 +31,7 @@
                   selectedCategory === '' ? 'bg-blue-50 text-[#233a95] font-bold' : 'text-gray-600 hover:text-gray-900'
                 ]"
               >
-                <span>All Products</span>
+                <span>{{ t('allProduct') }}</span>
                 <span v-if="selectedCategory === ''">✓</span>
               </button>
               <button
@@ -51,25 +51,25 @@
 
           <!-- Filter Price Range -->
           <div class="mb-6 pt-4 border-t border-gray-100">
-            <h4 class="font-bold text-xs text-gray-700 uppercase mb-2.5">Price Range (Rp)</h4>
+            <h4 class="font-bold text-xs text-gray-700 uppercase mb-2.5">{{ t('products.priceRange') }}</h4>
             <div class="space-y-2">
               <input
                 v-model="minPrice"
                 type="number"
-                placeholder="Rp Min"
+                :placeholder="t('products.minPlaceholder')"
                 class="w-full px-3 py-1.5 text-xs border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
               />
               <input
                 v-model="maxPrice"
                 type="number"
-                placeholder="Rp Max"
+                :placeholder="t('products.maxPlaceholder')"
                 class="w-full px-3 py-1.5 text-xs border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
               />
               <button
                 @click="applyFilters"
                 class="w-full bg-[#233a95] hover:bg-[#1a2b6b] text-white py-2 rounded text-xs font-bold shadow-sm transition uppercase tracking-wider"
               >
-                Apply Filter
+                {{ t('products.applyFilter') }}
               </button>
             </div>
           </div>
@@ -79,7 +79,7 @@
             @click="resetFilters"
             class="w-full border border-gray-300 text-gray-600 hover:text-red-600 hover:border-red-400 py-1.5 rounded text-xs font-medium transition"
           >
-            Clear All Filters
+            {{ t('products.clearAllFilters') }}
           </button>
         </aside>
 
@@ -88,7 +88,7 @@
           <!-- Top Sort & Count Bar -->
           <div class="bg-white p-3.5 rounded-lg shadow-sm border border-gray-200 mb-5 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-gray-500 font-medium">Sort By:</span>
+              <span class="text-gray-500 font-medium">{{ t('products.sortBy') }}</span>
               <button
                 @click="changeSort('latest')"
                 :class="[
@@ -96,7 +96,7 @@
                   sortOption === 'latest' ? 'bg-[#233a95] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 ]"
               >
-                Latest
+                {{ t('products.latest') }}
               </button>
               <button
                 @click="changeSort('popular')"
@@ -105,7 +105,7 @@
                   sortOption === 'popular' ? 'bg-[#233a95] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 ]"
               >
-                Popular
+                {{ t('products.popular') }}
               </button>
               <button
                 @click="changeSort('price_asc')"
@@ -114,7 +114,7 @@
                   sortOption === 'price_asc' ? 'bg-[#233a95] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 ]"
               >
-                Price: Low to High
+                {{ t('catalog.priceLowHigh') }}
               </button>
               <button
                 @click="changeSort('price_desc')"
@@ -123,25 +123,28 @@
                   sortOption === 'price_desc' ? 'bg-[#233a95] text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 ]"
               >
-                Price: High to Low
+                {{ t('catalog.priceHighLow') }}
               </button>
             </div>
 
             <div class="text-gray-500 font-medium">
-              Showing <strong class="text-gray-900">{{ products.length }}</strong> products
+              {{ t('products.showing').replace('{count}', String(products.length)) }}
             </div>
           </div>
 
           <!-- Search Query Info -->
           <div v-if="searchQuery" class="text-xs text-gray-600 mb-4 bg-white p-3 rounded border border-gray-200">
-            Search results for: <strong class="text-[#233a95]">"{{ searchQuery }}"</strong>
+            {{ t('products.searchResults') }} <strong class="text-[#233a95]">"{{ searchQuery }}"</strong>
           </div>
 
           <!-- Products Grid -->
           <div v-if="loading" class="bg-white p-16 text-center text-gray-400 rounded-lg shadow-sm border border-gray-200 text-xs">
-            Loading products catalog...
+            {{ t('products.loading') }}
           </div>
 
+          <div v-else-if="failed" class="gs-error" role="alert">
+            {{ t('common.loadFailed') }} <button @click="fetchProducts">{{ t('catalog.tryAgain') }}</button>
+          </div>
           <div v-else-if="products.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
             <ProductCard
               v-for="product in products"
@@ -155,13 +158,13 @@
             <svg class="w-16 h-16 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
             </svg>
-            <h4 class="font-bold text-gray-800 mb-1 text-sm">No products found</h4>
-            <p class="text-xs text-gray-500 mb-4">Try searching with different keywords or clear existing filters.</p>
+            <h4 class="font-bold text-gray-800 mb-1 text-sm">{{ t('products.noProducts') }}</h4>
+            <p class="text-xs text-gray-500 mb-4">{{ t('products.noProductsHint') }}</p>
             <button
               @click="resetFilters"
               class="bg-[#233a95] text-white px-6 py-2 rounded text-xs font-bold shadow-sm hover:bg-[#1a2b6b] transition"
             >
-              Reset Filters
+              {{ t('catalog.clearFilters') }}
             </button>
           </div>
         </div>
@@ -180,10 +183,12 @@ import type { CategoryItem } from '~/components/CategoryGrid.vue'
 const route = useRoute()
 const router = useRouter()
 const api = useApi()
+const { t } = useLanguage()
 
 const products = ref<ProductItem[]>([])
 const categories = ref<CategoryItem[]>([])
 const loading = ref(true)
+const failed = ref(false)
 
 const searchQuery = ref(String(route.query.q || ''))
 const selectedCategory = ref(String(route.query.category_id || ''))
@@ -203,6 +208,7 @@ const fetchCategories = async () => {
 }
 
 const fetchProducts = async () => {
+  failed.value = false
   loading.value = true
   try {
     const queryParams: Record<string, string> = {}
@@ -218,7 +224,7 @@ const fetchProducts = async () => {
       products.value = res.data
     }
   } catch (err) {
-    console.error('Error fetching products', err)
+    failed.value = true
   } finally {
     loading.value = false
   }

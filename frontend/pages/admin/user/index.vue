@@ -5,9 +5,9 @@
     <div class="admin-main min-w-0 flex-1 flex flex-col">
       <header class="admin-header">
         <div>
-          <div class="header-eyebrow">[GS] Game Store CONTROL PANEL</div>
-          <h1>User Management</h1>
-          <p>Kelola dan pantau seluruh akun yang terdaftar di [GS] Game Store</p>
+          <div class="header-eyebrow">{{ t('admin.controlPanel') }}</div>
+          <h1>{{ t('adminUsers.title') }}</h1>
+          <p>{{ t('adminUsers.description') }}</p>
         </div>
 
         <div class="header-icon">
@@ -22,9 +22,9 @@
       <main class="admin-content">
         <section class="welcome-panel">
           <div>
-            <span class="panel-label">ACCOUNT DIRECTORY</span>
-            <h2>Registered Users</h2>
-            <p>Informasi akun pengguna yang tersimpan dalam sistem toko.</p>
+            <span class="panel-label">{{ t('adminUsers.directory') }}</span>
+            <h2>{{ t('adminUsers.registered') }}</h2>
+            <p>{{ t('adminUsers.accountInfo') }}</p>
           </div>
           <div class="panel-decoration">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
@@ -44,9 +44,9 @@
               </svg>
             </div>
             <div>
-              <span>Total Pengguna</span>
+              <span>{{ t('dashboard.users') }}</span>
               <strong>{{ users.length }}</strong>
-              <small>Data hasil pencarian saat ini</small>
+              <small>{{ t('adminUsers.results') }}</small>
             </div>
           </div>
 
@@ -59,9 +59,9 @@
               </svg>
             </div>
             <div>
-              <span>Administrator</span>
+              <span>{{ t('dashboard.administrator') }}</span>
               <strong>{{ users.filter(user => user.role === 'admin').length }}</strong>
-              <small>Akun dengan akses admin</small>
+              <small>{{ t('adminUsers.adminAccess') }}</small>
             </div>
           </div>
 
@@ -74,9 +74,9 @@
               </svg>
             </div>
             <div>
-              <span>Pelanggan</span>
+              <span>{{ t('admin.customers') }}</span>
               <strong>{{ users.filter(user => user.role !== 'admin').length }}</strong>
-              <small>Akun pengguna biasa</small>
+              <small>{{ t('adminUsers.standard') }}</small>
             </div>
           </div>
         </section>
@@ -84,15 +84,15 @@
         <section class="users-section">
           <div class="section-heading">
             <div>
-              <h2>Daftar Pengguna</h2>
-              <p>Lihat informasi akun yang terdaftar di platform.</p>
+            <h2>{{ t('adminUsers.list') }}</h2>
+            <p>{{ t('adminUsers.listHint') }}</p>
             </div>
             <button class="refresh-button" type="button" @click="fetchUsers" :disabled="loading">
               <svg :class="{ spinning: loading }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20 7v5h-5M4 17v-5h5" />
                 <path d="M5.6 9a7 7 0 0 1 11.5-2L20 12M4 12l2.9 5a7 7 0 0 0 11.5-2" />
               </svg>
-              Refresh
+            {{ t('common.refresh') }}
             </button>
           </div>
 
@@ -106,15 +106,15 @@
                 v-model="searchQuery"
                 @input="fetchUsers"
                 type="text"
-                placeholder="Cari nama atau email pengguna..."
+              :placeholder="t('adminUsers.search')"
               />
-              <button v-if="searchQuery" type="button" @click="searchQuery = ''; fetchUsers()" aria-label="Hapus pencarian">
+            <button v-if="searchQuery" type="button" @click="searchQuery = ''; fetchUsers()" :aria-label="t('adminUsers.clear')">
                 &times;
               </button>
             </div>
 
             <div class="result-count">
-              Menampilkan <strong>{{ users.length }}</strong> pengguna
+            {{ t('adminUsers.showing') }} <strong>{{ users.length }}</strong> {{ (users.length === 1 ? t('header.user') : t('adminUsers.users')).toLowerCase() }}
             </div>
           </div>
 
@@ -124,12 +124,12 @@
                 <thead>
                   <tr>
                     <th class="id-column">ID</th>
-                    <th>Pengguna</th>
-                    <th>Email</th>
-                    <th>No. HP / WA</th>
-                    <th>Alamat</th>
-                    <th>Role</th>
-                    <th>Terdaftar</th>
+                <th>{{ t('header.user') }}</th>
+                <th>{{ t('register.email') }}</th>
+                <th>{{ t('adminUsers.phone') }}</th>
+                <th>{{ t('profile.address') }}</th>
+                <th>{{ t('adminUsers.role') }}</th>
+                <th>{{ t('adminUsers.joined') }}</th>
                   </tr>
                 </thead>
 
@@ -157,7 +157,7 @@
                     <td>
                       <span :class="['role-badge', u.role === 'admin' ? 'role-admin' : 'role-user']">
                         <span class="role-dot"></span>
-                        {{ u.role || 'user' }}
+                    {{ u.role === 'admin' ? t('header.admin') : !u.role || u.role === 'user' ? t('header.user') : u.role }}
                       </span>
                     </td>
 
@@ -167,7 +167,7 @@
                   <tr v-if="loading">
                     <td colspan="7" class="empty-state">
                       <div class="loading-indicator"></div>
-                      <span>Memuat data pengguna...</span>
+                  <span>{{ t('adminUsers.loading') }}</span>
                     </td>
                   </tr>
 
@@ -177,8 +177,8 @@
                         <circle cx="11" cy="11" r="7" />
                         <path d="m20 20-4-4M8 11h6" />
                       </svg>
-                      <strong>Tidak ada pengguna ditemukan</strong>
-                      <span>Coba gunakan kata kunci pencarian yang berbeda.</span>
+                    <strong>{{ t('adminUsers.empty') }}</strong>
+                    <span>{{ t('adminUsers.emptyHint') }}</span>
                     </td>
                   </tr>
                 </tbody>
@@ -187,8 +187,8 @@
           </div>
 
           <div class="table-footer">
-            <span>Data pengguna [GS] Game Store</span>
-            <span>{{ users.length }} akun ditampilkan</span>
+            <span>{{ t('adminUsers.footer') }}</span>
+            <span>{{ (users.length === 1 ? t('adminUsers.account') : t('adminUsers.accounts')).replace('{count}', String(users.length)) }}</span>
           </div>
         </section>
       </main>
@@ -202,7 +202,11 @@ import { useFormat } from '~/composables/useFormat'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
-const { formatDate } = useFormat()
+const { t, language } = useLanguage()
+const { formatDate: formatIndonesianDate } = useFormat()
+const formatDate = (value: string) => language.value === 'English' && value
+  ? new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  : formatIndonesianDate(value)
 
 const users = ref<any[]>([])
 const searchQuery = ref('')
@@ -226,7 +230,7 @@ const fetchUsers = async () => {
 
 onMounted(() => {
   if (!authStore.isAuthenticated || !authStore.isAdmin) {
-    navigateTo('/login')
+    navigateTo('/admin/login')
     return
   }
 

@@ -22,11 +22,11 @@
       <!-- FEATURED -->
       <section class="featured-section">
         <div class="section-heading">
-          <h1>Featured &amp; Recommended</h1>
+          <h1>{{ t('featuredTitle') }}</h1>
         </div>
 
         <div v-if="loading" class="featured-loading">
-          Loading store...
+          {{ t('loading') }}
         </div>
 
         <template v-else-if="selectedGame">
@@ -37,7 +37,7 @@
               v-if="featuredGames.length > 1"
               class="side-preview previous-preview"
               @click="previousFeatured"
-              aria-label="Previous game"
+              :aria-label="t('previousGame')"
             >
               <img
                 :src="featuredGames[previousIndex].header_image_url || featuredGames[previousIndex].cover_image_url"
@@ -76,10 +76,10 @@
 
                 <div class="review-line">
                   <span class="review-status">
-                    {{ Number(selectedGame.rating_count) > 0 ? 'User Reviews' : 'New Release' }}
+                    {{ Number(selectedGame.rating_count) > 0 ? t('userReviews') : t('newRelease') }}
                   </span>
                   <span v-if="Number(selectedGame.rating_count) > 0">
-                    ({{ selectedGame.rating_count }} Reviews)
+                    ({{ formatNumber(selectedGame.rating_count) }} {{ t('reviewsSuffix') }})
                   </span>
                 </div>
 
@@ -91,21 +91,21 @@
                     :alt="`${selectedGame.name} preview ${index + 1}`"
                   />
                   <div v-if="!featureImages.length" class="media-placeholder">
-                    Game preview
+                    {{ t('gamePreview') }}
                   </div>
                 </div>
 
                 <div class="feature-ranking">
                   <span>↗</span>
                   <div>
-                    <strong>Featured Game</strong>
-                    <p>Discover this game in the store</p>
+                    <strong>{{ t('featuredGame') }}</strong>
+                    <p>{{ t('discoverStore') }}</p>
                   </div>
                 </div>
 
                 <div class="feature-price">
                   <span v-if="selectedGame.is_free" class="free-label home-free-price">
-                    Free to Play
+                    {{ t('freeToPlay') }}
                   </span>
 
                   <template v-else-if="hasDiscount(selectedGame)">
@@ -132,20 +132,20 @@
 
             <div class="featured-info-bubble" :class="{ 'is-visible': isFeaturedHovered }">
               <strong class="info-game-title">{{ selectedGame.name }}</strong>
-              <div class="info-release">Release Date: {{ featuredReleaseDate }}</div>
+              <div class="info-release">{{ t('releaseDate') }}: {{ featuredReleaseDate }}</div>
               <p class="info-description">
-                {{ selectedGame.short_description || selectedGame.description || 'No description available.' }}
+                {{ selectedGame.short_description || selectedGame.description || t('noDescription') }}
               </p>
               <div class="info-reviews">
-                <strong>User Reviews</strong>
+                <strong>{{ t('userReviews') }}</strong>
                 <span v-if="Number(selectedGame.rating_count) > 0">
-                  {{ Number(selectedGame.rating_average).toFixed(1) }}/10 · {{ selectedGame.rating_count }} Reviews
+                  {{ formatRating(selectedGame.rating_average, selectedGame.rating_count) }} · {{ formatNumber(selectedGame.rating_count) }} {{ t('reviews') }}
                 </span>
-                <span v-else>No user reviews yet</span>
+                <span v-else>{{ t('noUserReviews') }}</span>
               </div>
               <div class="info-tags">
                 <span v-for="tag in selectedGame.tags || []" :key="tag.id">{{ tag.name }}</span>
-                <span v-if="!selectedGame.tags?.length">No tags</span>
+                <span v-if='!selectedGame.tags?.length'>{{ t('noTags') }}</span>
               </div>
             </div>
 
@@ -154,7 +154,7 @@
               v-if="featuredGames.length > 1"
               class="side-preview next-preview"
               @click="nextFeatured"
-              aria-label="Next game"
+              :aria-label="t('nextGame')"
             >
               <img
                 :src="featuredGames[nextIndex].header_image_url || featuredGames[nextIndex].cover_image_url"
@@ -170,29 +170,29 @@
               v-for="(game, index) in featuredGames"
               :key="game.id"
               :class="{ selected: selectedIndex === index }"
-              :aria-label="`Show ${game.name}`"
+              :aria-label="`${t('goToGame')} ${game.name}`"
               @click="selectedIndex = index"
             />
           </div>
         </template>
 
         <div v-else class="empty-featured">
-          <h2>No featured games yet</h2>
-          <p>Published games will appear here when available.</p>
-          <NuxtLink to="/games">Browse Games</NuxtLink>
+          <h2>{{ t('noFeatured') }}</h2>
+          <p>{{ t('publishedAppear') }}</p>
+          <NuxtLink to='/games'>{{ t('browseGames') }}</NuxtLink>
         </div>
       </section>
 
       <!-- DISCOUNTS -->
-      <section class="store-section">
+      <section id="discounts" class="store-section">
         <div class="section-heading">
-          <h2>Discounts &amp; Events</h2>
-          <NuxtLink to="/games">Explore the Store</NuxtLink>
+          <h2>{{ t('discountsTitle') }}</h2>
+          <NuxtLink to='/games'>{{ t('exploreStore') }}</NuxtLink>
         </div>
 
         <div v-if="specialOffers.length" class="home-carousel-block">
   <div class="home-carousel-shell">
-    <button type="button" class="home-carousel-arrow" aria-label="Previous discounts" @click="discountsIndex = (discountsIndex - 1 + specialOffers.length) % specialOffers.length">‹</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('previousDiscounts')" @click="discountsIndex = (discountsIndex - 1 + specialOffers.length) % specialOffers.length">‹</button>
     <div class="discounts-layout home-carousel-track">
       <NuxtLink
         v-for="(game, index) in visibleCarouselItems(specialOffers, discountsIndex, 5)"
@@ -204,7 +204,7 @@
         <div class="discount-image">
           <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
           <div v-else class="no-image">{{ game.name }}</div>
-          <span class="deal-label">{{ index === 2 ? "TODAY'S DEAL" : 'SPECIAL DEAL' }}</span>
+          <span class="deal-label">{{ index === 2 ? t('todaysDeal') : t('specialDeal') }}</span>
         </div>
         <div class="discount-info">
           <div class="home-price-row discount-price-row">
@@ -217,20 +217,20 @@
         </div>
       </NuxtLink>
     </div>
-    <button type="button" class="home-carousel-arrow" aria-label="Next discounts" @click="discountsIndex = (discountsIndex + 1) % specialOffers.length">›</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('nextDiscounts')" @click="discountsIndex = (discountsIndex + 1) % specialOffers.length">›</button>
   </div>
   <div v-if="specialOffers.length > 5" class="home-carousel-dots">
-    <button v-for="(_, dotIndex) in specialOffers" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: discountsIndex === dotIndex }" :aria-label="`Go to discount ${dotIndex + 1}`" @click="discountsIndex = dotIndex"></button>
+    <button v-for="(_, dotIndex) in specialOffers" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: discountsIndex === dotIndex }" :aria-label="`${t('discountsTitle')} ${dotIndex + 1}`" @click="discountsIndex = dotIndex"></button>
   </div>
 </div>        <div v-else class="empty-section">
-          No discounts available right now.
+          {{ t('noDiscounts') }}
         </div>
       </section>
 
       <!-- RECOMMENDED FRANCHISE -->
       <section v-if="authStore.isAuthenticated" class="store-section">
         <div class="section-heading">
-          <h2>Recommended Franchise</h2>
+          <h2>{{ t('franchiseTitle') }}</h2>
           <span v-if="franchiseName">{{ franchiseName }}</span>
         </div>
 
@@ -254,25 +254,25 @@
               <h3>{{ game.name }}</h3>
               <p>{{ game.developer || game.publisher || '[GS] Game Store Game' }}</p>
               <strong>
-                {{ game.is_free ? 'Free' : formatRupiah(hasDiscount(game) ? game.discount_price : game.price) }}
+                {{ game.is_free ? t('free') : formatRupiah(hasDiscount(game) ? game.discount_price : game.price) }}
               </strong>
             </div>
           </NuxtLink>
         </div>
 
         <div v-else class="empty-section">
-          No related games available yet.
+          {{ t('noRelatedGames') }}
         </div>
       </section>
 
       <!-- YOUR PERSONAL CALENDAR -->
-      <section v-if="authStore.isAuthenticated" class="store-section">
+      <section id="calendar" class="store-section">
   <div class="section-heading calendar-section-heading">
   <div class="calendar-heading-copy">
-    <h2>Your Personal Calendar</h2>
-    <span>A personalized-for-you list of new and upcoming games</span>
+    <h2>{{ t('calendarTitle') }}</h2>
+    <span>{{ t('calendarDescription') }}</span>
   </div>
-  <NuxtLink v-if="calendarAllGames.length" to="/games" class="calendar-explore-button">Explore More</NuxtLink>
+  <NuxtLink v-if="calendarAllGames.length" to="/games" class="calendar-explore-button">{{ t('exploreMore') }}</NuxtLink>
 </div>
 
   <div v-if="calendarAllGames.length" class="calendar-board">
@@ -282,7 +282,7 @@
         type="button"
         class="calendar-nav-arrow"
         :disabled="calendarPage === 0"
-        aria-label="Previous dates"
+        :aria-label="t('previousDates')"
         @click="calendarPage = 0"
       >‹</button>
       <div class="calendar-panels-scroll">
@@ -315,11 +315,11 @@
             </NuxtLink>
 
             <span v-if="panel.games.length > 2" class="calendar-more">
-              +{{ panel.games.length - 2 }} more
+              +{{ panel.games.length - 2 }} {{ t('more') }}
             </span>
 
             <span v-if="!panel.games.length" class="calendar-no-games">
-              No releases
+              {{ t('noReleases') }}
             </span>
           </div>
         </article>
@@ -329,7 +329,7 @@
         type="button"
         class="calendar-nav-arrow"
         :disabled="calendarPage === 1"
-        aria-label="Next dates"
+        :aria-label="t('nextDates')"
         @click="calendarPage = 1"
       >›</button>
     </div>
@@ -341,21 +341,21 @@
           type="button"
           class="calendar-page-capsule"
           :class="{ 'is-active': calendarPage === 0 }"
-          aria-label="Recently released dates"
+          :aria-label="t('recentlyReleasedDates')"
           @click="calendarPage = 0"
         ></button>
         <button
           type="button"
           class="calendar-page-capsule"
           :class="{ 'is-active': calendarPage === 1 }"
-          aria-label="Upcoming release dates"
+          :aria-label="t('upcomingReleaseDates')"
           @click="calendarPage = 1"
         ></button>
       </div></div>
   </div>
 
   <div v-else class="empty-section">
-    No release dates available.
+    {{ t('noReleaseDates') }}
   </div>
 </section>
 
@@ -363,8 +363,8 @@
 
       <section v-if="authStore.isAuthenticated" class="store-section steam-recommendations-section">
         <div class="section-heading">
-          <h2>Recommended Based on the Games You Play</h2>
-          <NuxtLink to="/games" class="recommendation-explore-button">Customize, Explore by Tag, &amp; More</NuxtLink>
+          <h2>{{ t('recommendedBasedTitle') }}</h2>
+          <NuxtLink to="/games" class="recommendation-explore-button">{{ t('customizeExploreTags') }}</NuxtLink>
         </div>
 
         <div class="recommendation-carousel">
@@ -372,7 +372,7 @@
             v-if="recommendationPool.length > 5"
             class="recommendation-arrow recommendation-arrow-left"
             type="button"
-            aria-label="Previous recommendations"
+            :aria-label="t('previousRecommendations')"
             @click="previousRecommendation"
           >
             ‹
@@ -395,7 +395,7 @@
                 <div v-else class="no-image">{{ game.name }}</div>
               </div>
               <div class="recommendation-feature-price">
-                <span v-if="game.is_free" class="home-free-price">Free To Play</span>
+                <span v-if="game.is_free" class="home-free-price">{{ t('freeToPlay') }}</span>
                 <div v-else-if="hasDiscount(game)" class="home-price-row">
                   <span class="home-discount">-{{ discountPercent(game) }}%</span>
                   <div class="home-price-bar">
@@ -412,7 +412,7 @@
             v-if="recommendationPool.length > 5"
             class="recommendation-arrow recommendation-arrow-right"
             type="button"
-            aria-label="Next recommendations"
+            :aria-label="t('nextRecommendations')"
             @click="nextRecommendation"
           >
             ›
@@ -428,7 +428,7 @@
             :key="game.id"
             type="button"
             :class="{ active: recommendationCarouselIndex === index }"
-            :aria-label="`Show recommendation ${index + 1}`"
+            :aria-label="`${t('showRecommendation')} ${index + 1}`"
             @click="recommendationCarouselIndex = index"
           />
         </div>
@@ -436,12 +436,12 @@
 
       <section v-if="authStore.isAuthenticated" class="store-section steam-recommendations-section">
         <div class="section-heading">
-          <h2>Because You Played {{ recommendationBaseGame?.name || 'These Games' }}</h2>
+          <h2>{{ t('becauseYouPlayed') }} {{ recommendationBaseGame?.name || t('theseGames') }}</h2>
         </div>
 
         <div v-if="becauseYouPlayedGames.length" class="home-carousel-block">
   <div class="home-carousel-shell">
-    <button type="button" class="home-carousel-arrow" aria-label="Previous games" @click="becausePlayedIndex = (becausePlayedIndex - 1 + becauseYouPlayedGames.length) % becauseYouPlayedGames.length">‹</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('previousGames')" @click="becausePlayedIndex = (becausePlayedIndex - 1 + becauseYouPlayedGames.length) % becauseYouPlayedGames.length">‹</button>
     <div class="because-played-grid home-carousel-track because-played-track">
       <NuxtLink v-for="game in visibleCarouselItems(becauseYouPlayedGames, becausePlayedIndex, 4)" :key="game.id" :to="`/games/${game.slug}`" class="because-played-card">
         <div class="because-played-image">
@@ -450,10 +450,10 @@
         </div>
         <div class="because-played-tags">
           <span v-for="genre in (game.genres || []).slice(0, 5)" :key="genre.id">{{ genre.name }}</span>
-          <span v-if="game.is_free">Free to Play</span>
+          <span v-if="game.is_free">{{ t('freeToPlay') }}</span>
         </div>
         <div class="because-played-footer">
-          <span v-if="game.is_free" class="home-free-price">Free To Play</span>
+          <span v-if="game.is_free" class="home-free-price">{{ t('freeToPlay') }}</span>
           <div v-else-if="hasDiscount(game)" class="home-price-row">
             <span class="home-discount">-{{ discountPercent(game) }}%</span>
             <div class="home-price-bar">
@@ -465,22 +465,22 @@
         </div>
       </NuxtLink>
     </div>
-    <button type="button" class="home-carousel-arrow" aria-label="Next games" @click="becausePlayedIndex = (becausePlayedIndex + 1) % becauseYouPlayedGames.length">›</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('nextGames')" @click="becausePlayedIndex = (becausePlayedIndex + 1) % becauseYouPlayedGames.length">›</button>
   </div>
   <div v-if="becauseYouPlayedGames.length > 4" class="home-carousel-dots">
-    <button v-for="(_, dotIndex) in becauseYouPlayedGames" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: becausePlayedIndex === dotIndex }" :aria-label="`Go to game ${dotIndex + 1}`" @click="becausePlayedIndex = dotIndex"></button>
+    <button v-for="(_, dotIndex) in becauseYouPlayedGames" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: becausePlayedIndex === dotIndex }" :aria-label="`${t('goToGame')} ${dotIndex + 1}`" @click="becausePlayedIndex = dotIndex"></button>
   </div>
 </div>        <div v-else class="empty-section">
-          More personalized recommendations will appear here.
+          {{ t('personalizedRecommendationsEmpty') }}
         </div>
       </section>
 
       <NuxtLink :to="authStore.isAuthenticated ? '/games' : '/login'" class="discovery-queue-banner">
         <div class="discovery-queue-content">
-          <span>Explore Your Discovery Queue</span>
-          <p>Discover your next favorite game from our collection</p>
+          <span>{{ t('discoveryQueueTitle') }}</span>
+          <p>{{ t('discoveryQueueDescription') }}</p>
         </div>
-          <div class="discovery-queue-action">{{ authStore.isAuthenticated ? 'Explore Games →' : 'Sign in' }}</div>
+          <div class="discovery-queue-action">{{ authStore.isAuthenticated ? t('exploreGames') + ' →' : t('discoverySignIn') }}</div>
       </NuxtLink>
 
       <div class="recommendation-tag-sections">
@@ -491,7 +491,7 @@
         >
           <div class="recommendation-tag-heading">
             <h2>{{ tagSection.name }}</h2>
-            <p>Recommended tag based on what you play</p>
+            <p>{{ t('recommendedTagDescription') }}</p>
           </div>
 
           <div class="recommendation-tag-content">
@@ -514,7 +514,7 @@
               <div class="recommendation-tag-info">
                 
                 
-                <span v-if="game.is_free" class="recommendation-tag-free">Free To Play</span>
+                <span v-if="game.is_free" class="recommendation-tag-free">{{ t('freeToPlay') }}</span>
                 <div v-else-if="hasDiscount(game)" class="recommendation-tag-price-row">
                   <span class="recommendation-tag-discount">-{{ discountPercent(game) }}%</span>
                   <div class="recommendation-tag-price-bar">
@@ -532,15 +532,15 @@
             :to="`/games?genre=${tagSection.slug}`"
             class="recommendation-tag-see-more"
           >
-            See More
+            {{ t('seeMore') }}
           </NuxtLink>
         </section>
       </div>
 <!-- POPULAR NEW RELEASES -->
       <section class="store-section popular-new-releases-section">
         <div class="steam-section-heading">
-          <h2>Popular New Releases</h2>
-          <NuxtLink to="/games">Browse All</NuxtLink>
+          <h2>{{ t('popularNewReleases') }}</h2>
+          <NuxtLink to="/games">{{ t('browseAll') }}</NuxtLink>
         </div>
 
         <div class="catalog-tabs">
@@ -551,7 +551,7 @@
             :class="{ active: selectedCatalogTab === tab.id }"
             @click="selectedCatalogTab = tab.id"
           >
-            {{ tab.label }}
+            {{ tab.label() }}
           </button>
         </div>
 
@@ -576,11 +576,11 @@
               </div>
               <div class="catalog-row-info">
                 <strong>{{ game.name }}</strong>
-                <span>{{ game.genres?.map(genre => genre.name).join(', ') || 'Digital Game' }}</span>
-                <small v-if="game.release_date">Released: {{ formatReleaseDate(game.release_date, 'month') }}</small>
+                <span>{{ game.genres?.map(genre => genre.name).join(', ') || t('digitalGame') }}</span>
+                <small v-if="game.release_date">{{ t('released') }} {{ formatReleaseDate(game.release_date, 'month') }}</small>
               </div>
               <div class="catalog-row-price">
-                <span v-if="game.is_free" class="home-free-price">Free To Play</span>
+                <span v-if="game.is_free" class="home-free-price">{{ t('freeToPlay') }}</span>
                 <div v-else-if="hasDiscount(game)" class="home-price-row">
                   <span class="home-discount">-{{ discountPercent(game) }}%</span>
                   <div class="home-price-bar">
@@ -593,17 +593,17 @@
             </NuxtLink>
 
             <div v-if="!catalogGames.length" class="empty-section">
-              No games available in this category.
+              {{ t('noGamesInCategory') }}
             </div>
           </div>
 
           <aside v-if="selectedCatalogGame" class="catalog-detail-panel">
             <NuxtLink :to="`/games/${selectedCatalogGame.slug}`" class="catalog-detail-link">
               <h3>{{ selectedCatalogGame.name }}</h3>
-              <p>Overall User Reviews</p>
+              <p>{{ t('overallUserReviews') }}</p>
               <strong class="catalog-rating">
-                {{ Number(selectedCatalogGame.rating_average || 0).toFixed(1) }} / 5
-                <span>({{ selectedCatalogGame.rating_count || 0 }} reviews)</span>
+              {{ formatRating(selectedCatalogGame.rating_average, selectedCatalogGame.rating_count) }}
+                <span v-if="selectedCatalogGame.rating_count">({{ formatNumber(selectedCatalogGame.rating_count) }} {{ t('reviews') }})</span>
               </strong>
               <div class="catalog-genre-tags">
                 <span v-for="genre in selectedCatalogGame.genres?.slice(0, 5)" :key="genre.id">
@@ -627,10 +627,10 @@
                 />
               </div>
               <p class="catalog-detail-description">
-                {{ selectedCatalogGame.short_description || selectedCatalogGame.description || 'Discover this game in the [GS] Game Store Store.' }}
+                {{ selectedCatalogGame.name }} - {{ t('availableOnGameStore') }}
               </p>
               <div class="catalog-detail-bottom">
-                <span v-if="selectedCatalogGame.is_free">Free To Play</span>
+                <span v-if="selectedCatalogGame.is_free">{{ t('freeToPlay') }}</span>
                 <strong v-else>{{ formatRupiah(hasDiscount(selectedCatalogGame) ? selectedCatalogGame.discount_price : selectedCatalogGame.price) }}</strong>
               </div>
             </NuxtLink>
@@ -638,31 +638,31 @@
         </div>
 
         <div class="popular-new-releases-see-more">
-          <span>See more:</span>
-          <NuxtLink to="/games?sort=latest">Popular New Releases</NuxtLink>
-          <span>or</span>
-          <NuxtLink to="/games">All New Releases</NuxtLink>
+          <span>{{ t('seeMoreLabel') }}</span>
+          <NuxtLink to="/games?sort=latest">{{ t('popularNewReleases') }}</NuxtLink>
+          <span>{{ t('or') }}</span>
+          <NuxtLink to="/games">{{ t('allNewReleases') }}</NuxtLink>
         </div>
       </section>
 
       <!-- BROWSE BY CATEGORY -->
       <section class="store-section browse-category-section">
         <div class="steam-section-heading">
-          <h2>Browse by Category</h2>
-          <NuxtLink to="/games">View All</NuxtLink>
+          <h2>{{ t('browseByCategory') }}</h2>
+          <NuxtLink to="/games">{{ t('viewAll') }}</NuxtLink>
         </div>
         <div class="home-carousel-block">
   <div class="home-carousel-shell">
-    <button type="button" class="home-carousel-arrow" aria-label="Previous categories" @click="categoryIndex = (categoryIndex - 1 + storeCategories.length) % storeCategories.length">‹</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('previousCategories')" @click="categoryIndex = (categoryIndex - 1 + storeCategories.length) % storeCategories.length">‹</button>
     <div class="category-card-grid home-carousel-track">
       <NuxtLink v-for="category in visibleCarouselItems(storeCategories, categoryIndex, 5)" :key="category.slug" :to="`/games?genre=${category.slug}`" class="store-category-card" :style="{ backgroundImage: category.image ? `linear-gradient(0deg, rgba(5,15,25,.75), rgba(5,15,25,.12)), url('${category.image}')` : '' }">
         <span>{{ category.name }}</span>
       </NuxtLink>
     </div>
-    <button type="button" class="home-carousel-arrow" aria-label="Next categories" @click="categoryIndex = (categoryIndex + 1) % storeCategories.length">›</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('nextCategories')" @click="categoryIndex = (categoryIndex + 1) % storeCategories.length">›</button>
   </div>
   <div v-if="storeCategories.length > 5" class="home-carousel-dots">
-    <button v-for="(_, dotIndex) in storeCategories" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: categoryIndex === dotIndex }" :aria-label="`Go to category ${dotIndex + 1}`" @click="categoryIndex = dotIndex"></button>
+    <button v-for="(_, dotIndex) in storeCategories" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: categoryIndex === dotIndex }" :aria-label="t('goToCategory').replace('{number}', String(dotIndex + 1))" @click="categoryIndex = dotIndex"></button>
   </div>
         </div>
       </section>
@@ -671,13 +671,13 @@
       <section v-if="authStore.isAuthenticated" class="store-section developer-spotlight-section">
         <div class="steam-section-heading">
           <div>
-            <h2>From Developers and Publishers You Know</h2>
-            <p>Creators from games in our store</p>
+            <h2>{{ t('developersPublishersTitle') }}</h2>
+            <p>{{ t('creatorsFromStore') }}</p>
           </div>
         </div>
         <div class="home-carousel-block">
           <div class="home-carousel-shell">
-            <button type="button" class="home-carousel-arrow" aria-label="Previous developers" @click="developerIndex = (developerIndex - 1 + developerSpotlights.length) % developerSpotlights.length">‹</button>
+            <button type="button" class="home-carousel-arrow" :aria-label="t('previousDevelopers')" @click="developerIndex = (developerIndex - 1 + developerSpotlights.length) % developerSpotlights.length">‹</button>
             <div class="developer-spotlight-grid home-carousel-track">
               <article v-for="studio in visibleCarouselItems(developerSpotlights, developerIndex, 5)" :key="studio.name" class="developer-spotlight-card">
   <NuxtLink :to="`/games/${studio.games[0].slug}`" class="developer-game-image">
@@ -698,12 +698,12 @@
     <strong class="developer-card-name">{{ studio.name }}</strong>
 
     <button type="button" @click="toggleFollowStudio(studio.name)">
-      {{ followedStudios.includes(studio.name) ? 'Following' : 'Follow' }}
+      {{ followedStudios.includes(studio.name) ? t('following') : t('follow') }}
     </button>
   </div>
 
   <div class="developer-game-price">
-  <span v-if="studio.games[0].is_free" class="home-free-price">Free</span>
+  <span v-if="studio.games[0].is_free" class="home-free-price">{{ t('free') }}</span>
   <div v-else-if="hasDiscount(studio.games[0])" class="home-price-row">
     <span class="home-discount">-{{ discountPercent(studio.games[0]) }}%</span>
     <div class="home-price-bar">
@@ -715,25 +715,25 @@
 </div>
 </article>
             </div>
-            <button type="button" class="home-carousel-arrow" aria-label="Next developers" @click="developerIndex = (developerIndex + 1) % developerSpotlights.length">›</button>
+            <button type="button" class="home-carousel-arrow" :aria-label="t('nextDevelopers')" @click="developerIndex = (developerIndex + 1) % developerSpotlights.length">›</button>
           </div>
           <div v-if="developerSpotlights.length > 5" class="home-carousel-dots">
-            <button v-for="(_, dotIndex) in developerSpotlights" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: developerIndex === dotIndex }" :aria-label="`Go to developer ${dotIndex + 1}`" @click="developerIndex = dotIndex"></button>
+            <button v-for="(_, dotIndex) in developerSpotlights" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: developerIndex === dotIndex }" :aria-label="t('goToDeveloper').replace('{number}', String(dotIndex + 1))" @click="developerIndex = dotIndex"></button>
           </div>
         </div>
       </section>
       <!-- COMMUNITY RECOMMENDS -->
-      <section v-if="authStore.isAuthenticated" class="store-section community-recommends-section">
+      <section v-if="authStore.isAuthenticated" id="community-reviews" class="store-section community-recommends-section">
         <div class="steam-section-heading">
-          <h2>The Community Recommends</h2>
-          <NuxtLink to="/games?sort=popular">Explore More Games</NuxtLink>
+          <h2>{{ t('communityRecommendsTitle') }}</h2>
+          <NuxtLink to="/games?sort=popular">{{ t('exploreMoreGames') }}</NuxtLink>
         </div>
 
         <div v-if="communityGames.length" class="community-featured-review">
   <div class="community-game-switcher">
-    <button type="button" @click="previousCommunityGame" aria-label="Previous game">‹</button>
-    <span>Game {{ communityIndex + 1 }} of {{ communityGames.length }}</span>
-    <button type="button" @click="nextCommunityGame" aria-label="Next game">›</button>
+    <button type="button" @click="previousCommunityGame" :aria-label="t('previousGame')">‹</button>
+<span>{{ t('gameOf').replace('{current}', formatNumber(communityIndex + 1)).replace('{total}', formatNumber(communityGames.length)) }}</span>
+    <button type="button" @click="nextCommunityGame" :aria-label="t('nextGame')">›</button>
   </div>
 
   <div class="community-review-layout">
@@ -753,9 +753,7 @@
       </NuxtLink>
 
       <div v-if="communityCurrentReview" class="community-review-panel">
-        <div class="community-review-score">
-          Recommended · Rating {{ communityCurrentReview.rating }}/5
-        </div>
+        <div class="community-review-score">{{ t('recommendedRating') }} {{ communityCurrentReview.rating }}/5</div>
 
         <p>
           {{
@@ -771,37 +769,37 @@
           class="community-read-review"
           @click="communityReviewExpanded = !communityReviewExpanded"
         >
-          {{ communityReviewExpanded ? 'Show less' : 'Read entire review' }}
+          {{ communityReviewExpanded ? t('showLess') : t('readEntireReview') }}
         </button>
 
         <div class="community-reviewer">
           <img
             v-if="communityCurrentReview.user.avatar"
             :src="communityCurrentReview.user.avatar"
-            :alt="communityCurrentReview.user.display_name || communityCurrentReview.user.name || 'Player'"
+            :alt="communityCurrentReview.user.display_name || communityCurrentReview.user.name || t('player')"
           />
           <div class="community-reviewer-details">
             <strong>
-              {{ communityCurrentReview.user.display_name || communityCurrentReview.user.name || 'Player' }}
+              {{ communityCurrentReview.user.display_name || communityCurrentReview.user.name || t('player') }}
             </strong>
             <span>{{ formatCommunityReviewDate(communityCurrentReview.created_at) }}</span>
           </div>
         </div>
 
         <div v-if="communityReviews.length > 1" class="community-review-navigation">
-          <button type="button" aria-label="Previous review" @click="moveCommunityReview(-1)">‹</button>
-          <span>{{ communityReviewIndex + 1 }} of {{ communityReviews.length }} reviews</span>
-          <button type="button" aria-label="Next review" @click="moveCommunityReview(1)">›</button>
+          <button type="button" :aria-label="t('previousReview')" @click="moveCommunityReview(-1)">‹</button>
+          <span>{{ communityReviewIndex + 1 }} / {{ communityReviews.length }} {{ t('reviewCount') }}</span>
+          <button type="button" :aria-label="t('nextReview')" @click="moveCommunityReview(1)">›</button>
         </div>
       </div>
 
       <div v-else class="community-review-panel">
-        <p v-if="communityReviewsLoading">Loading community reviews...</p>
-        <p v-else>No reviews submitted for this game yet.</p>
+        <p v-if="communityReviewsLoading">{{ t('loadingCommunityReviews') }}</p>
+        <p v-else>{{ t('noReviewsForGame') }}</p>
       </div>
 
       <div class="community-featured-price">
-        <span v-if="communityFeaturedGame.is_free">Free To Play</span>
+        <span v-if="communityFeaturedGame.is_free">{{ t('freeToPlay') }}</span>
         <template v-else-if="hasDiscount(communityFeaturedGame)">
           <del>{{ formatRupiah(communityFeaturedGame.price) }}</del>
           <strong>{{ formatRupiah(communityFeaturedGame.discount_price) }}</strong>
@@ -816,26 +814,26 @@
       :key="index"
       type="button"
       :class="{ active: index === communityIndex }"
-      :aria-label="`Go to game ${index + 1}`"
+:aria-label="t('goToGameNumber').replace('{number}', formatNumber(index + 1))"
       @click="selectCommunityGame(index)"
     ></button>
   </div>
 </div>
-<div v-else class="empty-section">No community recommendations available.</div>
+<div v-else class="empty-section">{{ t('noCommunityRecommendations') }}</div>
       </section>
       <!-- GAMES UNDER RP 90.000 -->
       <section v-if="budgetGames.length" class="store-section budget-games-section">
   <div class="steam-section-heading">
-    <h2>Under Rp 90 000</h2>
+    <h2>{{ t('under90k') }}</h2>
     <div class="budget-filter-controls">
-      <span>See more:</span>
-      <NuxtLink to="/games?max_price=90000">Under Rp 90 000</NuxtLink>
-      <NuxtLink to="/games?max_price=45000">Under Rp 45 000</NuxtLink>
+      <span>{{ t('seeMoreLabel') }}</span>
+      <NuxtLink to="/games?max_price=90000">{{ t('under90k') }}</NuxtLink>
+      <NuxtLink to="/games?max_price=45000">{{ t('under45k') }}</NuxtLink>
     </div>
   </div>
   <div class="home-carousel-block">
     <div class="home-carousel-shell">
-      <button type="button" class="home-carousel-arrow" aria-label="Previous budget games" @click="budgetIndex = (budgetIndex - 1 + budgetGames.length) % budgetGames.length">‹</button>
+      <button type="button" class="home-carousel-arrow" :aria-label="t('previousBudgetGames')" @click="budgetIndex = (budgetIndex - 1 + budgetGames.length) % budgetGames.length">‹</button>
       <div class="budget-games-row home-carousel-track">
         <NuxtLink v-for="game in visibleCarouselItems(budgetGames, budgetIndex, 5)" :key="game.id" :to="`/games/${game.slug}`" class="budget-game-card">
           <div class="budget-game-image">
@@ -855,10 +853,10 @@
           </div>
         </NuxtLink>
       </div>
-      <button type="button" class="home-carousel-arrow" aria-label="Next budget games" @click="budgetIndex = (budgetIndex + 1) % budgetGames.length">›</button>
+      <button type="button" class="home-carousel-arrow" :aria-label="t('nextBudgetGames')" @click="budgetIndex = (budgetIndex + 1) % budgetGames.length">›</button>
     </div>
     <div v-if="budgetGames.length > 5" class="home-carousel-dots">
-      <button v-for="(_, dotIndex) in budgetGames" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: budgetIndex === dotIndex }" :aria-label="`Go to budget game ${dotIndex + 1}`" @click="budgetIndex = dotIndex"></button>
+<button v-for="(_, dotIndex) in budgetGames" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: budgetIndex === dotIndex }" :aria-label="t('goToBudgetGame').replace('{number}', formatNumber(dotIndex + 1))" @click="budgetIndex = dotIndex"></button>
     </div>
   </div>
 </section><div v-if="errorMessage" class="error-message">
@@ -875,6 +873,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 
 const authStore = useAuthStore()
+const { t } = useLanguage() // Mengatur terjemahan halaman Store
 
 interface GameGenre {
   id: number
@@ -943,7 +942,7 @@ interface SlideListResponse {
 }
 
 const { apiFetch } = useApi()
-const { formatRupiah, calcDiscountPercent } = useFormat()
+const { formatRupiah, calcDiscountPercent, locale, formatRating, formatNumber } = useFormat()
 
 const featuredGames = ref<Game[]>([])
 const newReleases = ref<Game[]>([])
@@ -974,7 +973,7 @@ const featuredReleaseDate = computed(() => {
   if (!value) return 'Belum diumumkan'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Belum diumumkan'
-  return new Intl.DateTimeFormat('id-ID', {
+  return new Intl.DateTimeFormat(locale.value, {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
@@ -1098,8 +1097,8 @@ const formatCalendarPanelDate = (
   part: 'weekday' | 'date'
 ) => {
   return part === 'weekday'
-    ? new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date)
-    : new Intl.DateTimeFormat('en-GB', {
+    ? new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(date)
+    : new Intl.DateTimeFormat(locale.value, {
         day: '2-digit',
         month: '2-digit'
       }).format(date)
@@ -1194,11 +1193,11 @@ const nextRecommendation = () => {
     (recommendationCarouselIndex.value + 1) % length
 }
 const catalogTabs = [
-  { id: 'new', label: 'Popular New Releases' },
-  { id: 'top', label: 'Top Sellers' },
-  { id: 'upcoming', label: 'Popular Upcoming' },
-  { id: 'specials', label: 'Specials' },
-  { id: 'free', label: 'Trending Free' }
+  { id: 'new', label: () => t('popularNewReleases') },
+  { id: 'top', label: () => t('topSellersTab') },
+  { id: 'upcoming', label: () => t('popularUpcoming') },
+  { id: 'specials', label: () => t('specialsTab') },
+  { id: 'free', label: () => t('trendingFree') }
 ] as const
 
 type CatalogTabId = typeof catalogTabs[number]['id']
@@ -1380,7 +1379,7 @@ const loadCommunityReviews = async () => {
 const formatCommunityReviewDate = (date: string) => {
   const value = new Date(date)
   if (Number.isNaN(value.getTime())) return ''
-  return new Intl.DateTimeFormat('id-ID', {
+  return new Intl.DateTimeFormat(locale.value, {
     day: 'numeric',
     month: 'short',
     year: 'numeric'
@@ -1435,8 +1434,8 @@ const formatReleaseDate = (value?: string, part: 'day' | 'month' = 'day') => {
   if (Number.isNaN(date.getTime())) return ''
 
   return part === 'day'
-    ? new Intl.DateTimeFormat('id-ID', { day: '2-digit' }).format(date)
-    : new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(date)
+    ? new Intl.DateTimeFormat(locale.value, { day: '2-digit' }).format(date)
+    : new Intl.DateTimeFormat(locale.value, { month: 'short', year: 'numeric' }).format(date)
 }
 
 const featureImages = computed(() => {
@@ -1663,7 +1662,7 @@ onUnmounted(() => {
 .featured-info-bubble {
   position: absolute;
   top: 20px;
-  right: max(-310px, calc((1200px - 100vw) / 2));
+  right: max(-310px, calc((1240px - 100vw) / 2));
   left: auto;
   z-index: 5;
   width: 290px;

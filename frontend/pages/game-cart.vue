@@ -5,26 +5,30 @@
 
     <main class="game-cart-container">
       <div class="breadcrumb">
-        <NuxtLink to="/">STORE</NuxtLink>
+        <NuxtLink to="/games">{{ t('footer.store') }}</NuxtLink>
         <span>/</span>
-        <span>YOUR CART</span>
+        <span>{{ t('gameCart.breadcrumb') }}</span>
       </div>
 
-      <h1>YOUR GAME CART</h1>
+      <h1>{{ t('gameCart.title') }}</h1>
 
       <div v-if="!authStore.isAuthenticated" class="empty-state">
-        <h2>Sign in to view your cart</h2>
-        <NuxtLink to="/login" class="primary-button">Sign In</NuxtLink>
+        <h2>{{ t('gameCart.signInTitle') }}</h2>
+        <NuxtLink to="/login" class="primary-button">{{ t('header.signIn') }}</NuxtLink>
       </div>
 
       <div v-else-if="loading" class="empty-state">
-        Loading your game cart...
+        {{ t('gameCart.loading') }}
       </div>
 
+      <div v-else-if="failed" class="empty-state" role="alert">
+        <p>{{ t('gameCart.loadError') }}</p>
+        <button class="primary-button" @click="fetchCart">{{ t('catalog.tryAgain') }}</button>
+      </div>
       <div v-else-if="items.length === 0" class="empty-state">
-        <h2>Your game cart is empty</h2>
-        <p>Discover games and add them to your cart.</p>
-        <NuxtLink to="/games" class="primary-button">Browse Games</NuxtLink>
+        <h2>{{ t('gameCart.emptyTitle') }}</h2>
+        <p>{{ t('gameCart.emptyDescription') }}</p>
+        <NuxtLink to="/games" class="primary-button">{{ t('browseGames') }}</NuxtLink>
       </div>
 
       <div v-else class="cart-layout">
@@ -32,49 +36,51 @@
           <article v-for="item in items" :key="item.id" class="cart-item">
             <img
               :src="item.game?.header_image_url || item.game?.cover_image_url || fallbackImage"
-              :alt="item.game?.name || 'Game'"
+              :alt="item.game?.name || t('wishlist.gameFallback')"
               @error="onImageError"
             />
 
             <div class="game-info">
-              <NuxtLink :to="`/games/${item.game?.slug}`">
-                {{ item.game?.name || 'Unknown game' }}
+              <NuxtLink v-if="item.game?.status === 'published'" :to="`/games/${item.game.slug}`">
+                {{ item.game?.name || t('gameCart.unknownGame') }}
               </NuxtLink>
-              <p>{{ item.game?.developer || 'Game' }}</p>
+              <p v-else>{{ t('gameCart.unavailable') }}</p>
+              <p>{{ item.game?.developer || t('library.unknownDeveloper') }}</p>
               <button
                 type="button"
                 class="remove-button"
-                :disabled="removingId === item.id"
+                :disabled="removingId !== null"
                 @click="removeItem(item.id)"
               >
-                {{ removingId === item.id ? 'Removing...' : 'Remove' }}
+                {{ removingId === item.id ? t('gameCart.removing') : t('gameCart.remove') }}
               </button>
             </div>
 
-            <div class="game-price">
-              <span v-if="item.game?.discount_price > 0" class="old-price">
-                {{ formatRupiah(item.game.price) }}
+            <div v-if="item.game?.status === 'published'" class="game-price">
+              <span v-if="item.game && !item.game.is_free && priceOf(item.game) < item.game.price" class="old-price">
+                {{ formatRupiah(item.game.price * item.quantity) }}
               </span>
-              <strong>{{ formatRupiah(priceOf(item.game)) }}</strong>
+              <span v-if="item.quantity > 1">× {{ item.quantity }}</span>
+              <strong>{{ item.game?.is_free ? t('free') : formatRupiah(priceOf(item.game) * item.quantity) }}</strong>
             </div>
           </article>
         </section>
 
         <aside class="cart-summary">
-          <h2>ORDER SUMMARY</h2>
+          <h2>{{ t('gameCart.summaryTitle') }}</h2>
           <div class="summary-line">
-            <span>Games</span>
+            <span>{{ t('gameCart.gamesLabel') }}</span>
             <strong>{{ items.length }}</strong>
           </div>
           <div class="summary-line total">
-            <span>Estimated total</span>
-            <strong>{{ formatRupiah(subtotal) }}</strong>
+            <span>{{ t('gameCart.estimatedTotal') }}</span>
+            <strong>{{ unavailable ? '—' : formatRupiah(subtotal) }}</strong>
           </div>
-          <NuxtLink to="/game-checkout" class="checkout-button">
-            Continue to Checkout
+          <NuxtLink v-if="removingId === null && !unavailable" to="/game-checkout" class="checkout-button">
+            {{ t('gameCart.continueCheckout') }}
           </NuxtLink>
           <NuxtLink to="/games" class="continue-link">
-            Continue Shopping
+            {{ t('gameCart.continueShopping') }}
           </NuxtLink>
         </aside>
       </div>
@@ -91,6 +97,7 @@ import { useFormat } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
 
 interface CartGame {
+  status: string
   id: number
   name: string
   slug: string
@@ -110,31 +117,31 @@ interface GameCartItem {
 
 const authStore = useAuthStore()
 const api = useApi()
-const { formatRupiah } = useFormat()
+const { formatRupiah, gamePrice: priceOf } = useFormat()
 const toast = useToast()
+const { t } = useLanguage()
 
 const items = ref<GameCartItem[]>([])
 const loading = ref(true)
 const removingId = ref<number | null>(null)
-const fallbackImage = 'https://placehold.co/460x215?text=Game'
+const fallbackImage = '/game-placeholder.svg'
+const unavailable = computed(() => items.value.some(item => item.game?.status !== 'published'))
 
-const priceOf = (game?: CartGame) => {
-  if (!game || game.is_free) return 0
-  return game.discount_price > 0 ? game.discount_price : game.price
-}
+const failed = ref(false)
 
 const subtotal = computed(() =>
-  items.value.reduce((total, item) => total + priceOf(item.game), 0)
+  items.value.reduce((total, item) => total + priceOf(item.game) * item.quantity, 0)
 )
 
 async function fetchCart() {
+  failed.value = false
   loading.value = true
   try {
     const response = await api.get<any>('/game-cart')
     const data = response?.data
     items.value = Array.isArray(data) ? data : []
   } catch (error: any) {
-    toast.error(error?.data?.message || 'Gagal mengambil keranjang game.')
+    failed.value = true
   } finally {
     loading.value = false
   }
@@ -147,9 +154,9 @@ async function removeItem(id: number) {
   try {
     await api.delete(`/game-cart/${id}`)
     items.value = items.value.filter(item => item.id !== id)
-    toast.success('Game berhasil dihapus dari keranjang.')
+    toast.success(t('gameCart.removeSuccess'))
   } catch (error: any) {
-    toast.error(error?.data?.message || 'Gagal menghapus game.')
+    toast.error(error?.data?.message || t('gameCart.removeError'))
   } finally {
     removingId.value = null
   }
@@ -157,7 +164,7 @@ async function removeItem(id: number) {
 
 function onImageError(event: Event) {
   const image = event.target as HTMLImageElement
-  image.src = fallbackImage
+  if (image.getAttribute('src') !== fallbackImage) image.src = fallbackImage
 }
 
 onMounted(async () => {

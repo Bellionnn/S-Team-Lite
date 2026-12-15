@@ -15,6 +15,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func (h *GameTransactionHandler) AutoCancelExpiredOrders() {
@@ -34,7 +35,10 @@ func NewGameTransactionHandler() *GameTransactionHandler {
 }
 
 func gamePrice(game *models.Game) uint64 {
-	if game.DiscountPrice > 0 {
+	if game.IsFree {
+		return 0
+	}
+	if game.DiscountPrice > 0 && game.DiscountPrice < game.Price {
 		return game.DiscountPrice
 	}
 	return game.Price
@@ -84,9 +88,6 @@ func (h *GameTransactionHandler) Checkout(c *gin.Context) {
 		}
 
 		price := gamePrice(cart.Game)
-		if cart.Game.IsFree {
-			price = 0
-		}
 		subtotal := price * uint64(cart.Quantity)
 		total += subtotal
 
@@ -115,6 +116,26 @@ func (h *GameTransactionHandler) Checkout(c *gin.Context) {
 		tx.Rollback()
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal membuat transaksi"})
 		return
+	}
+
+	if total == 0 {
+		transaction.Status = "paid"
+		if err := tx.Save(&transaction).Error; err != nil {
+			tx.Rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal memperbarui status transaksi"})
+			return
+		}
+		for _, item := range items {
+			libraryItem := models.GameLibrary{
+				UserID: transaction.UserID,
+				GameID: item.GameID,
+			}
+			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&libraryItem).Error; err != nil {
+				tx.Rollback()
+				c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal menambahkan game ke Library"})
+				return
+			}
+		}
 	}
 
 	if err := tx.Where("user_id = ?", userID).Delete(&models.GameCartItem{}).Error; err != nil {

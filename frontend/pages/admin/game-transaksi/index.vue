@@ -5,30 +5,30 @@
     <main class="admin-main">
       <header class="page-header">
         <div>
-          <div class="header-eyebrow">[GS] Game Store CONTROL PANEL</div>
-          <h1>Game Orders</h1>
-          <p>Manage digital game purchases and payment verification.</p>
+          <div class="header-eyebrow">{{ t('admin.controlPanel') }}</div>
+          <h1>{{ t('admin.gameOrders') }}</h1>
+          <p>{{ t('adminOrders.description') }}</p>
         </div>
         <button
           @click="fetchOrders"
           class="refresh-button px-5 py-3 rounded-lg border-2 border-[#121212] shadow-[3px_3px_0_#121212] bg-[#E60012] hover:bg-[#C90010] text-[#121212] text-sm font-bold transition"
         >
-          ↻ Refresh Orders
+          ↻ {{ t('adminOrders.refresh') }}
         </button>
       </header>
 
       <section class="page-content">
         <div class="stats-grid">
           <div class="stat-card">
-            <span>Total Orders</span>
+          <span>{{ t('admin.totalOrders') }}</span>
             <strong>{{ orders.length }}</strong>
           </div>
           <div class="stat-card">
-            <span>Pending Payment</span>
+          <span>{{ t('adminOrders.pendingPayment') }}</span>
             <strong>{{ countStatus('pending') }}</strong>
           </div>
           <div class="stat-card">
-            <span>Paid Orders</span>
+          <span>{{ t('adminOrders.paidOrders') }}</span>
             <strong>{{ countStatus('paid') }}</strong>
           </div>
         </div>
@@ -36,14 +36,14 @@
         <section class="orders-panel">
           <div class="panel-heading">
             <div>
-              <h2>Digital Transactions</h2>
-              <p>Review game purchases and update their payment status.</p>
+            <h2>{{ t('adminOrders.transactions') }}</h2>
+            <p>{{ t('adminOrders.hint') }}</p>
             </div>
             <select v-model="selectedStatus">
-              <option value="all">All Statuses</option>
-              <option value="pending">Pending</option>
-              <option value="paid">Paid</option>
-              <option value="cancelled">Cancelled</option>
+            <option value="all">{{ t('adminOrders.allStatuses') }}</option>
+            <option value="pending">{{ t('gameOrders.tabPending') }}</option>
+            <option value="paid">{{ t('gameOrders.tabPaid') }}</option>
+            <option value="cancelled">{{ t('gameOrders.tabCancelled') }}</option>
             </select>
           </div>
 
@@ -51,13 +51,13 @@
             <table>
               <thead>
                 <tr>
-                  <th>Invoice</th>
-                  <th>Customer</th>
-                  <th>Games</th>
-                  <th>Payment</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                  <th>Action</th>
+                <th>{{ t('gameCheckout.invoice') }}</th>
+                <th>{{ t('admin.customer') }}</th>
+                <th>{{ t('admin.games') }}</th>
+                <th>{{ t('orders.payment') }}</th>
+                <th>{{ t('gameCheckout.total') }}</th>
+                <th>{{ t('gameCheckout.status') }}</th>
+                <th>{{ t('common.action') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -66,17 +66,17 @@
                     <strong class="invoice">{{ order.invoice_number }}</strong>
                     <small>#{{ order.id }}</small>
                   </td>
-                  <td>{{ order.user?.name || order.user?.email || 'User #' + order.user_id }}</td>
+                <td>{{ order.user?.name || order.user?.email || t('header.user') + ' #' + order.user_id }}</td>
                   <td>
                     <div v-for="item in order.items" :key="item.id" class="game-item">
                       {{ item.game_name }} <small>× {{ item.quantity }}</small>
                     </div>
                   </td>
-                  <td>{{ order.payment_method }}</td>
+                <td>{{ paymentLabel(order.payment_method) }}</td>
                   <td class="amount">{{ rupiah(order.total_amount) }}</td>
                   <td>
                     <span :class="['status', 'status-' + order.status]">
-                      {{ order.status }}
+                    {{ statusLabel(order.status) }}
                     </span>
                   </td>
                   <td>
@@ -85,13 +85,14 @@
                       class="action-button"
                       @click="openUpdate(order)"
                     >
-                      Update
+                    {{ t('adminOrders.update') }}
                     </button>
                     <span v-else class="muted">—</span>
                   </td>
                 </tr>
-                <tr v-if="filteredOrders.length === 0">
-                  <td colspan="7" class="empty">No game orders found.</td>
+                <tr v-if="loading || failed"><td colspan="7" class="empty">{{ t(loading ? 'genres.loading' : 'common.loadFailed') }}</td></tr>
+                <tr v-else-if="filteredOrders.length === 0">
+                <td colspan="7" class="empty">{{ t('adminOrders.empty') }}</td>
                 </tr>
               </tbody>
             </table>
@@ -102,24 +103,24 @@
 
     <div v-if="activeOrder" class="modal-overlay" @click.self="activeOrder = null">
       <section class="modal">
-        <h2>Update Game Order</h2>
+        <h2>{{ t('adminOrders.updateTitle') }}</h2>
         <p class="invoice">{{ activeOrder.invoice_number }}</p>
 
-        <label for="order-status">Transaction Status</label>
+        <label for="order-status">{{ t('adminOrders.status') }}</label>
         <select id="order-status" v-model="newStatus">
-          <option value="pending">Pending</option>
-          <option value="paid">Paid — Add games to Library</option>
-          <option value="cancelled">Cancelled</option>
+          <option value="pending">{{ t('gameOrders.tabPending') }}</option>
+          <option value="paid">{{ t('adminOrders.addToLibrary') }}</option>
+          <option value="cancelled">{{ t('gameOrders.tabCancelled') }}</option>
         </select>
 
         <p class="warning" v-if="newStatus === 'paid'">
-          Confirm only after verifying the customer's payment.
+          {{ t('adminOrders.verify') }}
         </p>
 
         <div class="modal-actions">
-          <button class="cancel-button" @click="activeOrder = null">Cancel</button>
+          <button class="cancel-button" @click="activeOrder = null">{{ t('profile.cancel') }}</button>
           <button class="save-button" :disabled="saving" @click="saveStatus">
-            {{ saving ? 'Saving...' : 'Save Status' }}
+            {{ saving ? t('common.saving') : t('adminOrders.save') }}
           </button>
         </div>
       </section>
@@ -134,8 +135,19 @@ import { useFormat } from '~/composables/useFormat'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
-const { formatRupiah } = useFormat()
+const { formatRupiah, paymentLabel } = useFormat()
 const toast = useToast()
+const { t } = useLanguage()
+
+const statusLabel = (status: string) => {
+  switch (status) {
+    case 'pending': return t('gameOrders.tabPending')
+    case 'paid': return t('gameOrders.tabPaid')
+    case 'cancelled': return t('gameOrders.tabCancelled')
+    default: return status
+  }
+}
+
 
 const orders = ref<any[]>([])
 const selectedStatus = ref('all')
@@ -153,12 +165,19 @@ const filteredOrders = computed(() => {
 const countStatus = (status: string) =>
   orders.value.filter(order => order.status === status).length
 
+const loading = ref(false)
+const failed = ref(false)
 const fetchOrders = async () => {
+  if (loading.value) return
+  loading.value = true
+  failed.value = false
   try {
     const res: any = await apiFetch('/admin/game-orders')
     orders.value = res.data || []
   } catch (err: any) {
-    toast.error(err.data?.message || 'Gagal mengambil transaksi game', 'Error')
+    failed.value = true
+  } finally {
+    loading.value = false
   }
 }
 
@@ -179,9 +198,9 @@ const saveStatus = async () => {
 
     activeOrder.value = null
     await fetchOrders()
-    toast.success('Status transaksi game berhasil diperbarui', 'Game Orders')
+    toast.success(t('adminOrders.updated'), t('admin.gameOrders'))
   } catch (err: any) {
-    toast.error(err.data?.message || 'Gagal memperbarui transaksi game', 'Error')
+    toast.error(err.data?.message || t('adminOrders.updateError'), t('common.error'))
   } finally {
     saving.value = false
   }
@@ -189,7 +208,7 @@ const saveStatus = async () => {
 
 onMounted(() => {
   if (!authStore.isAuthenticated || !authStore.isAdmin) {
-    navigateTo('/login')
+    navigateTo('/admin/login')
     return
   }
   fetchOrders()

@@ -26,6 +26,7 @@ type Game struct {
 	Tags             []Tag             `gorm:"many2many:game_tags;" json:"tags,omitempty"`
 	Media            []GameMedia       `gorm:"foreignKey:GameID" json:"media,omitempty"`
 	Requirements     []GameRequirement `gorm:"foreignKey:GameID" json:"requirements,omitempty"`
+	IsOwned          bool              `gorm:"-" json:"is_owned,omitempty"`
 	CreatedAt        time.Time         `json:"created_at"`
 	UpdatedAt        time.Time         `json:"updated_at"`
 }

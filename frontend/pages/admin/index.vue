@@ -5,21 +5,21 @@
     <div class="dashboard-main">
       <header class="dashboard-header">
         <div>
-          <div class="header-eyebrow">[GS] Game Store CONTROL PANEL</div>
-          <h1>Store Dashboard</h1>
-          <p>Overview and performance of your digital game store</p>
+          <div class="header-eyebrow">{{ t('admin.controlPanel') }}</div>
+          <h1>{{ t('dashboard.title') }}</h1>
+          <p>{{ t('dashboard.description') }}</p>
         </div>
 
         <div class="header-account">
-          <span class="api-status">
+            <span v-if="loaded" class="api-status">
             <span class="status-dot"></span>
-            Server API Online
+            {{ t('dashboard.online') }}
           </span>
           <div class="account-info">
             <div class="account-avatar">A</div>
             <div>
-              <strong>{{ authStore.user?.name || 'Administrator' }}</strong>
-              <span>Store Administrator</span>
+              <strong>{{ authStore.user?.name || t('dashboard.administrator') }}</strong>
+              <span>{{ t('dashboard.storeAdmin') }}</span>
             </div>
           </div>
         </div>
@@ -28,9 +28,9 @@
       <main class="dashboard-content">
         <section class="welcome-panel">
           <div>
-            <span class="welcome-label">STORE OVERVIEW</span>
-            <h2>Welcome back, Administrator</h2>
-            <p>Manage your games, customers, and store activity from one place.</p>
+          <span class="welcome-label">{{ t('admin.overview').toUpperCase() }}</span>
+          <h2>{{ t('dashboard.welcome') }}</h2>
+          <p>{{ t('dashboard.welcomeHint') }}</p>
           </div>
           <div class="welcome-decoration">
             <span class="decoration-circle circle-one"></span>
@@ -39,10 +39,14 @@
           </div>
         </section>
 
-        <section class="stats-grid">
+        <div v-if="failed" class="gs-error" role="alert">
+          {{ t('common.loadFailed') }} <button @click="fetchStats">{{ t('catalog.tryAgain') }}</button>
+        </div>
+        <p v-else-if="!loaded" role="status">{{ t('genres.loading') }}</p>
+        <section v-else class="stats-grid">
           <article class="stat-card revenue-card">
             <div class="stat-top">
-              <span class="stat-label">TOTAL REVENUE</span>
+            <span class="stat-label">{{ t('dashboard.revenue') }}</span>
               <div class="stat-icon revenue-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M12 2v20m5-15H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
@@ -50,12 +54,12 @@
               </div>
             </div>
             <h3>{{ formatRupiah(stats.total_revenue) }}</h3>
-            <p>From completed orders</p>
+          <p>{{ t('dashboard.revenueHint') }}</p>
           </article>
 
           <article class="stat-card">
             <div class="stat-top">
-              <span class="stat-label">TOTAL ORDERS</span>
+            <span class="stat-label">{{ t('admin.totalOrders').toUpperCase() }}</span>
               <div class="stat-icon orders-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M4 4h16l-1.5 16h-13L4 4Z"/>
@@ -64,12 +68,12 @@
               </div>
             </div>
             <h3>{{ stats.total_transactions }}</h3>
-            <p>Customer checkouts</p>
+          <p>{{ t('dashboard.ordersHint') }}</p>
           </article>
 
           <article class="stat-card">
             <div class="stat-top">
-              <span class="stat-label">TOTAL CATALOG ITEMS</span>
+            <span class="stat-label">{{ t('dashboard.items') }}</span>
               <div class="stat-icon games-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <rect x="3" y="5" width="18" height="14" rx="3"/>
@@ -78,12 +82,12 @@
               </div>
             </div>
             <h3>{{ stats.total_products }}</h3>
-            <p>Items registered in catalog</p>
+          <p>{{ t('dashboard.itemsHint') }}</p>
           </article>
 
           <article class="stat-card">
             <div class="stat-top">
-              <span class="stat-label">TOTAL USERS</span>
+            <span class="stat-label">{{ t('dashboard.users') }}</span>
               <div class="stat-icon users-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -93,15 +97,15 @@
               </div>
             </div>
             <h3>{{ stats.total_users }}</h3>
-            <p>Registered members</p>
+          <p>{{ t('dashboard.usersHint') }}</p>
           </article>
         </section>
 
         <section class="section-block">
           <div class="section-heading">
             <div>
-              <span class="section-eyebrow">QUICK ACCESS</span>
-              <h2>Store Management</h2>
+          <span class="section-eyebrow">{{ t('dashboard.quickAccess') }}</span>
+          <h2>{{ t('dashboard.management') }}</h2>
             </div>
           </div>
 
@@ -114,8 +118,8 @@
                 </svg>
               </div>
               <div class="action-copy">
-                <strong>Game Management</strong>
-                <span>Add, edit, and publish games</span>
+              <strong>{{ t('dashboard.games') }}</strong>
+              <span>{{ t('dashboard.gamesHint') }}</span>
               </div>
               <span class="action-arrow">→</span>
             </NuxtLink>
@@ -128,13 +132,13 @@
                 </svg>
               </div>
               <div class="action-copy">
-                <strong>Genre Management</strong>
-                <span>Organize game genres</span>
+              <strong>{{ t('admin.genreManagement') }}</strong>
+              <span>{{ t('dashboard.genresHint') }}</span>
               </div>
               <span class="action-arrow">→</span>
             </NuxtLink>
 
-            <NuxtLink to="/admin/transaksi" class="action-card">
+            <NuxtLink to="/admin/game-transaksi" class="action-card">
               <div class="action-icon order-action">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                   <path d="M8 6h13M8 12h13M8 18h13"/>
@@ -142,8 +146,8 @@
                 </svg>
               </div>
               <div class="action-copy">
-                <strong>Order Management</strong>
-                <span>Review customer transactions</span>
+              <strong>{{ t('dashboard.orders') }}</strong>
+              <span>{{ t('dashboard.reviewOrders') }}</span>
               </div>
               <span class="action-arrow">→</span>
             </NuxtLink>
@@ -157,8 +161,8 @@
                 </svg>
               </div>
               <div class="action-copy">
-                <strong>Promo Slides</strong>
-                <span>Manage store promotional banners</span>
+              <strong>{{ t('dashboard.promos') }}</strong>
+              <span>{{ t('dashboard.promosHint') }}</span>
               </div>
               <span class="action-arrow">→</span>
             </NuxtLink>
@@ -168,11 +172,11 @@
         <section class="transactions-panel">
           <div class="panel-heading">
             <div>
-              <span class="section-eyebrow">LATEST ACTIVITY</span>
-              <h2>Recent Transactions</h2>
+            <span class="section-eyebrow">{{ t('dashboard.activity') }}</span>
+            <h2>{{ t('dashboard.recent') }}</h2>
             </div>
-            <NuxtLink to="/admin/transaksi" class="view-all">
-              View All <span>→</span>
+            <NuxtLink to="/admin/game-transaksi" class="view-all">
+            {{ t('viewAll') }} <span>→</span>
             </NuxtLink>
           </div>
 
@@ -180,36 +184,36 @@
             <table>
               <thead>
                 <tr>
-                  <th>INVOICE</th>
-                  <th>CUSTOMER</th>
-                  <th>PAYMENT</th>
-                  <th>AMOUNT</th>
-                  <th>STATUS</th>
-                  <th>DATE</th>
+                <th>{{ t('gameCheckout.invoice').toUpperCase() }}</th>
+                <th>{{ t('admin.customer').toUpperCase() }}</th>
+                <th>{{ t('gameCheckout.payment') }}</th>
+                <th>{{ t('dashboard.amount') }}</th>
+                <th>{{ t('gameCheckout.status').toUpperCase() }}</th>
+                <th>{{ t('dashboard.date') }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="t in recentTransactions" :key="t.id">
-                  <td class="invoice-cell">{{ t.invoice_number }}</td>
+              <tr v-for="transaction in recentTransactions" :key="transaction.id">
+                <td class="invoice-cell">{{ transaction.invoice_number }}</td>
                   <td>
-                    <div class="customer-name">{{ t.customer_name }}</div>
-                    <div class="customer-phone">{{ t.customer_phone }}</div>
+                  <div class="customer-name">{{ transaction.customer_name }}</div>
+                  <div class="customer-phone">{{ transaction.customer_phone }}</div>
                   </td>
-                  <td class="payment-cell">{{ t.payment_method }}</td>
-                  <td class="amount-cell">{{ formatRupiah(t.grand_total) }}</td>
+                <td class="payment-cell">{{ paymentLabel(transaction.payment_method) }}</td>
+                <td class="amount-cell">{{ formatRupiah(transaction.grand_total) }}</td>
                   <td>
-                    <span class="status-badge" :class="getStatusBadgeClass(t.status)">
-                      {{ t.status }}
+                  <span class="status-badge" :class="getStatusBadgeClass(transaction.status)">
+                    {{ statusLabel(transaction.status) }}
                     </span>
                   </td>
-                  <td class="date-cell">{{ formatDate(t.created_at) }}</td>
+                <td class="date-cell">{{ transactionDate(transaction.created_at) }}</td>
                 </tr>
 
-                <tr v-if="recentTransactions.length === 0">
+                <tr v-if="loaded && recentTransactions.length === 0">
                   <td colspan="6" class="empty-state">
                     <div class="empty-icon">▤</div>
-                    <strong>No transactions yet</strong>
-                    <span>Customer transactions will appear here.</span>
+                    <strong>{{ t('dashboard.empty') }}</strong>
+                    <span>{{ t('dashboard.emptyHint') }}</span>
                   </td>
                 </tr>
               </tbody>
@@ -218,8 +222,8 @@
         </section>
 
         <footer class="dashboard-footer">
-          <span>[GS] Game Store CONTROL PANEL</span>
-          <span>Digital Game Store Management</span>
+        <span>{{ t('admin.controlPanel') }}</span>
+        <span>{{ t('admin.management') }}</span>
         </footer>
       </main>
     </div>
@@ -232,7 +236,22 @@ import { useFormat } from '~/composables/useFormat'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
-const { formatRupiah, formatDate } = useFormat()
+const { formatRupiah, formatDate: transactionDate, paymentLabel } = useFormat()
+const { t } = useLanguage()
+const failed = ref(false)
+const loaded = ref(false)
+
+const statusLabel = (status: string) => {
+  switch (status) {
+    case 'pending': return t('orders.tabPending')
+    case 'paid': return t('gameOrders.tabPaid')
+    case 'processing': return t('orders.tabProcessing')
+    case 'shipped': return t('orders.tabShipped')
+    case 'completed': return t('orders.tabCompleted')
+    case 'cancelled': return t('orders.tabCancelled')
+    default: return status
+  }
+}
 
 const stats = ref({
   total_revenue: 0,
@@ -245,6 +264,7 @@ const recentTransactions = ref<any[]>([])
 const getStatusBadgeClass = (status: string) => {
   switch (status) {
     case 'pending': return 'status-pending'
+    case 'paid': return 'status-completed'
     case 'processing': return 'status-processing'
     case 'shipped': return 'status-shipped'
     case 'completed': return 'status-completed'
@@ -253,9 +273,10 @@ const getStatusBadgeClass = (status: string) => {
   }
 }
 
-onMounted(async () => {
+async function fetchStats() {
+  failed.value = false
   if (!authStore.isAuthenticated || !authStore.isAdmin) {
-    navigateTo('/login')
+    navigateTo('/admin/login')
     return
   }
 
@@ -263,10 +284,13 @@ onMounted(async () => {
     const res: any = await apiFetch('/admin/stats')
     stats.value = res.stats || stats.value
     recentTransactions.value = res.recent_transactions || []
+    loaded.value = true
   } catch (err) {
+    failed.value = true
     console.error('Error stats:', err)
   }
-})
+}
+onMounted(fetchStats)
 </script>
 
 <style scoped>

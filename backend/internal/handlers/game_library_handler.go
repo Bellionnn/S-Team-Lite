@@ -7,6 +7,7 @@ import (
 	"ecommerce-backend/internal/models"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 type GameLibraryHandler struct{}
@@ -29,4 +30,21 @@ func (h *GameLibraryHandler) GetLibrary(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": games})
+}
+
+func (h *GameLibraryHandler) GrantOwnership(userID, gameID uint) error {
+	var existing models.GameLibrary
+	err := database.DB.Where("user_id = ? AND game_id = ?", userID, gameID).First(&existing).Error
+	if err == nil {
+		return nil
+	}
+	if err != gorm.ErrRecordNotFound {
+		return err
+	}
+
+	library := models.GameLibrary{
+		UserID: userID,
+		GameID: gameID,
+	}
+	return database.DB.Create(&library).Error
 }

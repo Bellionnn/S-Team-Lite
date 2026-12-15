@@ -8,11 +8,11 @@
       <div class="flex flex-wrap items-center justify-between gap-4 mb-7">
         <div>
           <p class="text-[11px] font-bold tracking-[0.2em] text-[#E60012] uppercase mb-2">
-            [GS] Game Store Account
+            {{ t('gameOrders.eyebrow') }}
           </p>
           <h1 class="text-2xl font-extrabold text-[#121212] flex items-center gap-3">
             <span class="text-[#E60012]">🎮</span>
-            Riwayat Pembelian Game
+            {{ t('gameOrders.title') }}
           </h1>
         </div>
 
@@ -20,7 +20,7 @@
           to="/games"
           class="text-xs font-bold text-[#E60012] hover:text-[#121212] transition"
         >
-          Explore Games →
+          {{ t('browseGames') }} →
         </NuxtLink>
       </div>
 
@@ -46,7 +46,10 @@
         v-if="loading"
         class="bg-white border border-[#121212] p-14 text-center text-[#666666] text-sm"
       >
-        Loading your purchase history...
+        {{ t('gameOrders.loading') }}
+      </div>
+      <div v-else-if="failed" class="gs-error" role="alert">
+        {{ t('common.loadFailed') }} <button @click="fetchOrders">{{ t('catalog.tryAgain') }}</button>
       </div>
 
       <!-- Tampilan ketika pengguna belum memiliki transaksi -->
@@ -56,16 +59,16 @@
       >
         <div class="text-5xl mb-4">🎮</div>
         <h3 class="text-lg font-bold text-[#121212] mb-2">
-          Belum Ada Pembelian Game
+          {{ t('gameOrders.emptyTitle') }}
         </h3>
         <p class="text-sm text-[#666666] mb-6">
-          Transaksi game kamu akan muncul di sini.
+          {{ t('gameOrders.emptyDescription') }}
         </p>
         <NuxtLink
           to="/games"
           class="inline-block bg-[#E60012] hover:bg-[#121212] text-white px-6 py-3 font-bold text-xs uppercase tracking-wider transition"
         >
-          Browse Games
+          {{ t('browseGames') }}
         </NuxtLink>
       </div>
 
@@ -126,23 +129,23 @@
           <div class="pt-4 border-t border-[#D8D8D8] flex flex-wrap items-center justify-between gap-4 text-xs">
             <div class="text-[#666666] text-[11px] space-y-2">
               <p>
-                Metode pembayaran:
-                <strong class="text-[#121212]">{{ order.payment_method }}</strong>
+                {{ t('gameOrders.paymentMethod') }}
+              <strong class="text-[#121212]">{{ paymentLabel(order.payment_method) }}</strong>
               </p>
 
               <p v-if="order.status === 'pending'">
-                Batas pembayaran:
+                {{ t('gameOrders.paymentDeadline') }}
                 <strong class="text-[#121212]">{{ formatDate(order.payment_deadline) }}</strong>
               </p>
 
               <p v-if="order.payment_proof" class="text-[#E60012] font-semibold">
-                ✓ Bukti pembayaran sudah diunggah
+                {{ t('gameOrders.proofUploaded') }}
               </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
               <div class="flex items-baseline gap-2">
-                <span class="text-[#666666]">Total:</span>
+                <span class="text-[#666666]">{{ t('gameOrders.total') }}</span>
                 <span class="text-lg font-extrabold text-[#E60012]">
                   {{ formatRupiah(order.total_amount) }}
                 </span>
@@ -152,9 +155,10 @@
                 v-if="order.status === 'pending'"
                 class="cursor-pointer bg-[#E60012] hover:bg-[#121212] text-white px-4 py-2.5 font-bold text-xs transition"
               >
-                {{ order.payment_proof ? 'Ganti Bukti' : 'Upload Bukti' }}
+                {{ order.payment_proof ? t('gameOrders.changeProof') : t('gameOrders.uploadProof') }}
                 <input
                   type="file"
+                  :disabled="uploading"
                   accept=".jpg,.jpeg,.png,.webp"
                   class="hidden"
                   @change="uploadPaymentProof(order, $event)"
@@ -165,7 +169,7 @@
                 @click="openDetail(order)"
                 class="border border-[#121212] hover:bg-[#121212] hover:text-white text-[#121212] px-4 py-2.5 transition font-bold text-xs"
               >
-                Rincian
+                {{ t('gameOrders.details') }}
               </button>
             </div>
           </div>
@@ -184,7 +188,7 @@
         <div class="flex items-center justify-between pb-4 border-b border-[#D8D8D8]">
           <div>
             <h3 class="font-bold text-lg text-[#121212]">
-              Rincian Pembelian Game
+              {{ t('gameOrders.modalTitle') }}
             </h3>
             <p class="font-mono text-[#666666] mt-1">
               {{ selectedOrder.invoice_number }}
@@ -201,7 +205,7 @@
 
         <!-- Status pembayaran dalam modal -->
         <div class="bg-[#D8D8D8] p-4 border border-[#121212] flex justify-between items-center">
-          <span class="font-bold text-[#121212]">Status Transaksi:</span>
+          <span class="font-bold text-[#121212]">{{ t('gameOrders.statusLabel') }}</span>
           <span
             class="uppercase font-bold px-3 py-1 text-[10px]"
             :class="getStatusBadgeClass(selectedOrder.status)"
@@ -213,7 +217,7 @@
         <!-- Rincian item game yang dibeli -->
         <div>
           <h4 class="font-bold text-[#E60012] uppercase mb-3 tracking-wider">
-            Game yang Dibeli
+            {{ t('gameOrders.purchasedGames') }}
           </h4>
 
           <div class="divide-y divide-[#D8D8D8] border border-[#D8D8D8]">
@@ -239,12 +243,12 @@
         <!-- Rincian metode pembayaran dan total -->
         <div class="pt-3 border-t border-[#D8D8D8] space-y-3 text-[#666666]">
           <div class="flex justify-between gap-3">
-            <span>Metode Pembayaran:</span>
-            <strong class="text-[#121212]">{{ selectedOrder.payment_method }}</strong>
+            <span>{{ t('gameOrders.paymentMethodLabel') }}</span>
+              <strong class="text-[#121212]">{{ paymentLabel(selectedOrder.payment_method) }}</strong>
           </div>
 
           <div class="flex justify-between gap-3">
-            <span>Tanggal Transaksi:</span>
+            <span>{{ t('gameOrders.transactionDate') }}</span>
             <span class="text-[#121212]">{{ formatDate(selectedOrder.created_at) }}</span>
           </div>
 
@@ -252,19 +256,19 @@
             v-if="selectedOrder.status === 'pending'"
             class="flex justify-between gap-3"
           >
-            <span>Batas Pembayaran:</span>
+            <span>{{ t('gameOrders.paymentDeadlineLabel') }}</span>
             <span class="text-[#121212]">{{ formatDate(selectedOrder.payment_deadline) }}</span>
           </div>
 
           <div class="flex justify-between items-center font-bold text-sm pt-3 border-t border-[#D8D8D8]">
-            <span>Total Pembayaran:</span>
+            <span>{{ t('gameOrders.totalPayment') }}</span>
             <span class="text-[#E60012]">
               {{ formatRupiah(selectedOrder.total_amount) }}
             </span>
           </div>
 
           <p v-if="selectedOrder.notes" class="pt-2 text-[#666666]">
-            Catatan: {{ selectedOrder.notes }}
+            {{ t('gameOrders.note') }} {{ selectedOrder.notes }}
           </p>
         </div>
 
@@ -273,7 +277,7 @@
           v-if="selectedOrder.payment_proof"
           class="text-[#E60012] font-semibold bg-[#F5F4EE] border border-[#121212] p-3"
         >
-          ✓ Bukti pembayaran telah diunggah.
+          {{ t('gameOrders.proofUploadedDetail') }}
         </div>
 
         <!-- Tombol penutup modal -->
@@ -282,7 +286,7 @@
             @click="selectedOrder = null"
             class="bg-[#121212] hover:bg-[#E60012] text-white px-5 py-2.5 font-bold transition"
           >
-            Tutup
+            {{ t('gameOrders.close') }}
           </button>
         </div>
       </div>
@@ -303,7 +307,12 @@ const authStore = useAuthStore()
 const { apiFetch } = useApi()
 
 // Mengambil fungsi format harga dan tanggal.
-const { formatRupiah, formatDate } = useFormat()
+const { formatRupiah, formatDate, paymentLabel } = useFormat()
+const failed = ref(false)
+const toast = useToast()
+
+// Mengambil fungsi terjemahan halaman.
+const { t } = useLanguage()
 
 // Menyimpan seluruh data transaksi game pengguna.
 const orders = ref<any[]>([])
@@ -318,12 +327,12 @@ const activeTab = ref('all')
 const selectedOrder = ref<any>(null)
 
 // Menyediakan pilihan filter berdasarkan status transaksi.
-const tabs = [
-  { label: 'Semua', value: 'all' },
-  { label: 'Belum Bayar', value: 'pending' },
-  { label: 'Lunas', value: 'paid' },
-  { label: 'Dibatalkan', value: 'cancelled' }
-]
+const tabs = computed(() => [
+  { label: t('gameOrders.tabAll'), value: 'all' },
+  { label: t('gameOrders.tabPending'), value: 'pending' },
+  { label: t('gameOrders.tabPaid'), value: 'paid' },
+  { label: t('gameOrders.tabCancelled'), value: 'cancelled' }
+])
 
 // Menampilkan transaksi sesuai tab status yang dipilih pengguna.
 const filteredOrders = computed(() => {
@@ -339,27 +348,26 @@ const fetchOrders = async () => {
   }
 
   loading.value = true
+  failed.value = false
 
   try {
     const res: any = await apiFetch('/game-orders')
     orders.value = res.data || []
   } catch (error: any) {
-    console.error('Error game orders:', error)
-    alert(
-      'Gagal memuat riwayat transaksi: ' +
-      (error?.data?.message || error?.message || 'Kesalahan tidak diketahui')
-    )
+    failed.value = true
   } finally {
     loading.value = false
   }
 }
 
 // Mengunggah bukti pembayaran untuk transaksi yang masih menunggu pembayaran.
+const uploading = ref(false)
 const uploadPaymentProof = async (order: any, event: Event) => {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
 
-  if (!file) return
+  if (!file || uploading.value) return
+  uploading.value = true
 
   const formData = new FormData()
   formData.append('payment_proof', file)
@@ -370,7 +378,7 @@ const uploadPaymentProof = async (order: any, event: Event) => {
       body: formData
     })
 
-    alert('Bukti pembayaran berhasil diunggah.')
+    toast.success(t('gameOrders.proofUploadSuccess'))
 
     // Memperbarui riwayat setelah upload berhasil.
     await fetchOrders()
@@ -382,10 +390,11 @@ const uploadPaymentProof = async (order: any, event: Event) => {
     }
   } catch (error: any) {
     console.error('Upload payment proof error:', error)
-    alert(error?.data?.message || 'Gagal mengunggah bukti pembayaran.')
+    toast.error(t('gameOrders.proofUploadError'))
   } finally {
     // Mengosongkan input agar file yang sama dapat dipilih kembali.
     input.value = ''
+    uploading.value = false
   }
 }
 
@@ -397,9 +406,9 @@ const openDetail = (order: any) => {
 // Mengubah kode status transaksi menjadi teks yang mudah dipahami.
 const getStatusLabel = (status: string) => {
   switch (status) {
-    case 'pending': return 'Belum Bayar'
-    case 'paid': return 'Lunas'
-    case 'cancelled': return 'Dibatalkan'
+    case 'pending': return t('gameOrders.tabPending')
+    case 'paid': return t('gameOrders.tabPaid')
+    case 'cancelled': return t('gameOrders.tabCancelled')
     default: return status
   }
 }

@@ -10,10 +10,10 @@
         </NuxtLink>
 
         <nav class="main-nav">
-          <NuxtLink to="/" :class="{ active: route.path === '/' }">STORE</NuxtLink>
-          <NuxtLink to="/community" :class="{ active: route.path === '/community' }">COMMUNITY</NuxtLink>
-          <NuxtLink to="/about" :class="{ active: route.path === '/about' }">ABOUT</NuxtLink>
-          <NuxtLink to="/games">SUPPORT</NuxtLink>
+          <NuxtLink to="/games" :class="{ active: route.path === '/' || route.path === '/games' || route.path.startsWith('/games/') }">{{ t('header.store') }}</NuxtLink>
+          <NuxtLink to="/community" :class="{ active: route.path === '/community' }">{{ t('header.community') }}</NuxtLink>
+          <NuxtLink to="/about" :class="{ active: route.path === '/about' }">{{ t('header.about') }}</NuxtLink>
+          <span :title="t('common.unavailable')" aria-disabled="true">{{ t('header.support') }}</span>
         </nav>
 
         <div class="utility-actions">
@@ -22,7 +22,7 @@
             type="button"
             @click="showInstallNotice"
           >
-            <span aria-hidden="true">⇩</span> Install App
+            <span aria-hidden="true">⇩</span> {{ t('header.installApp') }}
           </button>
 
           <template v-if="authStore.isAuthenticated">
@@ -30,7 +30,7 @@
               <button
                 class="utility-button notification-button"
                 type="button"
-                aria-label="Notifications"
+                :aria-label="t('header.notifications')"
                 @click="toggleUtilityMenu('notifications')"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -43,9 +43,9 @@
                 v-if="activeUtilityMenu === 'notifications'"
                 class="utility-menu notification-menu"
               >
-                <strong>Notifications</strong>
-                <p>You are all caught up!</p>
-                <span class="notification-demo">Demo notification center</span>
+                <strong>{{ t('header.notifications') }}</strong>
+                <p>{{ t('header.caughtUp') }}</p>
+                <span class="notification-demo">{{ t('header.demoNotifications') }}</span>
               </div>
             </div>
 
@@ -60,7 +60,7 @@
   </span>
 </button>
 
-<NuxtLink to="/profile" class="profile-avatar-link" aria-label="View profile">
+            <NuxtLink :to="profilePath" class="profile-avatar-link" :aria-label="t('header.viewProfile')">
   <img
     v-if="authStore.user?.avatar"
     :src="authStore.user.avatar"
@@ -76,16 +76,16 @@
                 v-if="activeUtilityMenu === 'account' || activeUtilityMenu === 'account-language'"
                 class="profile-menu"
               >
-                <NuxtLink to="/profile" @click="activeUtilityMenu = ''">
-                  View my profile
+                <NuxtLink :to="profilePath" @click="activeUtilityMenu = ''">
+                  {{ authStore.isAdmin ? t('admin.dashboard') : t('header.viewProfile') }}
                 </NuxtLink>
 
-                <NuxtLink to="/account" @click="activeUtilityMenu = ''">
-                  Account details
+                <NuxtLink to="/game-orders" @click="activeUtilityMenu = ''">
+                  {{ t('gameOrders.title') }}
                 </NuxtLink>
 
-                <NuxtLink to="/store-preferences" @click="activeUtilityMenu = ''">
-                  Store preference
+                <NuxtLink to="/language-preferences" @click="activeUtilityMenu = ''">
+                  {{ t('manageLanguagePreferences') }}
                 </NuxtLink>
 
                 <button
@@ -93,7 +93,7 @@
                   class="profile-menu-button"
                   @click="activeUtilityMenu = activeUtilityMenu === 'account-language' ? 'account' : 'account-language'"
                 >
-                  Change language
+                  {{ t('header.changeLanguage') }}
                   <span>▸</span>
                 </button>
 
@@ -117,7 +117,7 @@
                   class="profile-admin-link"
                   @click="activeUtilityMenu = ''"
                 >
-                  Admin Panel
+                  {{ t('header.adminPanel') }}
                 </NuxtLink>
 
                 <div class="profile-menu-divider"></div>
@@ -125,9 +125,9 @@
                 <button
                   type="button"
                   class="profile-menu-button signout-button"
-                  @click="authStore.logout"
+                  @click="authStore.logout()"
                 >
-                  Sign out of account
+                  {{ t('header.signOut') }}
                 </button>
               </div>
             </div>
@@ -140,19 +140,19 @@
                 class="guest-signin"
                 @click="toggleUtilityMenu('signin')"
               >
-                Sign in <span>▾</span>
+                {{ t('header.signIn') }} <span>▾</span>
               </button>
 
               <div
                 v-if="activeUtilityMenu === 'signin'"
                 class="utility-menu signin-menu"
               >
-                <strong>Sign in to [GS] Game Store</strong>
+                <strong>{{ t('header.signInTitle') }}</strong>
                 <NuxtLink to="/login" @click="activeUtilityMenu = ''">
-                  User
+                  {{ t('header.user') }}
                 </NuxtLink>
                 <NuxtLink to="/admin/login" @click="activeUtilityMenu = ''">
-                  Admin
+                  {{ t('header.admin') }}
                 </NuxtLink>
               </div>
             </div>
@@ -182,10 +182,6 @@
             </div>
           </template>
         </div>
-        <div v-if="toastMessage" class="header-toast" role="status">
-          <span>{{ toastMessage }}</span>
-          <button type="button" aria-label="Close" @click="toastMessage = ''">×</button>
-        </div>
       </div>
     </div>
 
@@ -194,37 +190,37 @@
       <nav class="store-nav">
         <div class="dropdown-wrap">
           <button class="nav-item" :class="{ 'menu-active': activeMenu === 'browse' }" @click="toggleMenu('browse')">
-            Browse <span class="nav-arrow" aria-hidden="true"></span>
+            {{ t('header.browse') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
 
         <div class="dropdown-wrap">
           <button class="nav-item" :class="{ 'menu-active': activeMenu === 'recommendations' }" @click="toggleMenu('recommendations')">
-            Recommendations <span class="nav-arrow" aria-hidden="true"></span>
+            {{ t('header.recommendations') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
 
         <div class="dropdown-wrap">
           <button class="nav-item" :class="{ 'menu-active': activeMenu === 'categories' }" @click="toggleMenu('categories')">
-            Categories <span class="nav-arrow" aria-hidden="true"></span>
+            {{ t('header.categories') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
 
         <div class="dropdown-wrap">
           <button class="nav-item" :class="{ 'menu-active': activeMenu === 'ways' }" @click="toggleMenu('ways')">
-            Ways to Play <span class="nav-arrow" aria-hidden="true"></span>
+            {{ t('header.waysToPlay') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
 
         <div class="dropdown-wrap">
           <button class="nav-item" :class="{ 'menu-active': activeMenu === 'special' }" @click="toggleMenu('special')">
-            Special Sections <span class="nav-arrow" aria-hidden="true"></span>
+            {{ t('header.specialSections') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
 
         <form class="store-search" @submit.prevent="searchStore">
-          <input v-model="searchQuery" type="search" placeholder="Search the store" />
-          <button type="submit" aria-label="Search">
+          <input v-model="searchQuery" type="search" :placeholder="t('header.search')" />
+          <button type="submit" :aria-label="t('header.search')">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="10.8" cy="10.8" r="6.3" />
               <path d="m15.5 15.5 5 5" />
@@ -233,13 +229,13 @@
         </form>
 
         <NuxtLink v-if="authStore.isAuthenticated" to="/wishlist" class="wishlist-link">
-          <span>★</span> Wishlist
+          <span>★</span> {{ t('header.wishlist') }}
         </NuxtLink>
         <NuxtLink v-if="authStore.isAuthenticated" to="/library" class="wishlist-link">
-          <span>🎮</span> Library
+          <span>🎮</span> {{ t('header.library') }}
         </NuxtLink>
         <NuxtLink v-if="authStore.isAuthenticated" to="/game-cart" class="game-cart-link">
-          <span>🛒</span> Game Cart
+          <span>🛒</span> {{ t('header.gameCart') }}
         </NuxtLink>
       </nav>
 
@@ -250,44 +246,42 @@
             <!-- BROWSE -->
             <div v-if="activeMenu === 'browse'" class="mega-browse">
               <div class="mega-left-links">
-                <NuxtLink to="/" @click="closeStoreMenu">Store Home</NuxtLink>
-                <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">New Releases</NuxtLink>
-                <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">Upcoming Releases</NuxtLink>
-                <NuxtLink to="/games?sort=popular" @click="closeStoreMenu">All Charts &amp; Stats</NuxtLink>
+                <NuxtLink to="/" @click="closeStoreMenu">{{ t('header.storeHome') }}</NuxtLink>
+                <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">{{ t('header.newReleases') }}</NuxtLink>
+                <NuxtLink to="/#calendar" @click="closeStoreMenu">{{ t('calendarTitle') }}</NuxtLink>
+                <NuxtLink to="/games" @click="closeStoreMenu">{{ t('catalog.allGames') }}</NuxtLink>
               </div>
 
               <div class="mega-browse-center">
                 <NuxtLink to="/games?sort=popular" class="mega-feature-link" @click="closeStoreMenu">
   <img v-if="storeGames[0]?.cover_image_url" :src="storeGames[0].cover_image_url" alt="" />
-  <span>Top Sellers</span>
+                  <span>{{ t('catalog.mostPopular') }}</span>
 </NuxtLink>
-                <NuxtLink to="/games?sort=latest" class="mega-feature-link" @click="closeStoreMenu">
+                <NuxtLink to="/#discounts" class="mega-feature-link" @click="closeStoreMenu">
   <img v-if="storeGames[1]?.cover_image_url" :src="storeGames[1].cover_image_url" alt="" />
-  <span>Discount &amp; Events</span>
+  <span>{{ t('header.discountsEvents') }}</span>
 </NuxtLink>
               </div>
 
               <div class="mega-link-column">
-                <h3>Top Destinations</h3>
-                <NuxtLink to="/games?is_free=true" @click="closeStoreMenu">Free to Play</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Demos</NuxtLink>
-                <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">News &amp; Updates</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Point Shop</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Gift Cards</NuxtLink>
+                <h3>{{ t('header.topDestinations') }}</h3>
+                <NuxtLink to="/games?is_free=true" @click="closeStoreMenu">{{ t('header.freeToPlay') }}</NuxtLink>
+                <span v-for="key in (['header.demos', 'header.newsUpdates', 'header.pointShop', 'header.giftCards'] as const)" :key="key" aria-disabled="true">{{ t(key) }}</span>
+                <small>{{ t('common.unavailable') }}</small>
               </div>
 
               <div class="mega-link-column">
-                <h3>My Account</h3>
-                <NuxtLink to="/profile" @click="closeStoreMenu">My Preferences</NuxtLink>
-                <NuxtLink to="/wishlist" @click="closeStoreMenu">My Wishlist</NuxtLink>
-                <NuxtLink to="/profile" @click="closeStoreMenu">My Family</NuxtLink>
+                <h3>{{ t('header.myAccount') }}</h3>
+                <NuxtLink to="/language-preferences" @click="closeStoreMenu">{{ t('manageLanguagePreferences') }}</NuxtLink>
+                <NuxtLink to="/wishlist" @click="closeStoreMenu">{{ t('header.myWishlist') }}</NuxtLink>
+                <NuxtLink to="/library" @click="closeStoreMenu">{{ t('footer.collection') }}</NuxtLink>
               </div>
             </div>
 
             <!-- RECOMMENDATIONS -->
             <div v-else-if="activeMenu === 'recommendations'" class="mega-recommendations">
               <div class="mega-recommended">
-                <h3>Recommended for You</h3>
+                <h3>{{ t('header.recommendedForYou') }}</h3>
                 <NuxtLink
                   v-for="game in storeGames.slice(0, 3)"
                   :key="game.id"
@@ -302,33 +296,31 @@
                     <span>{{ storeGamePrice(game) }}</span>
                   </div>
                 </NuxtLink>
-                <p v-if="!storeGames.length" class="mega-muted">No games available yet</p>
+                <p v-if="!storeGames.length" class="mega-muted">{{ t('header.noGames') }}</p>
               </div>
 
               <div class="mega-calendar">
-                <h3>Your Personal Calendar</h3>
+                <h3>{{ t('header.personalCalendar') }}</h3>
                 <div class="mega-calendar-content">
-                  <p>Keep track of upcoming releases and events.</p>
-                  <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">
-                    Explore my calendar <span>›</span>
+                  <p>{{ t('header.calendarDescription') }}</p>
+                  <NuxtLink to="/#calendar" @click="closeStoreMenu">
+                    {{ t('header.exploreCalendar') }} <span>›</span>
                   </NuxtLink>
                 </div>
               </div>
 
               <div class="mega-link-column mega-recommendation-links">
-                <NuxtLink to="/games?sort=popular" @click="closeStoreMenu">Your Discovery Queue</NuxtLink>
-                <NuxtLink to="/games?sort=popular" @click="closeStoreMenu">Community Recommendations</NuxtLink>
-                <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">New Release Queue</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Interactive Recommender</NuxtLink>
-                <NuxtLink to="/games?sort=popular" @click="closeStoreMenu">Popular Among Friends</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Steam Curators</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">DLC for You</NuxtLink>
+                <NuxtLink to="/games?sort=popular" @click="closeStoreMenu">{{ t('catalog.mostPopular') }}</NuxtLink>
+                <NuxtLink v-if="authStore.isAuthenticated" to="/#community-reviews" @click="closeStoreMenu">{{ t('header.communityRecommendations') }}</NuxtLink>
+                <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">{{ t('header.newReleases') }}</NuxtLink>
+                <small>{{ t('common.unavailable') }}</small>
+                <span v-for="key in (['header.interactiveRecommender', 'header.popularFriends', 'header.curators', 'header.dlcForYou'] as const)" :key="key" aria-disabled="true">{{ t(key) }}</span>
               </div>
             </div>
 
             <!-- CATEGORIES -->
             <div v-else-if="activeMenu === 'categories'" class="mega-categories">
-              <h3 class="mega-section-title">Your Top Categories</h3>
+              <h3 class="mega-section-title">{{ t('header.topCategories') }}</h3>
 
               <div class="mega-category-cards">
                 <NuxtLink
@@ -361,18 +353,18 @@
                     </NuxtLink>
                   </div>
                   <NuxtLink class="mega-tags-view-all" to="/games" @click="closeStoreMenu">
-                    View all tags ›
+                    {{ t('header.viewAllTags') }} ›
                   </NuxtLink>
                 </div>
 
                 <button
                   class="mega-tags-toggle"
                   type="button"
-                  :aria-label="showAllTags ? 'Collapse genres and themes' : 'Expand genres and themes'"
+                  :aria-label="showAllTags ? t('header.collapseGenres') : t('header.expandGenres')"
                   @click="showAllTags = !showAllTags"
                 >
                   <span>{{ showAllTags ? "⌃" : "⌄" }}</span>
-                  <span>{{ showAllTags ? "Collapse" : "Expand" }}</span>
+                  <span>{{ showAllTags ? t('header.collapse') : t('header.expand') }}</span>
                 </button>
               </div>
             </div>
@@ -380,52 +372,40 @@
             <!-- WAYS TO PLAY -->
             <div v-else-if="activeMenu === 'ways'" class="mega-ways">
               <div class="mega-ways-main">
-                <h3>Ways to Play Games</h3>
+                <h3>{{ t('header.waysToPlayGames') }}</h3>
                 <div class="mega-way-buttons">
-                  <NuxtLink to="/games" @click="closeStoreMenu"><span>Great on Deck</span></NuxtLink>
-                  <NuxtLink to="/games" @click="closeStoreMenu"><span>Remote Play</span></NuxtLink>
-                  <NuxtLink to="/games" @click="closeStoreMenu"><span>VR Titles</span></NuxtLink>
-                  <NuxtLink to="/games" @click="closeStoreMenu"><span>Controller-Friendly</span></NuxtLink>
-                  <NuxtLink to="/games" @click="closeStoreMenu"><span>Co-operative</span></NuxtLink>
+                <NuxtLink to="/deck-compatibility" @click="closeStoreMenu"><span>{{ t('header.greatOnDeck') }}</span></NuxtLink>
+                  <span v-for="key in (['header.remotePlay', 'header.vrTitles', 'header.controllerFriendly', 'header.cooperative'] as const)" :key="key" aria-disabled="true">{{ t(key) }} · {{ t('common.unavailable') }}</span>
                 </div>
               </div>
 
               <div class="mega-link-column mega-ways-links">
-                <NuxtLink to="/games" @click="closeStoreMenu">Local Area Network</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Local Multiplayer &amp; Party</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Massively Multiplayer</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Multiplayer</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Online Competitive</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Singleplayer</NuxtLink>
+                <small>{{ t('common.unavailable') }}</small>
+                <span v-for="key in (['header.localNetwork', 'header.localMultiplayer', 'header.massivelyMultiplayer', 'header.multiplayer', 'header.onlineCompetitive', 'header.singleplayer'] as const)" :key="key" aria-disabled="true">{{ t(key) }}</span>
               </div>
             </div>
 
             <!-- SPECIAL SECTIONS -->
             <div v-else-if="activeMenu === 'special'" class="mega-special">
               <div class="mega-special-main">
-                <h3>Special Selection</h3>
+                <h3>{{ t('header.specialSelection') }}</h3>
                 <div class="mega-way-buttons">
-                  <NuxtLink to="/games" @click="closeStoreMenu"><span>Demos</span></NuxtLink>
-                  <NuxtLink to="/games" @click="closeStoreMenu"><span>DLC</span></NuxtLink>
-                  <NuxtLink to="/games?sort=latest" @click="closeStoreMenu"><span>Sale Events</span></NuxtLink>
+                  <span aria-disabled="true">{{ t('header.demos') }} · {{ t('common.unavailable') }}</span>
+                  <span aria-disabled="true">{{ t('header.dlc') }} · {{ t('common.unavailable') }}</span>
+                  <NuxtLink to="/#discounts" @click="closeStoreMenu"><span>{{ t('header.saleEvents') }}</span></NuxtLink>
                 </div>
               </div>
 
               <div class="mega-link-column">
-                <NuxtLink to="/games" @click="closeStoreMenu">Software</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Soundtracks</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Early Access</NuxtLink>
-                <div class="mega-link-divider"></div>
-                <NuxtLink to="/games" @click="closeStoreMenu">For PC Cafes</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">macOS</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">SteamOS + Linux</NuxtLink>
+                <small>{{ t('common.unavailable') }}</small>
+                <span v-for="key in (['header.software', 'header.soundtracks', 'header.earlyAccess', 'header.pcCafes'] as const)" :key="key" aria-disabled="true">{{ t(key) }}</span>
+                <span aria-disabled="true">macOS</span>
+                <span aria-disabled="true">SteamOS + Linux</span>
               </div>
 
               <div class="mega-link-column">
-                <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">Steam Next Fest</NuxtLink>
-                <NuxtLink to="/games?sort=popular" @click="closeStoreMenu">The Steam Awards</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Steam Replay</NuxtLink>
-                <NuxtLink to="/games" @click="closeStoreMenu">Steam Labs</NuxtLink>
+                <small>{{ t('common.unavailable') }}</small>
+                <span v-for="key in (['header.steamNextFest', 'header.steamAwards', 'header.steamReplay', 'header.steamLabs'] as const)" :key="key" aria-disabled="true">{{ t(key) }}</span>
               </div>
             </div>
 
@@ -498,8 +478,10 @@ const storeGamePrice = (game: StoreGame) => {
 const searchQuery = ref('')
 const activeMenu = ref('')
 const activeUtilityMenu = ref('')
-const selectedLanguage = useState<string>('gs_language', () => 'English')
-const toastMessage = ref('')
+// Menghubungkan header dengan pengaturan bahasa global.
+const { language: selectedLanguage, setLanguage, t } = useLanguage()
+const toast = useToast()
+const profilePath = computed(() => authStore.isAdmin ? '/admin' : '/profile')
 
 const isStoreNavFloating = ref(false)
 const isStoreNavVisible = ref(true)
@@ -584,18 +566,15 @@ const toggleUtilityMenu = (menu: string) => {
 
 const showInstallNotice = () => {
   activeUtilityMenu.value = ''
-  toastMessage.value = '[GS] Game Store berhasil diunduh!'
+  toast.info(t('header.installUnavailable'), t('header.installApp'))
 }
 
 const chooseLanguage = (language: string) => {
-  selectedLanguage.value = language
-  localStorage.setItem("gs_language", language)
+  setLanguage(language)
   activeUtilityMenu.value = ''
-  toastMessage.value = `Bahasa dipilih: ${language}`
 }
 
 onMounted(async () => {
-  selectedLanguage.value = localStorage.getItem("gs_language") || "English"
   lastStoreNavScrollY = window.scrollY
   isStoreNavFloating.value = window.scrollY >= 80
   isStoreNavVisible.value = true
@@ -1093,21 +1072,8 @@ onBeforeUnmount(() => {
   color: #E60012;
 }
 
-.header-toast {
-  border: 1px solid #121212;
-  border-top: 3px solid #E60012;
-  border-radius: 0;
-  background: #FFFFFF;
-  box-shadow: 0 5px 14px rgba(18, 18, 18, 0.12);
-  color: #121212;
-  font-size: 12px;
-}
-
-.header-toast button {
-  background: transparent;
-  color: #fff;
-  font-size: 18px;
-  cursor: pointer;
+.wishlist-link.router-link-active, .game-cart-link.router-link-active {
+  box-shadow: inset 0 -3px var(--manga-crimson);
 }
 
 
@@ -1198,6 +1164,11 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
+.mega-panel [aria-disabled], .main-nav [aria-disabled] {
+  color: #666;
+  font-size: 12px;
+  cursor: not-allowed;
+}
 .mega-panel a {
   color: #121212;
   text-decoration: none;
@@ -1753,6 +1724,10 @@ onBeforeUnmount(() => {
   }
 
   .utility-actions {
+    position: static;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
     margin-left: auto;
   }
 
@@ -1895,7 +1870,7 @@ onBeforeUnmount(() => {
 }
 
 .profile-language-list button:hover {
-  color: #fff;
+  color: #c62828;
 }
 
 .profile-menu .profile-admin-link {

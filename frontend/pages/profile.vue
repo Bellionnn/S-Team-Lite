@@ -5,14 +5,14 @@
         <span class="brand-mark">[GS]</span>
         <span>GAME STORE</span>
       </NuxtLink>
-      <NuxtLink to="/" class="back-link">← BACK TO STORE</NuxtLink>
+      <NuxtLink to="/" class="back-link">← {{ t('profile.backToStore') }}</NuxtLink>
     </header>
 
     <main class="profile-container">
       <div class="page-heading">
-        <span class="eyebrow">[GS] GAME STORE ACCOUNT</span>
-        <h1>MY PROFILE<span>.</span></h1>
-        <p>Manage your account information and personal details.</p>
+        <span class="eyebrow">{{ t('profile.eyebrow') }}</span>
+        <h1>{{ t('profile.title') }}<span>.</span></h1>
+        <p>{{ t('profile.description') }}</p>
       </div>
 
       <div v-if="notice" class="notice" :class="noticeType">
@@ -21,8 +21,8 @@
 
       <section class="profile-card">
         <div class="card-heading">
-          <h2>ACCOUNT INFORMATION</h2>
-          <span class="card-number">01 / PROFILE</span>
+          <h2>{{ t('profile.accountInformation') }}</h2>
+          <span class="card-number">{{ t('profile.cardNumber') }}</span>
         </div>
 
         <div class="identity">
@@ -30,7 +30,7 @@
             <img
               v-if="avatarPreview"
               :src="avatarPreview"
-              alt="Profile avatar"
+              :alt="t('profile.avatarAlt')"
               @error="avatarError = true"
             />
             <span v-else class="avatar-fallback">{{ initials }}</span>
@@ -45,17 +45,17 @@
 
         <form class="profile-form" @submit.prevent="saveProfile">
           <div class="field">
-            <label for="account-name">ACCOUNT NAME</label>
+            <label for="account-name">{{ t('profile.accountName') }}</label>
             <input
               id="account-name"
               :value="authStore.user?.name || ''"
               disabled
             />
-            <small>Your original account name cannot be changed here.</small>
+            <small>{{ t('profile.accountNameHint') }}</small>
           </div>
 
           <div class="field">
-            <label for="display-name">DISPLAY NAME</label>
+            <label for="display-name">{{ t('profile.displayName') }}</label>
             <input
               id="display-name"
               v-model="form.display_name"
@@ -63,12 +63,12 @@
               minlength="2"
               maxlength="30"
               required
-              placeholder="Enter your display name"
+              :placeholder="t('profile.displayNamePlaceholder')"
             />
           </div>
 
           <div class="field">
-            <label for="avatar">AVATAR IMAGE URL</label>
+            <label for="avatar">{{ t('profile.avatarUrl') }}</label>
             <input
               id="avatar"
               v-model="form.avatar"
@@ -76,11 +76,11 @@
               placeholder="https://example.com/avatar.jpg"
               @input="avatarError = false"
             />
-            <small>Use a valid HTTP or HTTPS image URL.</small>
+            <small>{{ t('profile.avatarHint') }}</small>
           </div>
 
           <div class="field">
-            <label for="email">EMAIL ADDRESS</label>
+            <label for="email">{{ t('profile.email') }}</label>
             <input
               id="email"
               :value="authStore.user?.email || ''"
@@ -90,38 +90,38 @@
           </div>
 
           <div class="field">
-            <label for="phone">PHONE NUMBER</label>
+            <label for="phone">{{ t('profile.phone') }}</label>
             <input
               id="phone"
               v-model="form.phone"
               type="tel"
               maxlength="20"
-              placeholder="Enter your phone number"
+              :placeholder="t('profile.phonePlaceholder')"
             />
           </div>
 
           <div class="field">
-            <label for="address">ADDRESS</label>
+            <label for="address">{{ t('profile.address') }}</label>
             <textarea
               id="address"
               v-model="form.address"
               maxlength="1000"
               rows="4"
-              placeholder="Enter your address"
+              :placeholder="t('profile.addressPlaceholder')"
             ></textarea>
           </div>
 
           <div class="form-actions">
-            <NuxtLink to="/" class="cancel-button">CANCEL</NuxtLink>
+            <NuxtLink to="/" class="cancel-button">{{ t('profile.cancel') }}</NuxtLink>
             <button type="submit" :disabled="authStore.loading">
-              {{ authStore.loading ? 'SAVING...' : 'SAVE CHANGES →' }}
+              {{ authStore.loading ? t('profile.saving') : t('profile.save') }}
             </button>
           </div>
         </form>
       </section>
 
       <footer class="profile-footer">
-        [GS] GAME STORE — DISCOVER. PLAY. ENJOY.
+        {{ t('profile.footer') }}
       </footer>
     </main>
   </div>
@@ -135,6 +135,7 @@ definePageMeta({
 })
 
 const authStore = useAuthStore()
+const { t } = useLanguage()
 
 // Menyimpan nilai profil yang sedang diedit.
 const form = reactive({

@@ -5,15 +5,15 @@
     <div class="admin-main">
       <header class="page-header">
         <div>
-          <div class="breadcrumb">[GS] Game Store CONTROL PANEL</div>
-          <h1>Order Management</h1>
-          <p>Monitor customer orders and manage transaction statuses.</p>
+          <div class="breadcrumb">{{ t('admin.controlPanel') }}</div>
+          <h1>{{ t('dashboard.orders') }}</h1>
+          <p>{{ t('transactions.description') }}</p>
         </div>
         <button
           @click="fetchTransactions"
           class="refresh-orders-button px-5 py-3 border-2 border-[#121212] bg-[#E60012] text-[#121212] text-sm font-bold"
         >
-          Refresh Orders
+          {{ t('adminOrders.refresh') }}
         </button>
       </header>
 
@@ -22,7 +22,7 @@
           <div class="stat-card">
             <div class="stat-icon">▤</div>
             <div>
-              <span class="stat-label">Loaded Orders</span>
+            <span class="stat-label">{{ t('transactions.loaded') }}</span>
               <strong>{{ transactions.length }}</strong>
             </div>
           </div>
@@ -30,7 +30,7 @@
           <div class="stat-card">
             <div class="stat-icon pending-icon">◷</div>
             <div>
-              <span class="stat-label">Pending Payment</span>
+            <span class="stat-label">{{ t('adminOrders.pendingPayment') }}</span>
               <strong>{{ countByStatus('pending') }}</strong>
             </div>
           </div>
@@ -38,7 +38,7 @@
           <div class="stat-card">
             <div class="stat-icon completed-icon">✓</div>
             <div>
-              <span class="stat-label">Completed Orders</span>
+            <span class="stat-label">{{ t('transactions.completed') }}</span>
               <strong>{{ countByStatus('paid') }}</strong>
             </div>
           </div>
@@ -47,10 +47,10 @@
         <section class="content-panel">
           <div class="panel-heading">
             <div>
-              <h2>Transaction Overview</h2>
-              <p>Search invoices, review customer details, and update order progress.</p>
+            <h2>{{ t('transactions.overview') }}</h2>
+            <p>{{ t('transactions.hint') }}</p>
             </div>
-            <span class="result-count">{{ transactions.length }} orders loaded</span>
+            <span class="result-count">{{ (transactions.length === 1 ? t('transactions.loadedOne') : t('transactions.loadedCount')).replace('{count}', String(transactions.length)) }}</span>
           </div>
 
           <div class="toolbar">
@@ -60,21 +60,21 @@
                 v-model="searchQuery"
                 @input="fetchTransactions"
                 type="text"
-                placeholder="Search invoice or customer name..."
+              :placeholder="t('transactions.search')"
               />
             </div>
 
             <div class="filter-box">
-              <label for="status-filter">ORDER STATUS</label>
+            <label for="status-filter">{{ t('orders.statusLabel').replace(/:$/, '').toUpperCase() }}</label>
               <select
                 id="status-filter"
                 v-model="selectedStatus"
                 @change="fetchTransactions"
               >
-                <option value="all">All Statuses</option>
-                <option value="pending">Pending Payment</option>
-                <option value="paid">Paid</option>
-                <option value="cancelled">Cancelled</option>
+              <option value="all">{{ t('adminOrders.allStatuses') }}</option>
+              <option value="pending">{{ t('adminOrders.pendingPayment') }}</option>
+              <option value="paid">{{ t('gameOrders.tabPaid') }}</option>
+              <option value="cancelled">{{ t('gameOrders.tabCancelled') }}</option>
               </select>
             </div>
           </div>
@@ -83,69 +83,70 @@
             <table>
               <thead>
                 <tr>
-                  <th>Invoice</th>
-                  <th>Customer</th>
-                  <th>Shipping Address</th>
-                  <th>Payment / Shipping</th>
-                  <th>Total Amount</th>
-                  <th>Status</th>
-                  <th class="action-column">Actions</th>
+                <th>{{ t('gameCheckout.invoice') }}</th>
+                <th>{{ t('admin.customer') }}</th>
+                <th>{{ t('register.address') }}</th>
+                <th>{{ t('transactions.paymentShipping') }}</th>
+                <th>{{ t('orders.totalPayment').replace(/:$/, '') }}</th>
+                <th>{{ t('gameCheckout.status') }}</th>
+                <th class="action-column">{{ t('common.actions') }}</th>
                 </tr>
               </thead>
 
               <tbody>
-                <tr v-for="t in transactions" :key="t.id">
+              <tr v-for="transaction in transactions" :key="transaction.id">
                   <td>
-                    <div class="invoice-number">{{ t.invoice_number }}</div>
-                    <div class="order-id">ORDER #{{ t.id }}</div>
+                  <div class="invoice-number">{{ transaction.invoice_number }}</div>
+                  <div class="order-id">{{ t('transactions.order') }} #{{ transaction.id }}</div>
                   </td>
 
                   <td>
-                    <div class="customer-name">{{ t.customer_name }}</div>
-                    <div class="customer-phone">{{ t.customer_email }}</div>
+                  <div class="customer-name">{{ transaction.customer_name }}</div>
+                  <div class="customer-phone">{{ transaction.customer_email }}</div>
                   </td>
 
                   <td>
-                    <div class="address-cell" :title="t.shipping_address">
-                      Digital Game Order
+                  <div class="address-cell" :title="transaction.shipping_address">
+                    {{ t('transactions.digitalOrder') }}
                     </div>
                   </td>
 
                   <td>
-                    <div class="payment-name">{{ t.payment_method }}</div>
-                    <div class="shipping-name">Digital Game</div>
+                  <div class="payment-name">{{ paymentLabel(transaction.payment_method) }}</div>
+                  <div class="shipping-name">{{ t('digitalGame') }}</div>
                   </td>
 
                   <td>
-                    <div class="total-amount">{{ formatRupiah(t.grand_total) }}</div>
+                  <div class="total-amount">{{ formatRupiah(transaction.grand_total) }}</div>
                   </td>
 
                   <td>
-                    <span :class="['status-pill', getStatusBadgeClass(t.status)]">
+                  <span :class="['status-pill', getStatusBadgeClass(transaction.status)]">
                       <span class="status-dot"></span>
-                      {{ t.status }}
+                    {{ statusLabel(transaction.status) }}
                     </span>
                   </td>
 
                   <td>
                     <div class="action-buttons">
-                      <button class="detail-button" @click="openDetail(t)">
-                        Details
+                    <button class="detail-button" @click="openDetail(transaction)">
+                      {{ t('gameOrders.details') }}
                       </button>
-                      <button class="status-button" @click="openStatusModal(t)">
-                        Update
+                    <button class="status-button" @click="openStatusModal(transaction)">
+                      {{ t('adminOrders.update') }}
                       </button>
                     </div>
                   </td>
                 </tr>
 
-                <tr v-if="transactions.length === 0">
+                <tr v-if="loading || failed"><td colspan="7" class="empty-state">{{ t(loading ? 'genres.loading' : 'common.loadFailed') }}</td></tr>
+                <tr v-else-if="transactions.length === 0">
                   <td colspan="7" class="empty-state">
                     <div class="empty-icon">▤</div>
-                    <strong>No matching transactions</strong>
-                    <p>There are no orders matching your current search or status filter.</p>
+                    <strong>{{ t('transactions.empty') }}</strong>
+                    <p>{{ t('transactions.emptyHint') }}</p>
                     <button class="secondary-button" @click="searchQuery = ''; selectedStatus = 'all'; fetchTransactions()">
-                      Clear Filters
+                      {{ t('catalog.clearFilters') }}
                     </button>
                   </td>
                 </tr>
@@ -154,7 +155,7 @@
           </div>
 
           <div class="table-footer">
-            Displaying {{ transactions.length }} transaction{{ transactions.length === 1 ? '' : 's' }}
+          {{ (transactions.length === 1 ? t('transactions.showingOne') : t('transactions.showing')).replace('{count}', String(transactions.length)) }}
           </div>
         </section>
       </main>
@@ -169,35 +170,35 @@
       <div class="modal-card status-modal">
         <div class="modal-header">
           <div>
-            <span class="modal-eyebrow">ORDER MANAGEMENT</span>
-            <h2>Update Order Status</h2>
-            <p>Change the current status of this transaction.</p>
+            <span class="modal-eyebrow">{{ t('dashboard.orders').toUpperCase() }}</span>
+            <h2>{{ t('transactions.updateTitle') }}</h2>
+            <p>{{ t('transactions.updateHint') }}</p>
           </div>
           <button class="close-button" type="button" @click="statusModalOpen = false">×</button>
         </div>
 
         <div class="modal-body">
           <div class="invoice-highlight">
-            <span>INVOICE NUMBER</span>
+          <span>{{ t('transactions.invoiceNumber') }}</span>
             <strong>{{ activeTransaction?.invoice_number }}</strong>
           </div>
 
           <div class="form-group">
-            <label for="new-status">New Order Status</label>
+            <label for="new-status">{{ t('transactions.newStatus') }}</label>
             <select id="new-status" v-model="newStatus">
-              <option value="pending">Pending Payment</option>
-              <option value="paid">Paid</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="pending">{{ t('adminOrders.pendingPayment') }}</option>
+              <option value="paid">{{ t('gameOrders.tabPaid') }}</option>
+              <option value="cancelled">{{ t('gameOrders.tabCancelled') }}</option>
             </select>
           </div>
         </div>
 
         <div class="modal-footer">
           <button class="secondary-button" @click="statusModalOpen = false">
-            Cancel
+              {{ t('profile.cancel') }}
           </button>
           <button class="primary-button" @click="saveStatus">
-            Save Changes
+              {{ t('genres.save') }}
           </button>
         </div>
       </div>
@@ -212,8 +213,8 @@
       <div class="modal-card detail-modal">
         <div class="modal-header">
           <div>
-            <span class="modal-eyebrow">TRANSACTION INFORMATION</span>
-            <h2>Order Details</h2>
+            <span class="modal-eyebrow">{{ t('transactions.info') }}</span>
+            <h2>{{ t('orders.details') }}</h2>
             <p class="modal-invoice">{{ activeTransaction.invoice_number }}</p>
           </div>
           <button class="close-button" type="button" @click="detailModalOpen = false">×</button>
@@ -221,19 +222,19 @@
 
         <div class="modal-body detail-body">
           <section class="detail-section">
-            <h3>Customer Information</h3>
+            <h3>{{ t('transactions.customerInfo') }}</h3>
             <div class="customer-panel">
               <strong>{{ activeTransaction.customer_name }}</strong>
               <span>{{ activeTransaction.customer_email }}</span>
-              <p>Digital game order — no physical shipping required.</p>
+              <p>{{ t('transactions.noShipping') }}</p>
               <p v-if="activeTransaction.notes" class="customer-notes">
-                Note: {{ activeTransaction.notes }}
+                {{ t('gameOrders.note') }} {{ activeTransaction.notes }}
               </p>
             </div>
           </section>
 
           <section class="detail-section">
-            <h3>Order Items</h3>
+            <h3>{{ t('orders.purchasedItems') }}</h3>
             <div class="items-list">
               <div
                 v-for="item in activeTransaction.items"
@@ -248,40 +249,40 @@
               </div>
 
               <div v-if="!activeTransaction.items?.length" class="no-items">
-                No item details available.
+                {{ t('transactions.noItems') }}
               </div>
             </div>
           </section>
 
           <section class="detail-section totals-section">
             <div class="total-row">
-              <span>Game Total</span>
+              <span>{{ t('transactions.gameTotal') }}</span>
               <strong>{{ formatRupiah(activeTransaction.total_amount) }}</strong>
             </div>
             <div class="total-row">
-              <span>Digital Delivery</span>
+              <span>{{ t('transactions.delivery') }}</span>
               <strong>{{ formatRupiah(activeTransaction.shipping_cost) }}</strong>
             </div>
             <div class="total-row grand-total-row">
-              <span>Grand Total</span>
+              <span>{{ t('transactions.grandTotal') }}</span>
               <strong>{{ formatRupiah(activeTransaction.total_amount) }}</strong>
             </div>
           </section>
 
           <section class="detail-section payment-detail">
             <div>
-              <span>Payment Method</span>
-              <strong>{{ activeTransaction.payment_method }}</strong>
+              <span>{{ t('gameCheckout.paymentMethodLabel') }}</span>
+              <strong>{{ paymentLabel(activeTransaction.payment_method) }}</strong>
             </div>
             <div>
-              <span>Shipping Method</span>
-              <strong>Digital Game</strong>
+              <span>{{ t('transactions.shippingMethod') }}</span>
+              <strong>{{ t('digitalGame') }}</strong>
             </div>
             <div>
-              <span>Current Status</span>
+              <span>{{ t('transactions.currentStatus') }}</span>
               <span :class="['status-pill', getStatusBadgeClass(activeTransaction.status)]">
                 <span class="status-dot"></span>
-                {{ activeTransaction.status }}
+                {{ statusLabel(activeTransaction.status) }}
               </span>
             </div>
           </section>
@@ -289,10 +290,10 @@
 
         <div class="modal-footer">
           <button class="secondary-button" @click="detailModalOpen = false">
-            Close
+            {{ t('orders.close') }}
           </button>
           <button class="primary-button" @click="detailModalOpen = false; openStatusModal(activeTransaction)">
-            Update Status
+            {{ t('transactions.update') }}
           </button>
         </div>
       </div>
@@ -309,6 +310,32 @@ const authStore = useAuthStore()
 const { apiFetch } = useApi()
 const { formatRupiah } = useFormat()
 const toast = useToast()
+const { t } = useLanguage()
+
+const statusLabel = (status: string) => {
+  switch (status) {
+    case 'pending': return t('adminOrders.pendingPayment')
+    case 'processing': return t('orders.tabProcessing')
+    case 'shipped': return t('orders.tabShipped')
+    case 'completed': return t('orders.tabCompleted')
+    case 'paid': return t('gameOrders.tabPaid')
+    case 'cancelled': return t('gameOrders.tabCancelled')
+    default: return status
+  }
+}
+
+const paymentLabel = (method: string) => {
+  switch (method) {
+    case 'transfer_bank': return t('gameCheckout.bankTransfer')
+    case 'e_wallet': return t('gameCheckout.ewallet')
+    case 'qris': return t('gameCheckout.qris')
+    case 'Bank Transfer / Virtual Account (BCA)': return t('checkout.paymentBankLabel')
+    case 'Credit / Debit Card (VISA / MasterCard)': return t('checkout.paymentCardLabel')
+    case 'E-Wallet / QRIS Instant Pay': return t('checkout.paymentEwalletLabel')
+    case 'Cash on Delivery (COD)': return t('checkout.paymentCodLabel')
+    default: return method
+  }
+}
 
 const transactions = ref<any[]>([])
 const searchQuery = ref('')
@@ -334,27 +361,35 @@ const getStatusBadgeClass = (status: string) => {
   }
 }
 
+const loading = ref(true)
+const failed = ref(false)
+let requestId = 0
 const fetchTransactions = async () => {
+  const current = ++requestId
+  loading.value = true
+  failed.value = false
   try {
     const params = new URLSearchParams()
     if (selectedStatus.value !== 'all') params.append('status', selectedStatus.value)
     if (searchQuery.value) params.append('q', searchQuery.value)
 
     const res: any = await apiFetch(`/admin/transactions?${params.toString()}`)
-    transactions.value = res.data || []
+    if (current === requestId) transactions.value = res.data || []
   } catch (err) {
-    console.error('Error transactions:', err)
+    if (current === requestId) failed.value = true
+  } finally {
+    if (current === requestId) loading.value = false
   }
 }
 
-const openStatusModal = (t: any) => {
-  activeTransaction.value = t
-  newStatus.value = t.status
+const openStatusModal = (transaction: any) => {
+  activeTransaction.value = transaction
+  newStatus.value = transaction.status
   statusModalOpen.value = true
 }
 
-const openDetail = (t: any) => {
-  activeTransaction.value = t
+const openDetail = (transaction: any) => {
+  activeTransaction.value = transaction
   detailModalOpen.value = true
 }
 
@@ -368,15 +403,15 @@ const saveStatus = async () => {
     })
     statusModalOpen.value = false
     await fetchTransactions()
-    toast.success('Status transaksi berhasil diperbarui!', 'Status Transaksi')
+    toast.success(t('transactions.updated'), t('adminOrders.status'))
   } catch (err: any) {
-    toast.error(err.data?.message || err.data?.error || 'Gagal mengubah status transaksi', 'Gagal')
+    toast.error(err.data?.message || err.data?.error || t('transactions.updateError'), t('common.error'))
   }
 }
 
 onMounted(() => {
   if (!authStore.isAuthenticated || !authStore.isAdmin) {
-    navigateTo('/login')
+    navigateTo('/admin/login')
     return
   }
   fetchTransactions()

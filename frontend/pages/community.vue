@@ -7,56 +7,54 @@
       <section class="info-hero community-hero">
         <div class="hero-pattern"></div>
         <div class="hero-content">
-          <span class="eyebrow">[GS] GAME STORE / COMMUNITY</span>
-          <h1>GAMES ARE BETTER <span>TOGETHER.</span></h1>
+          <span class="eyebrow">{{ t('community.eyebrow') }}</span>
+          <h1>{{ t('community.heroTitle') }} <span>{{ t('community.heroTitleAccent') }}</span></h1>
           <p>
-            Welcome to the [GS] Game Store Community.
-            Discover what other players enjoy, share your experiences,
-            and find your next favorite adventure.
+            {{ t('community.heroDescription') }}
           </p>
-          <NuxtLink to="/games" class="manga-link">EXPLORE GAMES <span>→</span></NuxtLink>
+          <NuxtLink to="/games" class="manga-link">{{ t('info.exploreGames') }} <span>→</span></NuxtLink>
         </div>
-        <div class="hero-stamp">PLAYER<br />COMMUNITY</div>
+        <div class="hero-stamp">{{ t('community.stampLine1') }}<br />{{ t('community.stampLine2') }}</div>
       </section>
 
       <section class="info-section">
         <div class="section-heading">
-          <span class="eyebrow">CONNECT THROUGH GAMES</span>
-          <h2>BUILT FOR PLAYERS.</h2>
-          <p>Every game has a story. Every player has an experience worth sharing.</p>
+          <span class="eyebrow">{{ t('community.connectThroughGames') }}</span>
+          <h2>{{ t('community.builtForPlayers') }}</h2>
+          <p>{{ t('community.builtForPlayersDescription') }}</p>
         </div>
 
         <div class="info-cards">
           <article class="info-card">
             <span class="card-number">01</span>
             <div class="card-symbol">✦</div>
-            <h3>PLAYER REVIEWS</h3>
-            <p>Read opinions and ratings from players before choosing your next game.</p>
+            <h3>{{ t('community.card1Title') }}</h3>
+            <p>{{ t('community.card1Description') }}</p>
           </article>
 
           <article class="info-card">
             <span class="card-number">02</span>
             <div class="card-symbol">◎</div>
-            <h3>DISCOVER GAMES</h3>
-            <p>Explore different genres, discover new releases, and find hidden favorites.</p>
+            <h3>{{ t('community.card2Title') }}</h3>
+            <p>{{ t('community.card2Description') }}</p>
           </article>
 
           <article class="info-card">
             <span class="card-number">03</span>
             <div class="card-symbol">★</div>
-            <h3>SHARE YOUR EXPERIENCE</h3>
-            <p>Join the community by sharing your thoughts about games you have played.</p>
+            <h3>{{ t('community.card3Title') }}</h3>
+            <p>{{ t('community.card3Description') }}</p>
           </article>
         </div>
       </section>
 
       <section class="info-banner">
         <div>
-          <span class="eyebrow">YOUR VOICE MATTERS</span>
-          <h2>BE PART OF THE COMMUNITY.</h2>
-          <p>Sign in and share your gaming experiences with other players.</p>
+          <span class="eyebrow">{{ t('community.yourVoiceMatters') }}</span>
+          <h2>{{ t('community.bePart') }}</h2>
+          <p>{{ t('community.bePartDescription') }}</p>
         </div>
-        <NuxtLink to="/login" class="manga-link">JOIN NOW <span>→</span></NuxtLink>
+        <NuxtLink to="/login" class="manga-link">{{ t('community.joinNow') }} <span>→</span></NuxtLink>
       </section>
     </main>
 
@@ -65,6 +63,8 @@
 </template>
 
 <script setup>
+const { t } = useLanguage()
+
 // Referensi halaman dan canvas halftone.
 const pageRoot = ref(null)
 const halftoneCanvas = ref(null)

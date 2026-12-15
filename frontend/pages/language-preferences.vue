@@ -8,30 +8,30 @@
         </p>
 
         <h1 class="mb-2 text-3xl font-black uppercase">
-          Language Preferences
+          {{ t('preferences.title') }}
         </h1>
 
         <p class="mb-8 text-sm text-gray-600">
-          Pilih bahasa yang ingin digunakan pada preferensi akun dan katalog.
+          {{ t('preferences.description') }}
         </p>
 
         <h2 class="mb-4 border-b-2 border-[#121212] pb-2 text-sm font-black uppercase">
-          Select your language
+          {{ t('preferences.selectLanguage') }}
         </h2>
 
         <div class="space-y-3">
           <button
-            v-for="language in languages"
-            :key="language"
+            v-for="item in languages"
+            :key="item.value"
             type="button"
             class="flex w-full items-center justify-between border-2 border-[#121212] px-4 py-4 text-left font-bold transition-all"
-            :class="selectedLanguage === language
+            :class="selectedLanguage === item.value
               ? 'bg-[#c62828] text-white shadow-[4px_4px_0_#121212]'
               : 'bg-[#F5F4EE] hover:bg-[#e8e4d9]'"
-            @click="selectedLanguage = language"
+            @click="chooseLanguage(item.value)"
           >
-            <span>{{ language }}</span>
-            <span v-if="selectedLanguage === language">✓</span>
+            <span>{{ item.label }}</span>
+            <span v-if="selectedLanguage === item.value">✓</span>
           </button>
         </div>
 
@@ -41,14 +41,14 @@
             class="border-2 border-[#121212] bg-[#c62828] px-6 py-3 font-black text-white shadow-[4px_4px_0_#121212] transition hover:-translate-y-1"
             @click="saveLanguage"
           >
-            SAVE PREFERENCES
+            {{ t('preferences.save') }}
           </button>
 
           <NuxtLink
             to="/games"
             class="border-2 border-[#121212] bg-white px-6 py-3 font-black shadow-[4px_4px_0_#121212] transition hover:-translate-y-1"
           >
-            BACK TO STORE
+            {{ t('preferences.back') }}
           </NuxtLink>
         </div>
 
@@ -61,25 +61,32 @@
 </template>
 
 <script setup lang="ts">
-// Daftar bahasa yang tersedia pada pengaturan toko
-const languages = ['English', 'Bahasa Indonesia', '日本語']
+// Daftar bahasa yang ditampilkan pada preferensi toko.
+const languages = [
+  { value: 'English', label: 'English' },
+  { value: 'Bahasa Indonesia', label: 'Bahasa Indonesia' },
+  { value: 'Japanese', label: '日本語' }
+]
 
-// Pilihan bahasa aktif pada halaman ini
-const selectedLanguage = useState<string>('gs_language', () => 'English')
+// Menggunakan pengaturan bahasa global aplikasi.
+const { language: selectedLanguage, setLanguage, t } = useLanguage()
 
-// Status pesan setelah preferensi disimpan
+// Menyimpan pesan setelah preferensi dipilih.
 const savedMessage = ref('')
 
-onMounted(() => {
-  selectedLanguage.value = localStorage.getItem('gs_language') || 'English'
-
-  if (!languages.includes(selectedLanguage.value)) {
-    selectedLanguage.value = 'English'
+// Memproses pilihan bahasa yang didukung.
+const chooseLanguage = (value: string) => {
+  if (value === 'Japanese') {
+    setLanguage(value)
+    return
   }
-})
 
+  selectedLanguage.value = value as 'English' | 'Bahasa Indonesia'
+}
+
+// Menyimpan pilihan bahasa aktif.
 const saveLanguage = () => {
-  localStorage.setItem('gs_language', selectedLanguage.value)
-  savedMessage.value = `Language preference saved: ${selectedLanguage.value}`
+  setLanguage(selectedLanguage.value)
+  savedMessage.value = t('preferences.saved')
 }
 </script>

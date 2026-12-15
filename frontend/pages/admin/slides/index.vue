@@ -5,14 +5,14 @@
     <div class="admin-main">
       <header class="page-header">
         <div>
-          <div class="breadcrumb">ADMIN PANEL / STORE MANAGEMENT</div>
-          <h1>Promo Slides</h1>
-          <p>Manage the featured banners displayed across your game store</p>
+          <div class="breadcrumb">{{ t('header.adminPanel').toUpperCase() }} / {{ t('dashboard.management').toUpperCase() }}</div>
+          <h1>{{ t('dashboard.promos') }}</h1>
+          <p>{{ t('slides.description') }}</p>
         </div>
 
         <button class="primary-button" @click="openCreateModal">
           <span class="text-lg">+</span>
-          Add New Slide
+          {{ t('slides.add') }}
         </button>
       </header>
 
@@ -21,7 +21,7 @@
           <div class="stat-card">
             <div class="stat-icon">▧</div>
             <div>
-              <span class="stat-label">Total Slides</span>
+            <span class="stat-label">{{ t('slides.total') }}</span>
               <strong>{{ slides.length }}</strong>
             </div>
           </div>
@@ -29,7 +29,7 @@
           <div class="stat-card">
             <div class="stat-icon active-icon">✓</div>
             <div>
-              <span class="stat-label">Active Slides</span>
+            <span class="stat-label">{{ t('slides.activeCount') }}</span>
               <strong>{{ activeSlides }}</strong>
             </div>
           </div>
@@ -37,7 +37,7 @@
           <div class="stat-card">
             <div class="stat-icon inactive-icon">◷</div>
             <div>
-              <span class="stat-label">Inactive Slides</span>
+            <span class="stat-label">{{ t('slides.inactiveCount') }}</span>
               <strong>{{ slides.length - activeSlides }}</strong>
             </div>
           </div>
@@ -46,20 +46,20 @@
         <section class="content-panel featured-panel">
           <div class="panel-heading">
             <div>
-              <h2>Featured Games</h2>
-              <p>Select published games to feature on the store homepage.</p>
+            <h2>{{ t('slides.featuredGames') }}</h2>
+            <p>{{ t('slides.featureHint') }}</p>
             </div>
             <button class="secondary-button" @click="fetchPublishedGames">
-              Refresh Games
+            {{ t('slides.refreshGames') }}
             </button>
           </div>
 
           <div v-if="featuredLoading" class="featured-empty">
-            Loading published games...
+          {{ t('slides.loading') }}
           </div>
 
           <div v-else-if="featuredGames.length === 0" class="featured-empty">
-            No published games available. Publish a game in Game Management first.
+          {{ t('slides.noGames') }}
           </div>
 
           <div v-else class="featured-game-grid">
@@ -70,20 +70,20 @@
                   :src="game.header_image_url || game.cover_image_url"
                   :alt="game.name"
                 />
-                <div v-else class="featured-no-cover">NO ARTWORK</div>
+              <div v-else class="featured-no-cover">{{ t('slides.noArtwork') }}</div>
                 <span :class="['featured-status', game.is_featured ? 'is-featured' : 'not-featured']">
-                  {{ game.is_featured ? 'FEATURED' : 'NOT FEATURED' }}
+                {{ (game.is_featured ? t('slides.featured') : t('slides.notFeatured')).toUpperCase() }}
                 </span>
               </div>
 
               <div class="featured-game-info">
                 <strong>{{ game.name }}</strong>
-                <span>{{ game.developer || 'Unknown developer' }}</span>
+              <span>{{ game.developer || t('library.unknownDeveloper') }}</span>
                 <button
                   :class="['featured-toggle-button', game.is_featured ? 'remove-featured' : 'add-featured']"
                   @click="toggleFeatured(game)"
                 >
-                  {{ game.is_featured ? 'Remove from Featured' : 'Add to Featured' }}
+              {{ game.is_featured ? t('slides.unfeature') : t('slides.feature') }}
                 </button>
               </div>
             </article>
@@ -92,11 +92,11 @@
         <section class="content-panel">
           <div class="panel-heading">
             <div>
-              <h2>Store Banner Library</h2>
-              <p>Manage the order, appearance, and destination of your promotional banners.</p>
+            <h2>{{ t('slides.library') }}</h2>
+            <p>{{ t('slides.libraryHint') }}</p>
             </div>
             <button class="secondary-button" @click="fetchSlides">
-              ↻ Refresh
+            ↻ {{ t('common.refresh') }}
             </button>
           </div>
 
@@ -104,12 +104,12 @@
             <table>
               <thead>
                 <tr>
-                  <th class="order-column">Order</th>
-                  <th>Banner Preview</th>
-                  <th>Slide Information</th>
-                  <th>Destination</th>
-                  <th>Status</th>
-                  <th class="action-column">Actions</th>
+                <th class="order-column">{{ t('slides.order') }}</th>
+                <th>{{ t('slides.preview') }}</th>
+                <th>{{ t('slides.info') }}</th>
+                <th>{{ t('slides.destination') }}</th>
+                <th>{{ t('gameCheckout.status') }}</th>
+                <th class="action-column">{{ t('common.actions') }}</th>
                 </tr>
               </thead>
 
@@ -125,7 +125,7 @@
 
                   <td>
                     <div class="slide-title">{{ s.title }}</div>
-                    <div class="slide-id">SLIDE ID: {{ s.id }}</div>
+                  <div class="slide-id">{{ t('slides.id') }} {{ s.id }}</div>
                   </td>
 
                   <td>
@@ -135,14 +135,14 @@
                   <td>
                     <span :class="['status-pill', s.is_active ? 'status-active' : 'status-inactive']">
                       <span class="status-dot"></span>
-                      {{ s.is_active ? 'Active' : 'Inactive' }}
+                    {{ s.is_active ? t('slides.active') : t('slides.inactive') }}
                     </span>
                   </td>
 
                   <td>
                     <div class="action-buttons">
-                      <button class="edit-button" @click="openEditModal(s)">Edit</button>
-                      <button class="delete-button" @click="deleteSlide(s.id)">Delete</button>
+                  <button class="edit-button" @click="openEditModal(s)">{{ t('genres.edit') }}</button>
+                  <button class="delete-button" @click="deleteSlide(s.id)">{{ t('genres.delete') }}</button>
                     </div>
                   </td>
                 </tr>
@@ -150,10 +150,10 @@
                 <tr v-if="slides.length === 0">
                   <td colspan="6" class="empty-state">
                     <div class="empty-icon">▧</div>
-                    <strong>No promotional slides yet</strong>
-                    <p>Add your first banner to feature promotions on the store homepage.</p>
+                    <strong>{{ t('slides.empty') }}</strong>
+                    <p>{{ t('slides.emptyHint') }}</p>
                     <button class="primary-button" @click="openCreateModal">
-                      + Add New Slide
+                      + {{ t('slides.add') }}
                     </button>
                   </td>
                 </tr>
@@ -162,7 +162,7 @@
           </div>
 
           <div class="table-footer">
-            Showing {{ slides.length }} slide{{ slides.length === 1 ? '' : 's' }}
+          {{ (slides.length === 1 ? t('slides.showingOne') : t('slides.showing')).replace('{count}', String(slides.length)) }}
           </div>
         </section>
       </main>
@@ -176,9 +176,9 @@
       <div class="modal-card">
         <div class="modal-header">
           <div>
-            <span class="modal-eyebrow">STORE CONTENT</span>
-            <h2>{{ isEdit ? 'Edit Promotional Slide' : 'Create Promotional Slide' }}</h2>
-            <p>{{ isEdit ? 'Update the details of this store banner.' : 'Add a new banner to your store homepage.' }}</p>
+            <span class="modal-eyebrow">{{ t('admin.content').toUpperCase() }}</span>
+            <h2>{{ isEdit ? t('slides.editTitle') : t('slides.createTitle') }}</h2>
+            <p>{{ isEdit ? t('slides.editHint') : t('slides.createHint') }}</p>
           </div>
           <button class="close-button" type="button" @click="modalOpen = false">×</button>
         </div>
@@ -186,33 +186,33 @@
         <form @submit.prevent="saveSlide">
           <div class="form-body">
             <div class="form-group">
-              <label>Banner Title</label>
+            <label>{{ t('slides.title') }}</label>
               <input
                 v-model="formData.title"
                 type="text"
                 required
-                placeholder="Enter promotional banner title"
+              :placeholder="t('slides.titleHint')"
               />
             </div>
 
             <div class="form-group">
-              <label>Image URL</label>
+            <label>{{ t('slides.image') }}</label>
               <input
                 v-model="formData.image_url"
                 type="url"
                 required
                 placeholder="https://example.com/banner.jpg"
               />
-              <span class="field-hint">Enter the public URL of your promotional banner image.</span>
+            <span class="field-hint">{{ t('slides.imageHint') }}</span>
             </div>
 
             <div v-if="formData.image_url" class="image-preview">
-              <span class="preview-label">IMAGE PREVIEW</span>
-              <img :src="formData.image_url" :alt="formData.title || 'Banner preview'" />
+            <span class="preview-label">{{ t('slides.imagePreview') }}</span>
+            <img :src="formData.image_url" :alt="formData.title || t('slides.preview')" />
             </div>
 
             <div class="form-group">
-              <label>Destination Link</label>
+            <label>{{ t('slides.link') }}</label>
               <input
                 v-model="formData.link_url"
                 type="text"
@@ -222,7 +222,7 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label>Display Order</label>
+              <label>{{ t('slides.displayOrder') }}</label>
                 <input
                   v-model.number="formData.order_num"
                   type="number"
@@ -231,10 +231,10 @@
               </div>
 
               <div class="form-group">
-                <label>Visibility Status</label>
+              <label>{{ t('slides.visibility') }}</label>
                 <select v-model="formData.is_active">
-                  <option :value="true">Active</option>
-                  <option :value="false">Inactive</option>
+                <option :value="true">{{ t('slides.active') }}</option>
+                <option :value="false">{{ t('slides.inactive') }}</option>
                 </select>
               </div>
             </div>
@@ -242,10 +242,10 @@
 
           <div class="modal-footer">
             <button type="button" class="secondary-button" @click="modalOpen = false">
-              Cancel
+              {{ t('profile.cancel') }}
             </button>
             <button type="submit" class="primary-button">
-              {{ isEdit ? 'Save Changes' : 'Create Slide' }}
+              {{ isEdit ? t('genres.save') : t('slides.create') }}
             </button>
           </div>
         </form>
@@ -261,6 +261,7 @@ import { useAuthStore } from '~/stores/auth'
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
 const toast = useToast()
+const { t } = useLanguage()
 
 const slides = ref<any[]>([])
 const featuredGames = ref<any[]>([])
@@ -323,32 +324,32 @@ const saveSlide = async () => {
         method: 'PUT',
         body: formData.value
       })
-      toast.success('Slide berhasil diperbarui!', 'Slide Banner')
+      toast.success(t('slides.updated'), t('dashboard.promos'))
     } else {
       await apiFetch('/admin/slides', {
         method: 'POST',
         body: formData.value
       })
-      toast.success('Slide baru berhasil ditambahkan!', 'Slide Banner')
+      toast.success(t('slides.created'), t('dashboard.promos'))
     }
     modalOpen.value = false
     await fetchSlides()
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal menyimpan slide', 'Gagal')
+    toast.error(err.data?.error || t('slides.saveError'), t('common.error'))
   }
 }
 
 const deleteSlide = async (id: number) => {
-  if (!confirm('Apakah Anda yakin ingin menghapus slide ini?')) return
+  if (!confirm(t('slides.confirmDelete'))) return
 
   try {
     await apiFetch(`/admin/slides/${id}`, {
       method: 'DELETE'
     })
     await fetchSlides()
-    toast.success('Slide berhasil dihapus', 'Slide Banner')
+    toast.success(t('slides.deleted'), t('dashboard.promos'))
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal menghapus slide', 'Gagal')
+    toast.error(err.data?.error || t('slides.deleteError'), t('common.error'))
   }
 }
 
@@ -362,7 +363,7 @@ const fetchPublishedGames = async () => {
     featuredGames.value = res.data || []
   } catch (err) {
     console.error('Error fetching published games:', err)
-    toast.error('Gagal memuat katalog game', 'Featured Games')
+    toast.error(t('catalog.failedToLoad'), t('slides.featuredGames'))
   } finally {
     featuredLoading.value = false
   }
@@ -402,19 +403,19 @@ const toggleFeatured = async (game: any) => {
     })
 
     toast.success(
-      isFeatured ? 'Game ditambahkan ke Featured Games' : 'Game dihapus dari Featured Games',
-      'Featured Games'
+      isFeatured ? t('slides.addedFeatured') : t('slides.removedFeatured'),
+      t('slides.featuredGames')
     )
 
     await fetchPublishedGames()
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal memperbarui Featured Game', 'Gagal')
+    toast.error(err.data?.error || t('slides.featureError'), t('common.error'))
   }
 }
 
 onMounted(() => {
   if (!authStore.isAuthenticated || !authStore.isAdmin) {
-    navigateTo('/login')
+    navigateTo('/admin/login')
     return
   }
 

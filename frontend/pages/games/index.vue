@@ -6,28 +6,25 @@
     <main class="mx-auto w-[calc(100%-40px)] max-w-[1200px] pb-16 pt-7">
       <!-- Catalog title -->
       <div class="mb-6">
-        <h1 class="text-2xl font-black text-[#171717]">
-          Popular New Releases
+        <h1 class="break-words text-2xl font-black text-[#171717]">
+          {{ catalogTitle }}
         </h1>
-        <p class="mt-1 inline-block border-l-4 border-[#c62828] pl-2 text-sm font-bold italic text-[#444]">
-          All Product
-        </p>
       </div>
       <!-- Main catalog layout -->
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_240px]">
 
         <!-- Sidebar -->
-        <aside class="order-2 space-y-1">
-          <!-- 1. Narrow by Price -->
+        <aside ref="filterPanel" tabindex="-1" class="order-2 min-w-0 space-y-1">
+<!-- 1. Narrow by Price -->
           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by Price
+              {{ t('narrowByPrice') }}
             </summary>
             <div class="space-y-3 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
               <div>
                 <div class="mb-2 flex justify-between font-black">
-                  <span>Any Price</span>
-                  <span>Rp{{ sidebarSelections.maxPrice.toLocaleString('id-ID') }}</span>
+                  <span>{{ t('anyPrice') }}</span>
+                  <span>{{ formatRupiah(sidebarSelections.maxPrice) }}</span>
                 </div>
                 <input
                   v-model.number="sidebarSelections.maxPrice"
@@ -36,10 +33,10 @@
                   max="1000000"
                   step="10000"
                   class="w-full cursor-pointer accent-[#c62828]"
-                  @change="filters.priceType = ''; filters.minPrice = ''; filters.maxPrice = String(sidebarSelections.maxPrice); filters.pricePreset = ''; applyFilters()"
+                  @change="filters.minPrice = ''; filters.maxPrice = sidebarSelections.maxPrice === 1000000 ? '' : String(sidebarSelections.maxPrice); filters.pricePreset = ''; applyFilters()"
                 />
                 <div class="mt-1 flex justify-between text-[10px] text-[#777]">
-                  <span>Gratis</span>
+                  <span>{{ t('free') }}</span>
                   <span>Rp1.000.000+</span>
                 </div>
               </div>
@@ -49,79 +46,141 @@
                 class="w-full border-2 border-[#171717] bg-white px-2 py-1.5 text-xs font-bold text-[#171717] outline-none focus:border-[#c62828]"
                 @change="applyPricePreset"
               >
-                <option value="">All Prices</option>
-                <option value="free">Free to Play</option>
-                <option value="paid">Paid Games</option>
-                <option value="under50">Under Rp50.000</option>
-                <option value="50to100">Rp50.000 – Rp100.000</option>
-                <option value="100to250">Rp100.000 – Rp250.000</option>
-                <option value="over250">Over Rp250.000</option>
+                <option value="">{{ t('allPrices') }}</option>
+                <option value="free">{{ t('freeToPlay') }}</option>
+                <option value="paid">{{ t('paidGames') }}</option>
+                <option value="under50">{{ t('underPrice50k') }}</option>
+                <option value="50to100">{{ t('price50k100k') }}</option>
+                <option value="100to250">{{ t('price100k250k') }}</option>
+                <option value="over250">{{ t('overPrice250k') }}</option>
               </select>
 
               <label class="flex cursor-pointer items-center gap-2">
-                <input v-model="sidebarSelections.discountsOnly" type="checkbox" class="accent-[#c62828]" />
-                <span>Discounts & Events</span>
+                  <input type="checkbox" v-model="filters.onSale" class="accent-[#c62828]" @change="applyFilters" />
+                  <span>{{ t('discountsEvents') }}</span>
               </label>
               <label class="flex cursor-pointer items-center gap-2">
-                <input v-model="sidebarSelections.hideFree" type="checkbox" class="accent-[#c62828]" />
-                <span>Hide free to play items</span>
+                  <input :checked="filters.priceType === 'paid'" type="checkbox" class="accent-[#c62828]" @change="togglePaid" />
+                <span>{{ t('hideFreeItems') }}</span>
               </label>
             </div>
-          </details>
-<!-- 2. Narrow by preferences -->
+</details>
+<!-- Rating Filter -->
           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by preferences
+              {{ t('catalog.ratingFilter') }}
             </summary>
             <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
-              <label class="flex cursor-pointer items-center gap-2">
-                <input v-model="sidebarSelections.preferences" type="checkbox" value="ignored" class="accent-[#c62828]" />
-                <span>Hide ignored items</span>
+              <label v-for="rating in [4.5, 4.0, 3.5, 3.0, 2.5, 2.0]" :key="rating" class="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  :value="String(rating)"
+                  v-model="filters.minRating"
+                  class="accent-[#c62828]"
+                  @change="applyFilters"
+                />
+                <span>{{ rating }}+ {{ t('catalog.stars') }}</span>
               </label>
               <label class="flex cursor-pointer items-center gap-2">
-                <input v-model="sidebarSelections.preferences" type="checkbox" value="library" class="accent-[#c62828]" />
-                <span>Hide items in my library</span>
-              </label>
-              <label class="flex cursor-pointer items-center gap-2">
-                <input v-model="sidebarSelections.preferences" type="checkbox" value="wishlist" class="accent-[#c62828]" />
-                <span>Hide items on my wishlist</span>
+                <input
+                  type="radio"
+                  value=""
+                  v-model="filters.minRating"
+                  class="accent-[#c62828]"
+                  @change="applyFilters"
+                />
+                <span>{{ t('catalog.anyRating') }}</span>
               </label>
             </div>
-          </details>
-<!-- 3. Narrow by tag -->
-          <details class="sidebar-accordion group" open>
+</details>
+<!-- 3. Narrow by Genre -->
+           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by tag
+              {{ t('narrowByGenre') }}
             </summary>
             <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3">
               <input
                 v-model="sidebarSelections.tagSearch"
                 type="search"
-                placeholder="Search for more tags"
+                :placeholder="t('searchMoreGenres')"
                 class="w-full border-2 border-[#171717] bg-white px-2 py-1.5 text-xs outline-none focus:border-[#c62828]"
               />
               <div class="max-h-64 space-y-2 overflow-y-auto pr-1 text-xs font-semibold text-[#333]">
                 <label
-                  v-for="tag in ['Singleplayer', 'Indie', 'Casual', 'Action', 'Adventure', '2D', 'Simulation', 'Strategy', '3D', 'RPG', 'Atmospheric', 'Colorful', 'Pixel Graphics', 'Story Rich', 'Puzzle', 'Fantasy']"
-                  v-show="tag.toLowerCase().includes(sidebarSelections.tagSearch.toLowerCase())"
-                  :key="tag"
+                  v-for="genre in genres"
+                  v-show="genre.name.toLowerCase().includes(sidebarSelections.tagSearch.toLowerCase()) || optionLabel(genre.slug).toLowerCase().includes(sidebarSelections.tagSearch.toLowerCase())"
+                  :key="genre.slug"
                   class="flex cursor-pointer items-center gap-2"
                 >
                   <input
-                    v-model="sidebarSelections.tags"
-                    type="checkbox"
-                    :value="tag"
+                    type="radio"
+                    :value="genre.slug"
+                    v-model="filters.genre"
                     class="accent-[#c62828]"
+                    @change="applyFilters"
                   />
-                  <span>{{ tag }}</span>
+                  <span>{{ genre.name }}</span>
+                </label>
+                <label class="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    value=""
+                    v-model="filters.genre"
+                    class="accent-[#c62828]"
+                    @change="applyFilters"
+                  />
+                  <span>{{ t('catalog.allGenres') }}</span>
                 </label>
               </div>
             </div>
           </details>
-<!-- 4. Show selected types -->
+<!-- 4. Narrow by Tag -->
           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Show selected types
+              {{ t('narrowByTag') }}
+            </summary>
+            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3">
+              <input
+                v-model="sidebarSelections.tagSearch"
+                type="search"
+                :placeholder="t('searchMoreTags')"
+                class="w-full border-2 border-[#171717] bg-white px-2 py-1.5 text-xs outline-none focus:border-[#c62828]"
+              />
+              <div class="max-h-64 space-y-2 overflow-y-auto pr-1 text-xs font-semibold text-[#333]">
+                <label
+                  v-for="tag in tags"
+                  v-show="tag.name.toLowerCase().includes(sidebarSelections.tagSearch.toLowerCase()) || optionLabel(tag.slug).toLowerCase().includes(sidebarSelections.tagSearch.toLowerCase())"
+                  :key="tag.slug"
+                  class="flex cursor-pointer items-center gap-2"
+                >
+                  <input
+                    type="radio"
+                    :value="tag.slug"
+                    v-model="filters.tag"
+                    class="accent-[#c62828]"
+                    @change="applyFilters"
+                  />
+                  <span>{{ tag.name }}</span>
+                </label>
+                <label class="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="radio"
+                    value=""
+                    v-model="filters.tag"
+                    class="accent-[#c62828]"
+                    @change="applyFilters"
+                  />
+                  <span>{{ t('catalog.allTags') }}</span>
+                </label>
+              </div>
+            </div>
+           </details>
+           <!-- Non-functional filters (Coming Soon) -->
+           <div v-if="false" class="space-y-1">
+           <!-- 5. Show selected types -->
+           <details class="sidebar-accordion group" open>
+            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
+              {{ t('showSelectedTypes') }}
             </summary>
             <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
               <label
@@ -135,14 +194,14 @@
                   :value="type"
                   class="accent-[#c62828]"
                 />
-                <span>{{ type }}</span>
+                <span>{{ optionLabel(type) }}</span>
               </label>
             </div>
           </details>
-<!-- 5. Narrow by number of players -->
+<!-- 6. Narrow by number of players -->
           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by number of players
+              {{ t('narrowByPlayers') }}
             </summary>
             <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
               <label
@@ -156,14 +215,14 @@
                   :value="player"
                   class="accent-[#c62828]"
                 />
-                <span>{{ player }}</span>
+                <span>{{ optionLabel(player) }}</span>
               </label>
             </div>
           </details>
-<!-- 6. Narrow by feature -->
+<!-- 7. Narrow by feature -->
           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by feature
+              {{ t('narrowByFeature') }}
             </summary>
             <div class="max-h-80 space-y-2 overflow-y-auto border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
               <label
@@ -177,14 +236,14 @@
                   :value="feature"
                   class="mt-0.5 accent-[#c62828]"
                 />
-                <span>{{ feature }}</span>
+                <span>{{ optionLabel(feature) }}</span>
               </label>
             </div>
           </details>
-<!-- 7. Narrow by Controller Support -->
+<!-- 8. Narrow by Controller Support -->
           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by Controller Support
+              {{ t('narrowByController') }}
             </summary>
             <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
               <label
@@ -198,50 +257,50 @@
                   :value="controller"
                   class="mt-0.5 accent-[#c62828]"
                 />
-                <span>{{ controller }}</span>
+                <span>{{ optionLabel(controller) }}</span>
               </label>
             </div>
           </details>
-<!-- 8. Narrow by accessibility feature -->
+<!-- 9. Narrow by accessibility feature -->
           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by accessibility feature
+              {{ t('narrowByAccessibility') }}
             </summary>
             <div class="max-h-96 space-y-3 overflow-y-auto border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
               <div>
-                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">Gameplay</h3>
+                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">{{ t('catalog.accessibility.gameplay') }}</h3>
                 <label v-for="item in ['Adjustable Difficulty', 'Save Anytime']" :key="item" class="mb-2 flex cursor-pointer items-start gap-2">
                   <input v-model="sidebarSelections.accessibility" type="checkbox" :value="item" class="mt-0.5 accent-[#c62828]" />
-                  <span>{{ item }}</span>
+                  <span>{{ optionLabel(item) }}</span>
                 </label>
               </div>
               <div>
-                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">Visual</h3>
+                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">{{ t('catalog.accessibility.visual') }}</h3>
                 <label v-for="item in ['Adjustable Text Size', 'Subtitle Options', 'Captions', 'Color Alternatives', 'Camera Comfort', 'Playable without Vision', 'Contrast Controls']" :key="item" class="mb-2 flex cursor-pointer items-start gap-2">
                   <input v-model="sidebarSelections.accessibility" type="checkbox" :value="item" class="mt-0.5 accent-[#c62828]" />
-                  <span>{{ item }}</span>
+                  <span>{{ optionLabel(item) }}</span>
                 </label>
               </div>
               <div>
-                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">Audio</h3>
+                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">{{ t('catalog.accessibility.audio') }}</h3>
                 <label v-for="item in ['Custom Volume Controls', 'Stereo Sound', 'Surround Sound', 'Narrated Game Menus']" :key="item" class="mb-2 flex cursor-pointer items-start gap-2">
                   <input v-model="sidebarSelections.accessibility" type="checkbox" :value="item" class="mt-0.5 accent-[#c62828]" />
-                  <span>{{ item }}</span>
+                  <span>{{ optionLabel(item) }}</span>
                 </label>
               </div>
               <div>
-                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">Input</h3>
+                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">{{ t('catalog.accessibility.input') }}</h3>
                 <label v-for="item in ['Playable without Timed Input', 'Keyboard Only Option', 'Mouse Only Option', 'Touch Only Option', 'Chat Speech-to-text', 'Chat Text-to-speech', 'Playable at Your Own Pace']" :key="item" class="mb-2 flex cursor-pointer items-start gap-2">
                   <input v-model="sidebarSelections.accessibility" type="checkbox" :value="item" class="mt-0.5 accent-[#c62828]" />
-                  <span>{{ item }}</span>
+                  <span>{{ optionLabel(item) }}</span>
                 </label>
               </div>
             </div>
           </details>
-<!-- 9. Narrow by Deck Compatibility -->
+<!-- 10. Narrow by Deck Compatibility -->
           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by Deck Compatibility
+              {{ t('narrowByDeck') }}
             </summary>
             <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
               <label
@@ -255,15 +314,15 @@
                   :value="status"
                   class="accent-[#c62828]"
                 />
-                <span>{{ status }}</span>
+                <span>{{ optionLabel(status) }}</span>
               </label>
-              <NuxtLink to="/deck-compatibility" class="inline-block border-b border-[#c62828] font-black text-[#c62828] hover:text-[#171717]">Learn More</NuxtLink>
+              <NuxtLink to="/deck-compatibility" class="inline-block border-b border-[#c62828] font-black text-[#c62828] hover:text-[#171717]">{{ t('learnMore') }}</NuxtLink>
             </div>
           </details>
-<!-- 10. Narrow by VR Support -->
+<!-- 11. Narrow by VR Support -->
           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by VR Support
+              {{ t('narrowByVR') }}
             </summary>
             <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
               <label
@@ -277,47 +336,61 @@
                   :value="support"
                   class="accent-[#c62828]"
                 />
-                <span>{{ support }}</span>
+                <span>{{ optionLabel(support) }}</span>
               </label>
             </div>
-          </details>
-<!-- 11. Narrow by OS -->
-          <details class="sidebar-accordion group" open>
+           </details>
+           </div>
+           <!-- 12. Narrow by Platform -->
+           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Narrow by OS
+              {{ t('narrowByOS') }}
             </summary>
             <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
               <label
-                v-for="platform in ['Windows', 'macOS', 'SteamOS + Linux']"
+                v-for="platform in platforms"
                 :key="platform"
                 class="flex cursor-pointer items-center gap-2"
               >
                 <input
-                  v-model="sidebarSelections.os"
-                  type="checkbox"
+                  type="radio"
                   :value="platform"
+                  v-model="filters.platform"
                   class="accent-[#c62828]"
+                  @change="applyFilters"
                 />
-                <span>{{ platform }}</span>
+                <span>{{ platformLabel(platform) }}</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  value=""
+                  v-model="filters.platform"
+                  class="accent-[#c62828]"
+                  @change="applyFilters"
+                />
+                <span>{{ t('catalog.allPlatforms') }}</span>
               </label>
             </div>
-          </details>
-<!-- 12. Show selected languages -->
-          <details class="sidebar-accordion group" open>
+           </details>
+           <!-- Non-functional filters (Coming Soon) -->
+           <div v-if="false" class="space-y-1">
+           <!-- 13. Show selected languages -->
+           <details class="sidebar-accordion group" open>
             <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              Show selected languages
+              {{ t('showSelectedLanguages') }}
             </summary>
             <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3">
               <input
                 v-model="sidebarSelections.languageSearch"
                 type="search"
-                placeholder="Search for more languages"
+                :placeholder="t('searchMoreLanguages')"
                 class="w-full border-2 border-[#171717] bg-white px-2 py-1.5 text-xs outline-none focus:border-[#c62828]"
               />
               <div class="max-h-64 space-y-2 overflow-y-auto pr-1 text-xs font-semibold text-[#333]">
                 <label
                   v-for="language in ['English', 'Simplified Chinese', 'Traditional Chinese', 'Japanese', 'Korean', 'Thai', 'Arabic', 'Indonesian', 'Malay', 'Bulgarian', 'Czech', 'Danish', 'German', 'Spanish - Spain', 'Spanish - Latin America', 'Greek']"
-                  v-show="language.toLowerCase().includes(sidebarSelections.languageSearch.toLowerCase())"
+                  v-show="language.toLowerCase().includes(sidebarSelections.languageSearch.toLowerCase()) || optionLabel(language).toLowerCase().includes(sidebarSelections.languageSearch.toLowerCase())"
                   :key="language"
                   class="flex cursor-pointer items-center gap-2"
                 >
@@ -327,13 +400,14 @@
                     :value="language"
                     class="accent-[#c62828]"
                   />
-                  <span>{{ language }}</span>
+                  <span>{{ optionLabel(language) }}</span>
                 </label>
               </div>
-              <NuxtLink to="/language-preferences" class="inline-block border-b border-[#c62828] text-xs font-black text-[#c62828] hover:text-[#171717]">Manage language preferences</NuxtLink>
+              <NuxtLink to="/language-preferences" class="inline-block border-b border-[#c62828] text-xs font-black text-[#c62828] hover:text-[#171717]">{{ t('manageLanguagePreferences') }}</NuxtLink>
             </div>
-          </details>
-        </aside>
+            </details>
+           </div>
+          </aside>
 
         <!-- Game catalog -->
         <section class="order-1 min-w-0">
@@ -346,7 +420,7 @@
           <input
             v-model="searchInput"
             type="search"
-            placeholder="Enter search term or tag"
+            :placeholder="t('catalog.searchPlaceholder')"
             class="w-[34%] min-w-0 flex-none border-2 border-[#171717] bg-white px-2 py-1.5 text-xs font-semibold text-[#171717] outline-none placeholder:text-[#888] focus:border-[#c62828]"
           />
 
@@ -354,26 +428,27 @@
             type="submit"
             class="border-2 border-[#171717] bg-[#c62828] px-4 py-1.5 text-[10px] font-black uppercase text-white shadow-[2px_2px_0_#171717] transition hover:translate-x-[2px] hover:translate-y-[2px] hover:bg-[#171717] hover:shadow-none"
           >
-            Search
+            {{ t('catalog.search') }}
           </button>
         </form>
 
         <div class="flex flex-none items-center gap-1.5">
           <label for="game-sort" class="whitespace-nowrap text-[10px] font-black uppercase text-[#171717]">
-            Sort by
+            {{ t('catalog.sortBy') }}
           </label>
 
-          <select
+<select
             id="game-sort"
             v-model="filters.sort"
             class="border-2 border-[#171717] bg-white px-2 py-1.5 text-[10px] font-bold text-[#171717] outline-none focus:border-[#c62828]"
             @change="applyFilters"
           >
-            <option value="latest">Relevance</option>
-            <option value="popular">Most Popular</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-            <option value="name">Name A-Z</option>
+            <option value="latest">{{ t('header.newReleases') }}</option>
+            <option value="popular">{{ t('catalog.mostPopular') }}</option>
+            <option value="rating">{{ t('catalog.highestRating') }}</option>
+            <option value="price_asc">{{ t('catalog.priceLowHigh') }}</option>
+            <option value="price_desc">{{ t('catalog.priceHighLow') }}</option>
+            <option value="name">{{ t('catalog.nameAZ') }}</option>
           </select>
         </div>
       </div>
@@ -382,14 +457,15 @@
       <div class="mb-5 flex items-stretch gap-1.5">
         <div class="flex min-w-0 flex-1 items-center border-2 border-[#171717] bg-[#fffdf8] px-3 py-2 shadow-[3px_3px_0_#171717]">
           <p class="text-[13px] font-semibold leading-5 text-[#333]">
-            80,670 results match your search. 9,482 titles have been excluded based on your preferences. However, none of these titles would appear on the first page of results.
+              <span aria-live="polite">{{ loading ? t('genres.loading') : errorMessage ? '—' : t('catalog.resultsSummary').replace('{count}', formatNumber(pagination.total)) }}</span>
           </p>
         </div>
 
         <button
           type="button"
-          aria-label="Search settings"
-          title="Search settings"
+            :aria-label="t('catalog.searchSettings')"
+            @click="filterPanel?.focus()"
+          :title="t('catalog.searchSettings')"
           class="flex w-12 shrink-0 self-stretch items-center justify-center border-2 border-[#171717] bg-[#e8dfd1] text-[#171717] shadow-[3px_3px_0_#171717] transition hover:bg-[#c62828] hover:text-white"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5">
@@ -399,12 +475,15 @@
         </button>
       </div>
 
-          <!-- Active filters -->
+<!-- Active filters -->
           <div
-            v-if="filters.genre || filters.priceType || searchInput"
+          v-if="filters.genre || filters.tag || filters.priceType || filters.minPrice || filters.maxPrice || filters.minRating || filters.onSale || filters.platform || route.query.q"
             class="mb-4 flex flex-wrap items-center gap-2 text-xs"
           >
-            <span class="font-bold text-[#555]">Active filters:</span>
+        <span class="font-bold text-[#555]">{{ t('catalog.activeFilters') }}</span>
+        <span v-if="route.query.q" class="break-all">{{ route.query.q }}</span>
+        <span v-if="filters.minPrice">≥ {{ formatRupiah(Number(filters.minPrice)) }}</span>
+        <span v-if="filters.maxPrice">≤ {{ formatRupiah(Number(filters.maxPrice)) }}</span>
 
             <span
               v-if="filters.genre"
@@ -414,10 +493,38 @@
             </span>
 
             <span
+              v-if="filters.tag"
+              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+            >
+              {{ tags.find(t => t.slug === filters.tag)?.name || filters.tag }}
+            </span>
+
+            <span
               v-if="filters.priceType"
               class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
             >
-              {{ filters.priceType === 'free' ? 'Free Games' : 'Paid Games' }}
+              {{ filters.priceType === 'free' ? t('catalog.freeGames') : t('paidGames') }}
+            </span>
+
+            <span
+              v-if="filters.onSale"
+              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+            >
+              {{ t('catalog.onSale') }}
+            </span>
+
+            <span
+              v-if="filters.minRating"
+              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+            >
+              {{ filters.minRating }}+ {{ t('catalog.stars') }}
+            </span>
+
+            <span
+              v-if="filters.platform"
+              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+            >
+              {{ platformLabel(filters.platform) }}
             </span>
 
             <button
@@ -425,24 +532,24 @@
               class="font-bold text-[#9f1717] underline hover:text-[#171717]"
               @click="resetFilters"
             >
-              Clear all
+              {{ t('catalog.clearAll') }}
             </button>
           </div>
 
           <!-- Loading -->
           <div
             v-if="loading"
-            class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
+            class="space-y-2" role="status" :aria-label="t('genres.loading')"
           >
             <div
               v-for="n in 8"
               :key="n"
-              class="animate-pulse overflow-hidden bg-[#16202d]"
+              class="animate-pulse flex gap-3 border-2 border-[#171717] bg-[#fffdf8] p-3"
             >
-              <div class="aspect-[3/4] bg-[#263e53]"></div>
-              <div class="space-y-2 p-3">
-                <div class="h-3 rounded bg-[#263e53]"></div>
-                <div class="h-2 w-2/3 rounded bg-[#263e53]"></div>
+              <div class="aspect-video w-1/3 max-w-[184px] bg-stone-200"></div>
+              <div class="flex-1 space-y-2 p-3">
+                <div class="h-3 rounded bg-stone-200"></div>
+                <div class="h-2 w-2/3 rounded bg-stone-200"></div>
               </div>
             </div>
           </div>
@@ -450,10 +557,10 @@
           <!-- Error -->
           <div
             v-else-if="errorMessage"
-            class="border border-red-500/30 bg-[#16202d] p-10 text-center"
+            class="gs-error text-center" role="alert"
           >
-            <p class="font-bold text-red-300">
-              Failed to load games
+            <p class="font-bold text-red-700">
+              {{ t('catalog.failedToLoad') }}
             </p>
 
             <p class="mt-2 text-sm font-semibold text-[#666]">
@@ -462,10 +569,10 @@
 
             <button
               type="button"
-              class="mt-5 bg-[#287ba5] px-5 py-2 text-sm font-bold text-white hover:bg-[#3697c8]"
+              class="mt-5 bg-[#c62828] px-5 py-2 text-sm font-bold text-white hover:bg-[#171717]"
               @click="loadGames"
             >
-              Try Again
+              {{ t('catalog.tryAgain') }}
             </button>
           </div>
 
@@ -474,9 +581,8 @@
             v-else-if="games.length"
             class="steam-search-results flex flex-col gap-1"
           >
+            <div v-for="game in games" :key="game.id" class="relative min-w-0">
             <NuxtLink
-              v-for="game in games"
-              :key="game.id"
               :to="`/games/${game.slug}`"
               class="group relative z-0 flex min-w-0 flex-col gap-3 overflow-visible border-2 border-[#171717] bg-[#fffdf8] p-3 shadow-[3px_3px_0_#171717] transition-all duration-200 hover:z-50 hover:-translate-x-1 hover:-translate-y-1 hover:bg-[#f3e8df] hover:shadow-[7px_7px_0_#c62828] sm:flex-row sm:items-center sm:gap-4" @mouseenter="startGameHover(game)" @mouseleave="stopGameHover"
             >
@@ -498,7 +604,7 @@
 
                 <span
                   v-if="!game.is_free && game.discount_price > 0 && game.discount_price < game.price"
-                  class="absolute left-1.5 top-1.5 border-2 border-[#171717] bg-[#c62828] px-2 py-1 text-xs font-black text-white shadow-[2px_2px_0_#171717]"
+                  class="absolute right-1.5 top-1.5 border-2 border-[#171717] bg-[#c62828] px-2 py-1 text-xs font-black text-white shadow-[2px_2px_0_#171717]"
                 >
                   -{{ calcDiscountPercent(game.price, game.discount_price) }}%
                 </span>
@@ -507,7 +613,7 @@
               <!-- Game hover popup -->
               <div
                 v-if="hoveredGameId === game.id"
-                class="absolute left-[calc(100%+12px)] top-0 z-[100] w-[340px] max-w-[calc(100vw-24px)] border-2 border-[#171717] bg-[#fffdf8] p-3 text-[#171717] shadow-[5px_5px_0_#c62828]"
+                class="absolute left-[calc(100%+12px)] top-0 z-[100] hidden w-[240px] lg:block border-2 border-[#171717] bg-[#fffdf8] p-3 text-[#171717] shadow-[5px_5px_0_#c62828]"
               >
                 <span class="absolute right-full top-8 h-0 w-0 border-y-[11px] border-y-transparent border-r-[12px] border-r-[#171717]"></span>
                 <span class="absolute right-full top-[33px] h-0 w-0 border-y-[8px] border-y-transparent border-r-[9px] border-r-[#fffdf8]"></span>
@@ -516,8 +622,8 @@
                 </h3>
 
                 <p class="mt-1 text-[11px] font-semibold text-[#666]">
-                  Release date:
-                  {{ game.release_date ? formatReleaseDate(game.release_date) : 'Coming soon' }}
+                  {{ t('catalog.releaseDateLabel') }}
+                  {{ game.release_date ? formatReleaseDate(game.release_date) : t('catalog.comingSoon') }}
                 </p>
 
                 <div class="mt-3 aspect-video w-full overflow-hidden border-2 border-[#171717] bg-[#e8dfd1]">
@@ -532,33 +638,33 @@
                     v-else
                     class="flex h-full items-center justify-center px-4 text-center text-xs text-[#526779]"
                   >
-                    No screenshots available yet
+                    {{ t('catalog.noScreenshots') }}
                   </div>
                 </div>
 
                 <div class="mt-3 border-2 border-[#171717] bg-[#f3e8df] px-3 py-2">
                   <p class="text-[11px] font-semibold text-[#526779]">
-                    User reviews:
+                    {{ t('userReviews') }}:
                   </p>
 
                   <p
                     v-if="game.rating_count > 0"
                     class="mt-1 text-sm font-black text-[#28733b]"
                   >
-                    {{ getReviewLabel(game.rating_average) }}
+                    {{ formatRating(game.rating_average, game.rating_count) }}
                     <span class="font-normal text-[#526779]">
-                      ({{ formatReviewCount(game.rating_count) }} reviews)
+                    ({{ formatNumber(game.rating_count) }} {{ t('reviews') }})
                     </span>
                   </p>
 
                   <p v-else class="mt-1 text-sm font-semibold text-[#526779]">
-                    No user reviews yet
+                    {{ t('noUserReviews') }}
                   </p>
                 </div>
 
                 <div class="mt-3">
                   <p class="mb-2 text-[11px] font-semibold text-[#526779]">
-                    User tags:
+                    {{ t('catalog.userTagsLabel') }}
                   </p>
 
                   <div v-if="game.tags?.length" class="flex flex-wrap gap-1.5">
@@ -572,7 +678,7 @@
                   </div>
 
                   <p v-else class="text-[11px] text-[#526779]">
-                    No user tags yet
+                    {{ t('noTags') }}
                   </p>
                 </div>
               </div>
@@ -587,55 +693,33 @@
 
                 </div>
 
-                <div class="flex items-end gap-2">
-                  <div class="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_110px_20px] items-center gap-5 text-[11px] font-semibold text-[#666]">
-                    <div class="flex items-center gap-2 whitespace-nowrap overflow-hidden">
+                <div class="flex flex-wrap items-end gap-2">
+                  <div class="min-w-0 flex-auto flex flex-wrap items-center gap-3 text-xs font-semibold text-[#666]">
+                    <div class="flex flex-wrap items-center gap-2">
                       <span
                         v-for="platform in (game.platforms || [])"
                         :key="platform"
                       >
-                        {{ platform === 'windows' ? '⊞ Windows' : platform === 'mac' ? 'Apple' : platform === 'linux' ? 'Linux' : platform }}
+                        {{ platformLabel(platform) }}
                       </span>
                     </div>
 
                     <span class="whitespace-nowrap justify-self-start">
-                      {{ game.release_date ? formatReleaseDate(game.release_date) : 'Release date TBA' }}
+                      {{ game.release_date ? formatReleaseDate(game.release_date) : t('catalog.releaseDateTba') }}
                     </span>
 
-                    <div class="group/review relative">
-  <span
-    class="cursor-help text-sm"
-    :class="game.rating_count > 0 && game.rating_average >= 70 ? 'text-[#28733b]' : 'text-[#888]'"
-  >
-    👍
-  </span>
-
-  <div class="invisible absolute bottom-full left-0 z-50 mb-2 w-64 border-2 border-[#171717] bg-[#fffdf8] p-3 text-xs text-[#333] opacity-0 shadow-[4px_4px_0_#c62828] transition group-hover/review:visible group-hover/review:opacity-100">
-    <strong v-if="game.rating_count > 0" class="block text-sm font-black text-[#171717]">
-      {{ game.rating_average >= 80 ? 'Very Positive' : game.rating_average >= 70 ? 'Mostly Positive' : game.rating_average >= 40 ? 'Mixed' : 'Mostly Negative' }}
-    </strong>
-
-    <strong v-else class="block text-sm font-black text-[#171717]">
-      No user reviews yet
-    </strong>
-
-    <span v-if="game.rating_count > 0" class="mt-1 block">
-      {{ game.rating_average }}% of {{ game.rating_count }} user reviews are positive.
-    </span>
-
-    <span v-else class="mt-1 block">
-      Belum ada ulasan pengguna untuk game ini.
-    </span>
-  </div>
-</div>
+                    <span>
+                      {{ formatRating(game.rating_average, game.rating_count) }}
+                      <template v-if="game.rating_count"> · {{ formatNumber(game.rating_count) }} {{ t('reviews') }}</template>
+                    </span>
                   </div>
 
                   <div class="w-[150px] shrink-0 flex items-center justify-end">
                     <span
                       v-if="game.is_free"
-                      class="text-sm font-black text-[#171717]"
+                      class="catalog-free-price"
                     >
-                      Free to Play
+                      {{ t('freeToPlay') }}
                     </span>
 
                     <div
@@ -664,7 +748,17 @@
                   </div>
                 </div>
               </div>
-            </NuxtLink>
+              </NuxtLink>
+              <div v-if="game.is_owned" class="absolute top-4 right-4 z-[51] bg-[#28733b] px-2 py-1 text-xs font-black text-white border-2 border-black shadow-[2px_2px_0_black]">
+                {{ t('owned') }}
+              </div>
+              <button type="button" class="absolute top-4 left-4 z-[51] h-9 w-9 border-2 border-black bg-white text-xl text-red-700"
+               :disabled="wishlistStore.isLoading || wishlistStore.pending"
+               :aria-label="`${wishlistStore.isInWishlist(game.id) ? t('gameDetail.onWishlist') : t('gameDetail.addToWishlist')} · ${game.name}`"
+               :aria-pressed="wishlistStore.isInWishlist(game.id)" @click.stop.prevent="wishlistStore.toggleWishlist(game)">
+               {{ wishlistStore.isInWishlist(game.id) ? '♥' : '♡' }}
+             </button>
+            </div>
           </div>
           <!-- Empty -->
           <div
@@ -683,11 +777,11 @@
             </svg>
 
             <h3 class="text-lg font-black text-[#171717]">
-              No games found
+              {{ t('catalog.noGamesFound') }}
             </h3>
 
             <p class="mt-2 text-sm font-semibold text-[#666]">
-              Coba ubah kata pencarian atau filter yang digunakan.
+              {{ t('catalog.noGamesHint') }}
             </p>
 
             <button
@@ -695,9 +789,14 @@
               class="mt-5 border-2 border-[#171717] bg-[#c62828] px-4 py-2 text-sm font-black text-white shadow-[3px_3px_0_#171717] hover:bg-[#171717] hover:shadow-none"
               @click="resetFilters"
             >
-              Clear filters
+              {{ t('catalog.clearFilters') }}
             </button>
           </div>
+          <nav v-if="!loading && !errorMessage && pagination.totalPages > 1" class="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
+            <button class="border-2 border-black bg-white px-3 py-2" :disabled="pagination.page <= 1" @click="changePage(pagination.page - 1)">{{ t('adminGames.previous') }}</button>
+            {{ t('adminGames.page').replace('{page}', formatNumber(pagination.page)).replace('{total}', formatNumber(pagination.totalPages)) }}
+            <button class="border-2 border-black bg-white px-3 py-2" :disabled="pagination.page >= pagination.totalPages" @click="changePage(pagination.page + 1)">{{ t('adminGames.next') }}</button>
+          </nav>
 
         </section>
       </div>
@@ -708,6 +807,23 @@
 </template>
 
 <style scoped>
+.store-game-search-bar input { flex: 1; }
+@media (max-width: 640px) {
+  .store-game-search-bar { flex-direction: column; align-items: stretch; }
+  .store-game-search-bar select { flex: 1; min-width: 0; }
+}
+
+/* Tampilan label game gratis, disamakan dengan homepage */
+.catalog-free-price {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 6px;
+  background: var(--manga-white);
+  color: var(--manga-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
 /* Animasi buka-tutup accordion sidebar */
 .sidebar-accordion {
   interpolate-size: allow-keywords;
@@ -795,6 +911,7 @@ interface Game {
   media?: GameMedia[]
   platforms?: string[]
   requirements?: GameRequirement[]
+  is_owned?: boolean
 }
 interface GameListResponse {
   data: Game[]
@@ -811,12 +928,18 @@ interface GenreResponse {
 }
 
 const { apiFetch } = useApi()
-const { formatRupiah, calcDiscountPercent } = useFormat()
+const { formatRupiah, calcDiscountPercent, locale, formatRating, formatNumber, platformLabel } = useFormat()
+const wishlistStore = useWishlistStore()
+const filterPanel = ref<HTMLElement | null>(null)
+const { t } = useLanguage()
+type TranslationKey = Parameters<typeof t>[0]
 const route = useRoute()
 const router = useRouter()
 
 const games = ref<Game[]>([])
 const genres = ref<Genre[]>([])
+const tags = ref<GameTag[]>([])
+const platforms = ref<string[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
 const searchInput = ref('')
@@ -876,25 +999,19 @@ const stopGameHover = () => {
   activeScreenshotIndex.value = 0
 }
 
-const formatReviewCount = (count: number) => {
-  return new Intl.NumberFormat('en-US').format(count)
+
+// Label tampilan untuk nilai filter; nilai aslinya tetap dipakai untuk query.
+const optionLabel = (value: string) => {
+  return t(`catalog.option.${value}` as TranslationKey)
 }
 
-const getReviewLabel = (average: number) => {
-  if (average >= 95) return 'Overwhelmingly Positive'
-  if (average >= 80) return 'Very Positive'
-  if (average >= 70) return 'Mostly Positive'
-  if (average >= 40) return 'Mixed'
-  if (average >= 20) return 'Mostly Negative'
-  return 'Very Negative'
-}
 
 onBeforeUnmount(() => {
   if (hoverDelayTimer) clearTimeout(hoverDelayTimer)
   if (screenshotTimer) clearInterval(screenshotTimer)
 })
 
- // Status pilihan filter pada sidebar
+// Status pilihan filter pada sidebar
 const sidebarSelections = reactive({
   preferences: [] as string[],
   tags: [] as string[],
@@ -907,18 +1024,20 @@ const sidebarSelections = reactive({
   vr: [] as string[],
   os: [] as string[],
   languages: ['English'] as string[],
-  discountsOnly: false,
-  hideFree: false,
   tagSearch: '',
   languageSearch: '',
   maxPrice: 1000000
 })
 const filters = reactive({
   genre: '',
+  tag: '',
   priceType: '',
   minPrice: '',
   maxPrice: '',
   pricePreset: '',
+  minRating: '',
+  onSale: false,
+  platform: '',
   sort: 'latest'
 })
 
@@ -927,16 +1046,16 @@ const catalogTitle = computed(() => {
     genre => genre.slug === filters.genre
   )?.name
 
-  if (genreName) return `${genreName} Games`
-  if (searchInput.value.trim()) return `Search: ${searchInput.value.trim()}`
-  if (filters.pricePreset === 'free') return 'Free to Play Games'
-  if (filters.pricePreset === 'paid') return 'Paid Games'
+  if (genreName) return `${genreName} ${t('catalog.gamesSuffix')}`
+  if (route.query.q) return `${t('catalog.searchPrefix')} ${route.query.q}`
+  if (filters.pricePreset === 'free') return t('catalog.freeToPlayGames')
+  if (filters.pricePreset === 'paid') return t('paidGames')
 
-  return 'All Games'
+  return t('catalog.allGames')
 })
 const pagination = reactive({
   page: 1,
-  limit: 500,
+  limit: 24,
   total: 0,
   totalPages: 0
 })
@@ -944,9 +1063,9 @@ const pagination = reactive({
 const formatReleaseDate = (value: string) => {
   const date = new Date(value)
 
-  if (Number.isNaN(date.getTime())) return 'Release date TBA'
+  if (Number.isNaN(date.getTime())) return t('catalog.releaseDateTba')
 
-  const parts = new Intl.DateTimeFormat('en-GB', {
+  const parts = new Intl.DateTimeFormat(locale.value, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -957,21 +1076,35 @@ const formatReleaseDate = (value: string) => {
   const month = parts.find(part => part.type === 'month')?.value
   const year = parts.find(part => part.type === 'year')?.value
 
-  if (!day || !month || !year) return 'Release date TBA'
+  if (!day || !month || !year) return t('catalog.releaseDateTba')
 
   return `${day} ${month}, ${year}`
 }
 
 const loadGenres = async () => {
   try {
-    const response = await apiFetch<GenreResponse>('/genres')
-    genres.value = response.data || []
+    const [genresRes, tagsRes] = await Promise.all([
+      apiFetch<GenreResponse>('/genres'),
+      apiFetch<{ data: GameTag[] }>('/tags')
+    ])
+    genres.value = genresRes.data || []
+    tags.value = tagsRes.data || []
+
+    // Collect unique platforms from all games (we'll fetch a sample)
+    const gamesRes = await apiFetch<GameListResponse>('/games', { query: { limit: 100 } })
+    const platformSet = new Set<string>()
+    gamesRes.data.forEach(game => {
+      game.platforms?.forEach(p => platformSet.add(p))
+    })
+    platforms.value = Array.from(platformSet).sort()
   } catch (error) {
-    console.error('Gagal memuat genre:', error)
+    console.error('Gagal memuat data filter:', error)
   }
 }
 
+let requestId = 0
 const loadGames = async () => {
+  const current = ++requestId
   loading.value = true
   errorMessage.value = ''
 
@@ -990,6 +1123,10 @@ const loadGames = async () => {
       query.genre = filters.genre
     }
 
+    if (filters.tag) {
+      query.tag = filters.tag
+    }
+
     if (filters.priceType === 'free') {
       query.is_free = true
     } else if (filters.priceType === 'paid') {
@@ -1004,24 +1141,40 @@ const loadGames = async () => {
       query.max_price = Number(filters.maxPrice)
     }
 
+    if (filters.minRating !== '') {
+      query.min_rating = Number(filters.minRating)
+    }
+
+    if (filters.onSale) {
+      query.on_sale = true
+    }
+
+    if (filters.platform) {
+      query.platform = filters.platform
+    }
+
     const response = await apiFetch<GameListResponse>('/games', {
       query
     })
 
+    if (current !== requestId) return
     games.value = response.data || []
     pagination.page = response.pagination.page
     pagination.total = response.pagination.total
     pagination.totalPages = response.pagination.total_pages
   } catch (error: any) {
+    if (current !== requestId) return
     console.error('Gagal memuat game:', error)
 
-    errorMessage.value =
-      error?.data?.message ||
-      error?.message ||
-      'Tidak dapat terhubung ke server.'
+    errorMessage.value = t('catalog.connectionError')
   } finally {
-    loading.value = false
+    if (current === requestId) loading.value = false
   }
+}
+
+const togglePaid = () => {
+  filters.priceType = filters.priceType === 'paid' ? '' : 'paid'
+  return applyFilters()
 }
 
 const applyPricePreset = () => {
@@ -1065,6 +1218,10 @@ const updateRouteFromFilters = async () => {
     query.genre = filters.genre
   }
 
+  if (filters.tag) {
+    query.tag = filters.tag
+  }
+
   if (filters.sort !== 'latest') {
     query.sort = filters.sort
   }
@@ -1081,6 +1238,18 @@ const updateRouteFromFilters = async () => {
 
   if (filters.maxPrice !== '') {
     query.max_price = filters.maxPrice
+  }
+
+  if (filters.minRating !== '') {
+    query.min_rating = filters.minRating
+  }
+
+  if (filters.onSale) {
+    query.on_sale = 'true'
+  }
+
+  if (filters.platform) {
+    query.platform = filters.platform
   }
 
   if (pagination.page > 1) {
@@ -1120,10 +1289,14 @@ const changePage = async (page: number) => {
 const resetFilters = async () => {
   searchInput.value = ''
   filters.genre = ''
+  filters.tag = ''
   filters.priceType = ''
   filters.minPrice = ''
   filters.maxPrice = ''
   filters.pricePreset = ''
+  filters.minRating = ''
+  filters.onSale = false
+  filters.platform = ''
   filters.sort = 'latest'
 
   await applyFilters()
@@ -1137,6 +1310,7 @@ const syncFiltersFromRoute = () => {
 
   searchInput.value = queryValue(route.query.q)
   filters.genre = queryValue(route.query.genre)
+  filters.tag = queryValue(route.query.tag)
   filters.sort = queryValue(route.query.sort) || 'latest'
 
   const free = queryValue(route.query.is_free)
@@ -1144,6 +1318,11 @@ const syncFiltersFromRoute = () => {
 
   filters.minPrice = queryValue(route.query.min_price)
   filters.maxPrice = queryValue(route.query.max_price)
+  sidebarSelections.maxPrice = filters.maxPrice ? Number(filters.maxPrice) : 1000000
+
+  filters.minRating = queryValue(route.query.min_rating)
+  filters.onSale = queryValue(route.query.on_sale) === 'true'
+  filters.platform = queryValue(route.query.platform)
 
   if (filters.priceType === 'free') {
     filters.pricePreset = 'free'
@@ -1167,6 +1346,7 @@ const syncFiltersFromRoute = () => {
 }
 
 onMounted(async () => {
+  void wishlistStore.fetchWishlist()
   syncFiltersFromRoute()
   await Promise.all([loadGenres(), loadGames()])
 })

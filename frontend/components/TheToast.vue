@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed top-5 right-5 z-[99999] flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none">
+  <div aria-live="polite" class="fixed top-5 right-0 sm:right-5 z-[99999] flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none">
     <TransitionGroup
       enter-active-class="transform ease-out duration-300 transition"
       enter-from-class="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-4"
@@ -74,7 +74,8 @@
         <button
           @click="remove(toast.id)"
           class="flex-shrink-0 text-gray-400 hover:text-gray-600 transition p-1 rounded hover:bg-gray-100"
-          title="Tutup"
+          :title="t('orders.close')"
+          :aria-label="t('orders.close')"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
@@ -89,6 +90,7 @@
 import { useToast } from '~/composables/useToast'
 
 const { toasts, remove } = useToast()
+const { t } = useLanguage()
 
 const getToastBorder = (type: string) => {
   switch (type) {

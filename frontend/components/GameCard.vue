@@ -42,8 +42,10 @@
         type="button"
         class="absolute right-2 top-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#0e1722]/90 text-[#c7d5e0] shadow-lg transition hover:bg-[#1a9fff] hover:text-white"
         :class="{ 'text-[#ff6b6b]': wishlistStore.isInWishlist(game.id) }"
-        :aria-label="wishlistStore.isInWishlist(game.id) ? 'Remove from Wishlist' : 'Add to Wishlist'"
-        :title="wishlistStore.isInWishlist(game.id) ? 'Remove from Wishlist' : 'Add to Wishlist'"
+        :disabled="wishlistStore.isLoading || wishlistStore.pending"
+        :aria-pressed="wishlistStore.isInWishlist(game.id)"
+        :aria-label="t('wishlist.title')"
+        :title="wishlistStore.isInWishlist(game.id) ? t('gameDetail.onWishlist') : t('gameDetail.addToWishlist')"
         @click.stop.prevent="wishlistStore.toggleWishlist(game)"
       >
         <svg
@@ -57,6 +59,14 @@
         </svg>
       </button>
 
+      <!-- Owned badge -->
+      <div
+        v-if="game.is_owned"
+        class="absolute left-2 top-2 z-20 bg-[#263e53] px-2 py-1 text-xs font-bold text-[#c7d5e0] shadow"
+      >
+        {{ t('owned') }}
+      </div>
+
       <!-- Discount -->
       <div
         v-if="discountPercent > 0"
@@ -69,7 +79,7 @@
         v-else-if="game.is_free"
         class="absolute left-2 top-2 bg-[#1a9fff] px-2 py-1 text-xs font-bold text-white shadow"
       >
-        FREE TO PLAY
+        {{ t('freeToPlay') }}
       </div>
 
       <!-- Hover label -->
@@ -103,7 +113,7 @@
         <div
           v-if="game.rating_count > 0"
           class="flex items-center gap-1 text-xs text-[#8f98a0]"
-          :title="`${game.rating_count} ratings`"
+          :title="`${formatNumber(game.rating_count)} ${t('reviews')}`"
         >
           <svg
             class="h-3.5 w-3.5 shrink-0 text-[#66c0f4]"
@@ -113,17 +123,17 @@
             <path d="m12 2.5 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5Z" />
           </svg>
 
-          <span>{{ Number(game.rating_average).toFixed(1) }}</span>
+          <span>{{ formatRating(game.rating_average, game.rating_count) }}</span>
         </div>
 
         <div v-else class="text-xs text-[#687786]">
-          No ratings
+          {{ t('noUserReviews') }}
         </div>
 
         <div class="flex min-w-0 flex-col items-end">
           <template v-if="game.is_free">
             <span class="bg-[#263e53] px-2.5 py-1.5 text-sm font-semibold text-[#c7d5e0]">
-              Free
+          {{ t('free') }}
             </span>
           </template>
 
@@ -170,13 +180,15 @@ interface Game {
   rating_average: number
   rating_count: number
   genres?: GameGenre[]
+  is_owned?: boolean
 }
 
 const props = defineProps<{
   game: Game
 }>()
 
-const { formatRupiah, calcDiscountPercent } = useFormat()
+const { formatRupiah, calcDiscountPercent, formatRating, formatNumber } = useFormat()
+const { t } = useLanguage()
 
 const imageFailed = ref(false)
 const wishlistStore = useWishlistStore()

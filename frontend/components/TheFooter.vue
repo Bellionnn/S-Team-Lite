@@ -1,4 +1,3 @@
-
 <template>
   <footer class="manga-footer">
     <div class="footer-inner">
@@ -11,102 +10,99 @@
             </span>
           </NuxtLink>
 
-          <p>
-            Discover your next adventure.
-            Explore games, collect favorites, and enjoy every story.
-          </p>
-
-          <div class="brand-stamp">PLAY · DISCOVER · REPEAT</div>
+          <p>{{ t('footer.description') }}</p>
+          <div class="brand-stamp">{{ t('footer.playDiscoverRepeat') }}</div>
         </div>
 
         <div class="footer-links">
           <div class="footer-column">
-            <h3>THE STORE</h3>
-            <NuxtLink to="/">Home</NuxtLink>
-            <NuxtLink to="/games">Browse Games</NuxtLink>
-            <NuxtLink to="/games?sort=latest">New Releases</NuxtLink>
-            <NuxtLink to="/games?sort=popular">Popular Games</NuxtLink>
+            <h3>{{ t('footer.store') }}</h3>
+            <NuxtLink to="/">{{ t('footer.home') }}</NuxtLink>
+            <NuxtLink to="/games">{{ t('footer.browseGames') }}</NuxtLink>
+            <NuxtLink to="/games?sort=latest">{{ t('footer.newReleases') }}</NuxtLink>
+            <NuxtLink to="/games?sort=popular">{{ t('footer.popularGames') }}</NuxtLink>
           </div>
 
           <div class="footer-column">
-            <h3>ACCOUNT</h3>
+            <h3>{{ t('footer.account') }}</h3>
             <template v-if="!authStore.isAuthenticated">
-              <NuxtLink to="/login">Sign In</NuxtLink>
-              <NuxtLink to="/register">Create Account</NuxtLink>
+              <NuxtLink to="/login">{{ t('footer.signIn') }}</NuxtLink>
+              <NuxtLink to="/register">{{ t('footer.createAccount') }}</NuxtLink>
             </template>
             <template v-else>
-              <NuxtLink to="/wishlist">Your Wishlist</NuxtLink>
-              <NuxtLink to="/game-orders">Order History</NuxtLink>
-              <NuxtLink to="/games">Continue Browsing</NuxtLink>
+              <NuxtLink to="/wishlist">{{ t('footer.wishlist') }}</NuxtLink>
+              <NuxtLink to="/game-orders">{{ t('footer.orderHistory') }}</NuxtLink>
+              <NuxtLink to="/games">{{ t('footer.continueBrowsing') }}</NuxtLink>
             </template>
           </div>
 
           <div class="footer-column">
-            <h3>SUPPORT</h3>
-            <a href="mailto:support@dukamarket.test">Contact Support</a>
-            <a href="mailto:support@dukamarket.test?subject=Help%20with%20%5BGS%5D%20Game%20Store">Help & Questions</a>
+            <h3>{{ t('footer.support') }}</h3>
+            <span>{{ t('footer.contactSupport') }} · {{ t('common.unavailable') }}</span>
           </div>
 
           <div class="footer-column">
-            <h3>MORE</h3>
-            <NuxtLink to="/games">Explore All Games</NuxtLink>
-            <NuxtLink to="/games?sort=latest">What's New</NuxtLink>
-            <NuxtLink to="/games?sort=popular">Top Games</NuxtLink>
-            <NuxtLink to="/wishlist">Your Collection</NuxtLink>
-            <NuxtLink to="/game-orders">Your Purchases</NuxtLink>
+            <h3>{{ t('footer.more') }}</h3>
+            <NuxtLink to="/games">{{ t('footer.exploreAll') }}</NuxtLink>
+            <NuxtLink to="/games?sort=latest">{{ t('footer.whatsNew') }}</NuxtLink>
+            <NuxtLink to="/games?sort=popular">{{ t('footer.topGames') }}</NuxtLink>
+            <NuxtLink to="/library">{{ t('footer.collection') }}</NuxtLink>
+            <NuxtLink to="/game-orders">{{ t('footer.purchases') }}</NuxtLink>
           </div>
         </div>
       </div>
 
       <section v-if="!authStore.isAuthenticated" class="footer-cta">
         <div class="cta-copy">
-          <span class="cta-kicker">YOUR NEXT ADVENTURE AWAITS</span>
-          <h2>JOIN THE GAME STORE!</h2>
-          <p>Sign in and discover games picked for your next adventure.</p>
+          <span class="cta-kicker">{{ t('footer.nextAdventure') }}</span>
+          <h2>{{ t('footer.join') }}</h2>
+          <p>{{ t('footer.joinDescription') }}</p>
         </div>
         <div class="cta-actions">
-          <NuxtLink to="/login" class="cta-primary">SIGN IN</NuxtLink>
-          <NuxtLink to="/register" class="cta-secondary">CREATE ACCOUNT</NuxtLink>
+          <NuxtLink to="/login" class="cta-primary">{{ t('footer.signIn') }}</NuxtLink>
+          <NuxtLink to="/register" class="cta-secondary">{{ t('footer.createAccount') }}</NuxtLink>
         </div>
         <span class="cta-decoration">GO!</span>
       </section>
 
       <section v-else class="footer-cta">
         <div class="cta-copy">
-          <span class="cta-kicker">WELCOME BACK, PLAYER</span>
-          <h2>READY FOR YOUR NEXT ADVENTURE?</h2>
-          <p>Continue exploring and find your next favorite game.</p>
+          <span class="cta-kicker">{{ t('footer.welcome') }}</span>
+          <h2>{{ t('footer.ready') }}</h2>
+          <p>{{ t('footer.continue') }}</p>
         </div>
         <div class="cta-actions">
-          <NuxtLink to="/games" class="cta-primary">EXPLORE GAMES</NuxtLink>
-          <NuxtLink to="/wishlist" class="cta-secondary">MY WISHLIST</NuxtLink>
+          <NuxtLink to="/games" class="cta-primary">{{ t('footer.explore') }}</NuxtLink>
+          <NuxtLink to="/wishlist" class="cta-secondary">{{ t('footer.myWishlist') }}</NuxtLink>
         </div>
         <span class="cta-decoration">GO!</span>
       </section>
 
       <div class="footer-legal">
         <p>
-          © {{ currentYear }} [GS] Game Store. All rights reserved.
-          All trademarks are property of their respective owners.
+          © {{ currentYear }} [GS] Game Store. {{ t('footer.rights') }}
+          {{ t('footer.trademarks') }}
         </p>
 
         <div class="footer-legal-links">
-          <NuxtLink to="/about">About [GS] Game Store</NuxtLink>
+          <NuxtLink to="/about">{{ t('footer.about') }}</NuxtLink>
           <span>/</span>
-          <a href="mailto:support@dukamarket.test">Contact</a>
+          <NuxtLink to="/games">{{ t('footer.browseGames') }}</NuxtLink>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>[GS] GAME STORE — DIGITAL GAME STORE</span>
-        <span>DISCOVER. PLAY. ENJOY.</span>
+        <span>[GS] GAME STORE — {{ t('footer.digitalStore') }}</span>
+        <span>{{ t('footer.discoverPlayEnjoy') }}</span>
       </div>
     </div>
   </footer>
 </template>
-
 <script setup>
 import { useAuthStore } from '~/stores/auth'
+
+// Mengambil teks sesuai bahasa aktif.
+const { t } = useLanguage()
 
 const authStore = useAuthStore()
 const currentYear = new Date().getFullYear()

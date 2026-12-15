@@ -21,6 +21,7 @@ func NewGameHandler() *GameHandler {
 
 // GetGames menampilkan katalog game publik dengan filter dan pagination.
 func (h *GameHandler) GetGames(c *gin.Context) {
+	const effectivePrice = "CASE WHEN games.is_free THEN 0 WHEN games.discount_price > 0 AND games.discount_price < games.price THEN games.discount_price ELSE games.price END"
 	db := database.DB.Model(&models.Game{}).
 		Where("games.status = ?", "published")
 
@@ -59,7 +60,7 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 			return
 		}
 		db = db.Where(
-			"CASE WHEN games.discount_price > 0 THEN games.discount_price ELSE games.price END >= ?",
+			effectivePrice+" >= ?",
 			value,
 		)
 	}
@@ -72,7 +73,7 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 			return
 		}
 		db = db.Where(
-			"CASE WHEN games.discount_price > 0 THEN games.discount_price ELSE games.price END <= ?",
+			effectivePrice+" <= ?",
 			value,
 		)
 	}
@@ -90,9 +91,29 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 		}
 	}
 
-	// Filter game unggulan.
+// Filter game unggulan.
 	if featured := c.Query("featured"); featured == "true" {
 		db = db.Where("games.is_featured = ?", true)
+	}
+
+	// Filter platform (windows, mac, linux, vr).
+	if platform := strings.TrimSpace(c.Query("platform")); platform != "" {
+		db = db.Where("JSON_CONTAINS(games.platforms, ?)", `"`+platform+`"`)
+	}
+
+	// Filter rating minimum.
+	if minRating := c.Query("min_rating"); minRating != "" {
+		value, err := strconv.ParseFloat(minRating, 64)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "min_rating tidak valid"})
+			return
+		}
+		db = db.Where("games.rating_average >= ?", value)
+	}
+
+	// Filter game diskon.
+	if onSale := c.Query("on_sale"); onSale == "true" {
+		db = db.Where("games.discount_price > 0 AND games.discount_price < games.price")
 	}
 
 	// Pagination.
@@ -101,9 +122,9 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 		page = 1
 	}
 
-	limit, err := strconv.Atoi(c.DefaultQuery("limit", "12"))
+	limit, err := strconv.Atoi(c.DefaultQuery("limit", "24"))
 	if err != nil || limit < 1 {
-		limit = 12
+		limit = 24
 	}
 	if limit > 500 {
 		limit = 500
@@ -115,16 +136,18 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 		return
 	}
 
-	// Sorting.
+// Sorting.
 	switch c.DefaultQuery("sort", "latest") {
 	case "latest":
 		db = db.Order("games.created_at DESC")
 	case "popular":
 		db = db.Order("games.rating_count DESC").Order("games.rating_average DESC")
 	case "price_asc":
-		db = db.Order("CASE WHEN games.discount_price > 0 THEN games.discount_price ELSE games.price END ASC")
+		db = db.Order(effectivePrice + " ASC")
 	case "price_desc":
-		db = db.Order("CASE WHEN games.discount_price > 0 THEN games.discount_price ELSE games.price END DESC")
+		db = db.Order(effectivePrice + " DESC")
+	case "rating":
+		db = db.Order("games.rating_average DESC").Order("games.rating_count DESC")
 	case "name":
 		db = db.Order("games.name ASC")
 	default:
@@ -144,6 +167,25 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 		Find(&games).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil katalog game"})
 		return
+	}
+
+	// Add is_owned field for authenticated users
+	if userID, exists := c.Get("userID"); exists {
+		ownedGameIDs := make(map[uint]bool)
+		var libraryItems []models.GameLibrary
+		gameIDs := make([]uint, len(games))
+		for i, g := range games {
+			gameIDs[i] = g.ID
+		}
+		if len(gameIDs) > 0 {
+			database.DB.Where("user_id = ? AND game_id IN ?", userID.(uint), gameIDs).Find(&libraryItems)
+			for _, item := range libraryItems {
+				ownedGameIDs[item.GameID] = true
+			}
+			for i := range games {
+				games[i].IsOwned = ownedGameIDs[games[i].ID]
+			}
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{
@@ -175,6 +217,25 @@ func (h *GameHandler) GetFeaturedGames(c *gin.Context) {
 		return
 	}
 
+	// Add is_owned field for authenticated users
+	if userID, exists := c.Get("userID"); exists {
+		ownedGameIDs := make(map[uint]bool)
+		var libraryItems []models.GameLibrary
+		gameIDs := make([]uint, len(games))
+		for i, g := range games {
+			gameIDs[i] = g.ID
+		}
+		if len(gameIDs) > 0 {
+			database.DB.Where("user_id = ? AND game_id IN ?", userID.(uint), gameIDs).Find(&libraryItems)
+			for _, item := range libraryItems {
+				ownedGameIDs[item.GameID] = true
+			}
+			for i := range games {
+				games[i].IsOwned = ownedGameIDs[games[i].ID]
+			}
+		}
+	}
+
 	c.JSON(http.StatusOK, gin.H{"data": games})
 }
 
@@ -200,6 +261,15 @@ func (h *GameHandler) GetGameDetail(c *gin.Context) {
 
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil detail game"})
 		return
+	}
+
+	// Add is_owned field for authenticated users
+	if userID, exists := c.Get("userID"); exists {
+		var libraryItem models.GameLibrary
+		err := database.DB.Where("user_id = ? AND game_id = ?", userID.(uint), game.ID).First(&libraryItem).Error
+		if err == nil {
+			game.IsOwned = true
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": game})

@@ -6,11 +6,11 @@
       <aside class="library-sidebar">
         <NuxtLink to="/games" class="library-home">
           <span>⌂</span>
-          Beranda
+          {{ t('footer.home') }}
         </NuxtLink>
 
         <div class="sidebar-heading">
-          <span>GAME</span>
+          <span>{{ t('library.gamesHeading') }}</span>
           <span class="sidebar-count">{{ games.length }}</span>
         </div>
 
@@ -19,7 +19,7 @@
           <input
             v-model="sidebarSearch"
             type="text"
-            placeholder="Cari game..."
+            :placeholder="t('library.searchPlaceholder')"
           />
         </div>
 
@@ -35,16 +35,16 @@
             <img
               v-if="item.game?.cover_image_url || item.game?.header_image_url"
               :src="item.game?.cover_image_url || item.game?.header_image_url"
-              :alt="item.game?.name || 'Game cover'"
+              :alt="item.game?.name || t('library.gameCover')"
             />
             <span v-else class="sidebar-placeholder">🎮</span>
             <span class="sidebar-game-name">
-              {{ item.game?.name || 'Unknown Game' }}
+              {{ item.game?.name || t('library.unknownGame') }}
             </span>
           </button>
 
           <p v-if="filteredSidebarGames.length === 0" class="sidebar-empty">
-            Game tidak ditemukan.
+            {{ t('library.noGamesFound') }}
           </p>
         </div>
       </aside>
@@ -52,36 +52,39 @@
       <main class="library-main">
         <div class="library-toolbar">
           <div class="library-toolbar-title">
-            <h1>Semua Game</h1>
+            <h1>{{ t('catalog.allGames') }}</h1>
             <span>({{ filteredGames.length }})</span>
             <span class="toolbar-chevron">⌄</span>
           </div>
 
           <div class="library-sort">
-            <label for="library-sort">URUTKAN BERDASARKAN</label>
+            <label for="library-sort">{{ t('library.sortBy') }}</label>
             <select id="library-sort" v-model="sortOrder">
-              <option value="name">Abjad</option>
-              <option value="newest">Terbaru</option>
-              <option value="oldest">Terlama</option>
+              <option value="name">{{ t('library.sortName') }}</option>
+              <option value="newest">{{ t('library.sortNewest') }}</option>
+              <option value="oldest">{{ t('library.sortOldest') }}</option>
             </select>
           </div>
         </div>
 
         <div v-if="loading" class="library-message">
-          Memuat koleksi game...
+          {{ t('library.loading') }}
         </div>
 
+        <div v-else-if="failed" class="gs-error" role="alert">
+          {{ t('common.loadFailed') }} <button @click="fetchLibrary">{{ t('catalog.tryAgain') }}</button>
+        </div>
         <div v-else-if="games.length === 0" class="library-empty">
           <div class="empty-icon">🎮</div>
-          <h2>Perpustakaan masih kosong</h2>
-          <p>Game yang sudah dibeli akan muncul di sini setelah pembayaran dikonfirmasi.</p>
+          <h2>{{ t('library.emptyTitle') }}</h2>
+          <p>{{ t('library.emptyDescription') }}</p>
           <NuxtLink to="/games" class="browse-button">
-            Jelajahi Game
+            {{ t('browseGames') }}
           </NuxtLink>
         </div>
 
         <div v-else-if="filteredGames.length === 0" class="library-message">
-          Tidak ada game yang cocok dengan pencarian.
+          {{ t('library.noMatch') }}
         </div>
 
         <div v-else class="library-grid">
@@ -97,19 +100,19 @@
               <img
                 v-if="item.game?.cover_image_url || item.game?.header_image_url"
                 :src="item.game?.cover_image_url || item.game?.header_image_url"
-                :alt="item.game?.name || 'Game cover'"
+                :alt="item.game?.name || t('library.gameCover')"
                 loading="lazy"
               />
               <div v-else class="cover-placeholder">🎮</div>
 
               <div class="cover-overlay">
-                <span>LIHAT DETAIL</span>
+                <span>{{ t('library.viewDetails') }}</span>
               </div>
             </div>
 
             <div class="library-game-info">
-              <h2>{{ item.game?.name || 'Unknown Game' }}</h2>
-              <span>{{ item.game?.developer || 'Unknown Developer' }}</span>
+              <h2>{{ item.game?.name || t('library.unknownGame') }}</h2>
+              <span>{{ item.game?.developer || t('library.unknownDeveloper') }}</span>
             </div>
           </NuxtLink>
         </div>
@@ -124,6 +127,7 @@ import { useAuthStore } from '~/stores/auth'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
+const { t } = useLanguage()
 
 // Menyimpan daftar game yang dimiliki pengguna.
 const games = ref<any[]>([])
@@ -133,6 +137,7 @@ const loading = ref(false)
 
 // Menyimpan kata pencarian pada sidebar.
 const sidebarSearch = ref('')
+const failed = ref(false)
 
 // Menyimpan game yang sedang dipilih pada sidebar.
 const selectedGameId = ref<number | string | null>(null)
@@ -151,7 +156,7 @@ const filteredSidebarGames = computed(() => {
 
 // Mengurutkan game berdasarkan pilihan pengguna.
 const filteredGames = computed(() => {
-  const result = [...games.value]
+  const result = [...filteredSidebarGames.value]
 
   if (sortOrder.value === 'name') {
     return result.sort((a, b) =>
@@ -180,12 +185,13 @@ const fetchLibrary = async () => {
   }
 
   loading.value = true
+  failed.value = false
 
   try {
     const res: any = await apiFetch('/game-library')
     games.value = res.data || []
   } catch (error) {
-    console.error('Gagal mengambil Game Library:', error)
+    failed.value = true
   } finally {
     loading.value = false
   }

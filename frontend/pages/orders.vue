@@ -8,10 +8,10 @@
           <svg class="w-6 h-6 text-[#233a95]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
           </svg>
-          My Orders & Tracking
+          {{ t('orders.title') }}
         </h1>
         <NuxtLink to="/games" class="text-xs text-[#E60012] font-bold hover:underline">
-          Jelajahi Game &rarr;
+          {{ t('browseGames') }} &rarr;
         </NuxtLink>
       </div>
 
@@ -34,19 +34,22 @@
 
       <!-- Orders List -->
       <div v-if="loading" class="bg-white p-12 text-center text-[#777777] rounded-none shadow-[3px_3px_0_#121212] border border-[#121212] border-t-0 text-xs">
-        Loading your order history...
+        {{ t('orders.loading') }}
       </div>
 
+      <div v-else-if="failed" class="gs-error" role="alert">
+        {{ t('common.loadFailed') }} <button @click="fetchOrders">{{ t('catalog.tryAgain') }}</button>
+      </div>
       <div v-else-if="orders.length === 0" class="bg-white p-16 text-center rounded-none shadow-[3px_3px_0_#121212] border border-[#121212] border-t-0">
         <div class="w-20 h-20 rounded-none bg-[#D8D8D8] text-[#E60012] flex items-center justify-center mx-auto mb-3">
           <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
           </svg>
         </div>
-        <h3 class="text-sm font-bold text-[#121212] mb-1">No Orders Found</h3>
-        <p class="text-xs text-[#777777] mb-4">Orders you create will be tracked and displayed here.</p>
+        <h3 class="text-sm font-bold text-[#121212] mb-1">{{ t('orders.emptyTitle') }}</h3>
+        <p class="text-xs text-[#777777] mb-4">{{ t('orders.emptyDescription') }}</p>
         <NuxtLink to="/games" class="bg-[#fcbe00] hover:bg-[#121212] text-[#FFFFFF] px-6 py-2 rounded-none text-xs font-bold uppercase tracking-wider transition shadow-sm">
-          JELAJAHI GAME
+          {{ t('browseGames') }}
         </NuxtLink>
       </div>
 
@@ -100,12 +103,12 @@
           <!-- Order Footer (Total & Actions) -->
           <div class="pt-3 border-t border-[#D8D8D8] flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="text-gray-500 text-[11px]">
-              Kurir: <strong>{{ order.shipping_method }}</strong> | Pembayaran: <strong>{{ order.payment_method }}</strong>
+              {{ t('orders.courier') }}: <strong>{{ order.shipping_method }}</strong> | {{ t('orders.payment') }}: <strong>{{ order.payment_method }}</strong>
             </div>
 
             <div class="flex items-center gap-4">
               <div class="flex items-baseline gap-1">
-                <span class="text-gray-600">Total Pesanan:</span>
+                <span class="text-gray-600">{{ t('orders.orderTotal') }}</span>
                 <span class="text-base font-bold text-[#233a95]">{{ formatRupiah(order.grand_total) }}</span>
               </div>
 
@@ -113,7 +116,7 @@
                 @click="openDetail(order)"
                 class="border border-[#121212] hover:border-[#E60012] hover:text-[#E60012] text-[#333333] px-4 py-1.5 rounded-none transition font-bold text-xs"
               >
-                Rincian Pesanan
+                {{ t('orders.details') }}
               </button>
             </div>
           </div>
@@ -130,7 +133,7 @@
       <div class="bg-white rounded-none max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-[4px_4px_0_#121212] space-y-4 text-xs">
         <div class="flex items-center justify-between pb-3 border-b border-gray-200">
           <div>
-            <h3 class="font-bold text-base text-gray-900">Rincian Pesanan</h3>
+            <h3 class="font-bold text-base text-gray-900">{{ t('orders.details') }}</h3>
             <p class="font-mono text-[#666666] font-semibold">{{ selectedOrder.invoice_number }}</p>
           </div>
           <button @click="selectedOrder = null" class="text-gray-400 hover:text-gray-600 text-lg font-bold">✕</button>
@@ -139,7 +142,7 @@
         <div class="space-y-3">
           <div class="bg-orange-50 p-3 rounded-none border border-orange-100">
             <div class="flex justify-between items-center">
-              <span class="font-bold text-gray-700">Status Pesanan:</span>
+              <span class="font-bold text-gray-700">{{ t('orders.statusLabel') }}</span>
               <span class="uppercase font-bold px-2 py-0.5 rounded-none text-[10px]" :class="getStatusBadgeClass(selectedOrder.status)">
                 {{ getStatusLabel(selectedOrder.status) }}
               </span>
@@ -147,16 +150,16 @@
           </div>
 
           <div>
-            <h4 class="font-bold text-[#333333] uppercase mb-1">Alamat Penerima</h4>
+            <h4 class="font-bold text-[#333333] uppercase mb-1">{{ t('orders.recipientAddress') }}</h4>
             <div class="p-3 bg-[#F5F4EE] rounded-none border border-[#121212] text-[#333333] leading-relaxed">
               <p class="font-bold">{{ selectedOrder.customer_name }} ({{ selectedOrder.customer_phone }})</p>
               <p>{{ selectedOrder.shipping_address }}</p>
-              <p v-if="selectedOrder.notes" class="mt-1 text-[#666666] italic">Catatan: "{{ selectedOrder.notes }}"</p>
+              <p v-if="selectedOrder.notes" class="mt-1 text-[#666666] italic">{{ t('orders.note') }}: "{{ selectedOrder.notes }}"</p>
             </div>
           </div>
 
           <div>
-            <h4 class="font-bold text-[#333333] uppercase mb-2">Item Pembelian</h4>
+            <h4 class="font-bold text-[#333333] uppercase mb-2">{{ t('orders.purchasedItems') }}</h4>
             <div class="divide-y divide-[#D8D8D8] border rounded">
               <div v-for="item in selectedOrder.items" :key="item.id" class="p-2.5 flex justify-between items-center">
                 <div>
@@ -170,15 +173,15 @@
 
           <div class="pt-2 border-t border-[#D8D8D8] space-y-1.5 text-gray-600">
             <div class="flex justify-between">
-              <span>Subtotal Produk:</span>
+              <span>{{ t('orders.productSubtotal') }}</span>
               <span>{{ formatRupiah(selectedOrder.total_product_price) }}</span>
             </div>
             <div class="flex justify-between">
-              <span>Ongkos Kirim ({{ selectedOrder.shipping_method }}):</span>
+              <span>{{ t('orders.shippingCost').replace('{method}', selectedOrder.shipping_method) }}</span>
               <span>{{ formatRupiah(selectedOrder.shipping_cost) }}</span>
             </div>
             <div class="flex justify-between font-bold text-sm text-[#121212] pt-2 border-t">
-              <span>Total Pembayaran:</span>
+              <span>{{ t('orders.totalPayment') }}</span>
               <span class="text-[#233a95] font-black">{{ formatRupiah(selectedOrder.grand_total) }}</span>
             </div>
           </div>
@@ -189,7 +192,7 @@
             @click="selectedOrder = null"
             class="bg-gray-800 hover:bg-[#E60012] text-white px-5 py-2 rounded-none font-semibold text-xs transition"
           >
-            Tutup
+            {{ t('orders.close') }}
           </button>
         </div>
       </div>
@@ -206,20 +209,22 @@ import { useFormat } from '~/composables/useFormat'
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
 const { formatRupiah, formatDate } = useFormat()
+const { t } = useLanguage()
 
 const orders = ref<any[]>([])
 const loading = ref(false)
 const activeTab = ref('all')
+const failed = ref(false)
 const selectedOrder = ref<any>(null)
 
-const tabs = [
-  { label: 'Semua', value: 'all' },
-  { label: 'Belum Bayar', value: 'pending' },
-  { label: 'Sedang Dikemas', value: 'processing' },
-  { label: 'Dikirim', value: 'shipped' },
-  { label: 'Selesai', value: 'completed' },
-  { label: 'Dibatalkan', value: 'cancelled' }
-]
+const tabs = computed(() => [
+  { label: t('orders.tabAll'), value: 'all' },
+  { label: t('orders.tabPending'), value: 'pending' },
+  { label: t('orders.tabProcessing'), value: 'processing' },
+  { label: t('orders.tabShipped'), value: 'shipped' },
+  { label: t('orders.tabCompleted'), value: 'completed' },
+  { label: t('orders.tabCancelled'), value: 'cancelled' }
+])
 
 const fetchOrders = async () => {
   if (!authStore.isAuthenticated) {
@@ -227,12 +232,13 @@ const fetchOrders = async () => {
     return
   }
   loading.value = true
+  failed.value = false
   try {
     const url = activeTab.value === 'all' ? '/orders' : `/orders?status=${activeTab.value}`
     const res: any = await apiFetch(url)
     orders.value = res.data || []
   } catch (err) {
-    console.error('Error orders:', err)
+    failed.value = true
   } finally {
     loading.value = false
   }
@@ -249,11 +255,11 @@ const openDetail = (order: any) => {
 
 const getStatusLabel = (status: string) => {
   switch (status) {
-    case 'pending': return 'Belum Bayar'
-    case 'processing': return 'Sedang Dikemas'
-    case 'shipped': return 'Sedang Dikirim'
-    case 'completed': return 'Pesanan Selesai'
-    case 'cancelled': return 'Dibatalkan'
+    case 'pending': return t('orders.tabPending')
+    case 'processing': return t('orders.tabProcessing')
+    case 'shipped': return t('orders.statusShipped')
+    case 'completed': return t('orders.statusCompleted')
+    case 'cancelled': return t('orders.tabCancelled')
     default: return status
   }
 }

@@ -6,12 +6,12 @@
     <main class="w-full px-4 sm:px-6 lg:px-10 py-6 flex-1 w-full">
       <!-- Breadcrumb Navigation -->
       <nav class="flex items-center space-x-2 text-xs text-gray-500 mb-6">
-        <NuxtLink to="/" class="hover:text-[#233a95]">Home</NuxtLink>
+        <NuxtLink to="/" class="hover:text-[#233a95]">{{ t('footer.home') }}</NuxtLink>
         <span>/</span>
-        <NuxtLink to="/products" class="hover:text-[#233a95]">Shop</NuxtLink>
+        <NuxtLink to="/products" class="hover:text-[#233a95]">{{ t('productDetail.shop') }}</NuxtLink>
         <span>/</span>
         <NuxtLink :to="`/products?category_id=${product?.category_id}`" class="hover:text-[#233a95]">
-          {{ product?.category?.name || 'Department' }}
+          {{ product?.category?.name || t('productDetail.department') }}
         </NuxtLink>
         <span>/</span>
         <span class="text-gray-900 font-medium truncate max-w-xs">{{ product?.name }}</span>
@@ -23,7 +23,7 @@
           <!-- Left Column: Vertical Thumbnails Strip + Large Main Preview -->
           <div class="lg:col-span-6 flex flex-col-reverse sm:flex-row gap-4">
             <!-- Vertical Thumbnails -->
-            <div class="flex sm:flex-col gap-3 flex-shrink-0">
+            <div class="flex sm:flex-col gap-3 flex-shrink-0 overflow-x-auto">
               <button
                 v-for="(img, idx) in galleryImages"
                 :key="idx"
@@ -68,20 +68,20 @@
               </h1>
 
               <!-- Star Ratings & Review Count -->
-              <div class="flex items-center gap-3 text-xs text-gray-500">
+              <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500">
                 <div class="flex text-[#fcbe00]">
                   <svg v-for="i in 5" :key="i" class="w-4 h-4 fill-current" viewBox="0 0 20 20">
                     <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
                   </svg>
                 </div>
                 <span>|</span>
-                <span class="font-medium text-gray-700">({{ (product.sold_count || 1) * 2 }} reviews)</span>
+                <span class="font-medium text-gray-700">({{ (product.sold_count || 1) * 2 }} {{ t('reviews') }})</span>
                 <span>|</span>
-                <a href="#reviews" class="text-[#233a95] hover:underline font-semibold">Add your review</a>
+                <a href="#reviews" class="text-[#233a95] hover:underline font-semibold">{{ t('productDetail.addReview') }}</a>
               </div>
 
               <!-- Price -->
-              <div class="flex items-baseline gap-3 pt-2">
+              <div class="flex flex-wrap items-baseline gap-3 pt-2">
                 <span class="text-3xl font-black text-gray-900">
                   {{ formatRupiah(product.discount_price > 0 ? product.discount_price : product.price) }}
                 </span>
@@ -97,27 +97,27 @@
               <div class="py-3 border-y border-gray-100 text-xs text-gray-600 space-y-2">
                 <p class="flex items-center gap-2">
                   <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                  <span>Premium High-Grade Material & Ergonomic Design.</span>
+                  <span>{{ t('productDetail.spec1') }}</span>
                 </p>
                 <p class="flex items-center gap-2">
                   <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                  <span>Verified 100% Genuine Product with Official Warranty.</span>
+                  <span>{{ t('productDetail.spec2') }}</span>
                 </p>
                 <p class="flex items-center gap-2">
                   <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                  <span>Fast and Secure Nationwide Dispatch with Real-Time Tracking.</span>
+                  <span>{{ t('productDetail.spec3') }}</span>
                 </p>
                 <p class="flex items-center gap-2">
                   <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
-                  <span>30-Day Money-Back Guarantee if dissatisfied or damaged.</span>
+                  <span>{{ t('productDetail.spec4') }}</span>
                 </p>
               </div>
 
               <!-- Availability -->
               <div class="text-xs">
-                <span class="text-gray-500 font-medium">Availability: </span>
-                <span v-if="product.stock > 0" class="text-[#00a651] font-bold">In Stock ({{ product.stock }} items available)</span>
-                <span v-else class="text-red-600 font-bold">Out of Stock</span>
+                <span class="text-gray-500 font-medium">{{ t('productDetail.availability') }} </span>
+                <span v-if="product.stock > 0" class="text-[#00a651] font-bold">{{ t('productDetail.inStock').replace('{count}', String(product.stock)) }}</span>
+                <span v-else class="text-red-600 font-bold">{{ t('productDetail.outOfStock') }}</span>
               </div>
 
               <!-- Quantity Selector & ADD TO CART Button -->
@@ -148,62 +148,62 @@
                 <!-- Big Yellow ADD TO CART Button -->
                 <button
                   @click="handleAddToCart"
-                  :disabled="product.stock <= 0"
+                  :disabled="product.stock <= 0 || cartStore.loading"
                   class="bg-[#fcbe00] hover:bg-[#e0a800] text-gray-950 font-black px-8 py-3 rounded-sm text-xs uppercase tracking-wider transition shadow-md disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2"
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
                   </svg>
-                  <span>ADD TO CART</span>
+                  <span>{{ t('productDetail.addToCart') }}</span>
                 </button>
               </div>
 
               <!-- Actions: Wishlist, Compare, Share -->
-              <div class="flex items-center gap-6 pt-3 text-xs text-gray-500 font-medium">
+              <div class="flex flex-wrap items-center gap-3 pt-3 text-xs text-gray-500 font-medium">
                 <button
-                  @click="toggleWishlist"
+                  :title="t('wishlist.gamesOnly')"
+                  @click="showToast(t('wishlist.gamesOnly'), 'info')"
                   class="flex items-center gap-1.5 transition"
-                  :class="isWishlisted ? 'text-red-500 font-bold' : 'hover:text-[#233a95]'"
                 >
                   <svg
                     class="w-4 h-4 transition-transform duration-200 active:scale-125"
-                    :class="isWishlisted ? 'fill-red-500 text-red-500' : 'fill-none stroke-current'"
+                    fill="none" stroke="currentColor"
                     viewBox="0 0 24 24"
                     stroke-width="2"
                   >
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
                   </svg>
-                  <span>{{ isWishlisted ? 'In Wishlist' : 'Add to wishlist' }}</span>
+                  <span>{{ t('wishlist.title') }}</span>
                 </button>
                 <span>|</span>
-                <button class="flex items-center gap-1.5 hover:text-[#233a95] transition">
+                <button disabled :title="t('common.unavailable')" class="flex items-center gap-1.5">
                   <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
                   </svg>
-                  <span>Compare</span>
+                  <span>{{ t('productDetail.compare') }}</span>
                 </button>
                 <span>|</span>
                 <button @click="shareProduct" class="flex items-center gap-1.5 hover:text-[#233a95] transition">
                   <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
                   </svg>
-                  <span>Share</span>
+                  <span>{{ t('wishlist.share') }}</span>
                 </button>
               </div>
 
               <!-- Metadata SKU, Category, Tags -->
               <div class="pt-4 border-t border-gray-100 text-xs text-gray-500 space-y-1">
                 <div>
-                  <span class="font-bold text-gray-700">SKU: </span>
+                  <span class="font-bold text-gray-700">{{ t('productDetail.sku') }} </span>
                   <span>DK-{{ product.id * 1000 + 42 }}</span>
                 </div>
                 <div>
-                  <span class="font-bold text-gray-700">Categories: </span>
-                  <span class="text-[#233a95] font-medium">{{ product.category?.name || 'Department' }}</span>
+                  <span class="font-bold text-gray-700">{{ t('productDetail.categories') }} </span>
+                  <span class="text-[#233a95] font-medium">{{ product.category?.name || t('productDetail.department') }}</span>
                 </div>
                 <div>
-                  <span class="font-bold text-gray-700">Tags: </span>
-                  <span>Popular, Trending, Official, {{ product.slug }}</span>
+                  <span class="font-bold text-gray-700">{{ t('productDetail.tags') }} </span>
+                  <span>{{ t('productDetail.tagPopular') }}, {{ t('productDetail.tagTrending') }}, {{ t('productDetail.tagOfficial') }}, {{ product.slug }}</span>
                 </div>
               </div>
             </div>
@@ -212,7 +212,7 @@
 
         <!-- Bottom Tabs: Description, Additional Info, Reviews (Image 1 Style) -->
         <div class="mt-12 pt-8 border-t border-gray-200">
-          <div class="flex items-center space-x-8 border-b border-gray-200 text-sm font-bold uppercase tracking-wider mb-6">
+          <div class="flex flex-wrap items-center gap-4 border-b border-gray-200 text-sm font-bold uppercase tracking-wider mb-6">
             <button
               @click="activeTab = 'desc'"
               :class="[
@@ -220,7 +220,7 @@
                 activeTab === 'desc' ? 'border-[#233a95] text-[#233a95]' : 'border-transparent text-gray-400 hover:text-gray-700'
               ]"
             >
-              Description
+              {{ t('productDetail.description') }}
             </button>
             <button
               @click="activeTab = 'info'"
@@ -229,7 +229,7 @@
                 activeTab === 'info' ? 'border-[#233a95] text-[#233a95]' : 'border-transparent text-gray-400 hover:text-gray-700'
               ]"
             >
-              Additional Information
+              {{ t('productDetail.additionalInformation') }}
             </button>
             <button
               @click="activeTab = 'reviews'"
@@ -238,7 +238,7 @@
                 activeTab === 'reviews' ? 'border-[#233a95] text-[#233a95]' : 'border-transparent text-gray-400 hover:text-gray-700'
               ]"
             >
-              Reviews ({{ (product.sold_count || 1) * 2 }})
+              {{ t('reviewsSuffix') }} ({{ (product.sold_count || 1) * 2 }})
             </button>
           </div>
 
@@ -246,10 +246,10 @@
           <div class="text-xs text-gray-600 leading-relaxed w-full max-w-5xl">
             <div v-if="activeTab === 'desc'" class="space-y-4">
               <p class="text-sm text-gray-700 font-medium">
-                {{ product.description || 'Designed and produced by top-tier manufacturers. Engineered for exceptional performance, durability, and lasting comfort in everyday use.' }}
+                {{ product.description || t('productDetail.descriptionFallback') }}
               </p>
               <p>
-                Each component is crafted with rigorous standards, undergoing extensive testing to guarantee peak reliability. Whether for professional deployment, academic exploration, or personal enjoyment, this product sets the benchmark for quality in its class.
+                {{ t('productDetail.descriptionParagraph2') }}
               </p>
             </div>
 
@@ -257,20 +257,20 @@
               <table class="w-full max-w-lg border-collapse text-xs">
                 <tbody>
                   <tr class="border-b border-gray-100">
-                    <td class="py-2 font-bold text-gray-700 w-40">Weight</td>
-                    <td class="py-2 text-gray-600">0.85 kg</td>
+                    <td class="py-2 font-bold text-gray-700 w-40">{{ t('productDetail.weight') }}</td>
+                    <td class="py-2 text-gray-600">{{ t('productDetail.weightValue') }}</td>
                   </tr>
                   <tr class="border-b border-gray-100">
-                    <td class="py-2 font-bold text-gray-700">Dimensions</td>
-                    <td class="py-2 text-gray-600">30 x 20 x 10 cm</td>
+                    <td class="py-2 font-bold text-gray-700">{{ t('productDetail.dimensions') }}</td>
+                    <td class="py-2 text-gray-600">{{ t('productDetail.dimensionsValue') }}</td>
                   </tr>
                   <tr class="border-b border-gray-100">
-                    <td class="py-2 font-bold text-gray-700">Department</td>
+                    <td class="py-2 font-bold text-gray-700">{{ t('productDetail.department') }}</td>
                     <td class="py-2 text-gray-600">{{ product.category?.name }}</td>
                   </tr>
                   <tr class="border-b border-gray-100">
-                    <td class="py-2 font-bold text-gray-700">Warranty</td>
-                    <td class="py-2 text-gray-600">1 Year Official Manufacturer Warranty</td>
+                    <td class="py-2 font-bold text-gray-700">{{ t('productDetail.warranty') }}</td>
+                    <td class="py-2 text-gray-600">{{ t('productDetail.warrantyValue') }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -285,7 +285,7 @@
                     </div>
                     <div>
                       <strong class="text-gray-900 block">Budi Santoso</strong>
-                      <span class="text-[10px] text-gray-400">Verified Buyer • 2 days ago</span>
+                      <span class="text-[10px] text-gray-400">{{ t('productDetail.verifiedBuyer') }}</span>
                     </div>
                   </div>
                   <div class="flex text-[#fcbe00]">
@@ -293,7 +293,7 @@
                   </div>
                 </div>
                 <p class="text-xs text-gray-600">
-                  Produk sangat berkualitas, pengemasan rapi dan pengiriman super cepat! Sangat puas belanja di [GS] Game Store.
+                  {{ t('productDetail.reviewText') }}
                 </p>
               </div>
             </div>
@@ -312,7 +312,6 @@ import { useApi } from '~/composables/useApi'
 import { useFormat } from '~/composables/useFormat'
 import { useCartStore } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
-import { useWishlistStore } from '~/stores/wishlist'
 import { useToast } from '~/composables/useToast'
 import type { ProductItem } from '~/components/ProductCard.vue'
 
@@ -321,12 +320,9 @@ const api = useApi()
 const { formatRupiah, calcDiscountPercent } = useFormat()
 const cartStore = useCartStore()
 const authStore = useAuthStore()
-const wishlistStore = useWishlistStore()
 const { showToast } = useToast()
+const { t } = useLanguage()
 
-const isWishlisted = computed(() => {
-  return product.value ? wishlistStore.isInWishlist(product.value.id) : false
-})
 
 const product = ref<ProductItem | null>(null)
 const quantity = ref(1)
@@ -352,7 +348,7 @@ onMounted(async () => {
     }
   } catch (err) {
     console.error('Error fetching product details', err)
-    showToast('Failed to load product details', 'error')
+    showToast(t('productDetail.loadError'), 'error')
   }
 })
 
@@ -364,27 +360,25 @@ const discountPercent = computed(() => {
 const handleAddToCart = async () => {
   if (!product.value) return
   if (!authStore.isAuthenticated) {
-    showToast('Please sign in to add products to your cart', 'warning')
+    showToast(t('productDetail.signInToAdd'), 'warning')
     navigateTo('/login')
     return
   }
 
-  const success = await cartStore.addToCart(product.value.id, quantity.value)
+  const { success } = await cartStore.addToCart(product.value.id, quantity.value)
   if (success) {
-    showToast(`${quantity.value}x ${product.value.name} added to cart!`, 'success')
+    showToast(t('productDetail.addedToCart').replace('{count}', String(quantity.value)).replace('{name}', product.value.name), 'success')
   } else {
-    showToast('Failed to add product to cart', 'error')
+    showToast(t('productDetail.addError'), 'error')
   }
 }
 
-const toggleWishlist = () => {
-  if (product.value) {
-    wishlistStore.toggleWishlist(product.value)
+const shareProduct = async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    showToast(t('productDetail.linkCopied'), 'success')
+  } catch {
+    showToast(t('wishlist.shareError'), 'error')
   }
-}
-
-const shareProduct = () => {
-  navigator.clipboard?.writeText(window.location.href)
-  showToast('Product link copied to clipboard!', 'success')
 }
 </script>

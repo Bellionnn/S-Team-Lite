@@ -5,9 +5,9 @@
     <main class="w-full px-4 sm:px-6 lg:px-10 py-8 flex-1">
       <!-- Breadcrumb -->
       <nav class="flex items-center space-x-2 text-xs text-gray-500 mb-6">
-        <NuxtLink to="/" class="hover:text-[#E60012]">Home</NuxtLink>
+          <NuxtLink to="/" class="hover:text-[#E60012]">{{ t('footer.home') }}</NuxtLink>
         <span>/</span>
-        <span class="text-gray-900 font-medium">Shopping Cart</span>
+          <span class="text-gray-900 font-medium">{{ t('checkout.breadcrumbCart') }}</span>
       </nav>
 
       <!-- Cart Empty States -->
@@ -15,10 +15,10 @@
         <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
         </svg>
-        <h2 class="text-lg font-bold text-gray-800 mb-2">You are not logged in</h2>
-        <p class="text-xs text-gray-500 mb-6">Please log in to your [GS] Game Store account to view items in your cart.</p>
+        <h2 class="text-lg font-bold text-gray-800 mb-2">{{ t('cart.signedOut') }}</h2>
+        <p class="text-xs text-gray-500 mb-6">{{ t('cart.signInHint') }}</p>
         <NuxtLink to="/login" class="bg-[#E60012] hover:bg-[#B8000E] text-white px-8 py-2.5 rounded-none font-bold text-xs uppercase tracking-wider transition shadow-sm">
-          Sign In Now
+          {{ t('cart.signInNow') }}
         </NuxtLink>
       </div>
 
@@ -28,10 +28,10 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
           </svg>
         </div>
-        <h2 class="text-lg font-bold text-gray-800 mb-2">Your Shopping Cart is Empty</h2>
-        <p class="text-xs text-gray-500 mb-6">Explore our curated catalog and discover exciting deals!</p>
+        <h2 class="text-lg font-bold text-gray-800 mb-2">{{ t('cart.empty') }}</h2>
+        <p class="text-xs text-gray-500 mb-6">{{ t('cart.emptyHint') }}</p>
         <NuxtLink to="/products" class="bg-[#E60012] hover:bg-[#B8000E] text-white px-8 py-2.5 rounded-none font-bold text-xs uppercase tracking-wider shadow-sm transition">
-          Continue Shopping
+          {{ t('gameCart.continueShopping') }}
         </NuxtLink>
       </div>
 
@@ -40,11 +40,11 @@
         <div class="bg-white rounded-none shadow-sm border border-[#121212] overflow-hidden">
           <!-- Table Header -->
           <div class="bg-[#121212] p-4 border-b border-[#121212] grid grid-cols-2 md:grid-cols-12 text-xs font-bold uppercase tracking-wider text-white items-center gap-2">
-            <div class="col-span-2 md:col-span-6">Product</div>
-            <div class="hidden md:block md:col-span-2 text-center">Unit Price</div>
-            <div class="hidden md:block md:col-span-2 text-center">Quantity</div>
-            <div class="hidden md:block md:col-span-1 text-center">Subtotal</div>
-            <div class="hidden md:block md:col-span-1 text-right">Action</div>
+            <div class="col-span-2 md:col-span-6">{{ t('cart.product') }}</div>
+            <div class="hidden md:block md:col-span-2 text-center">{{ t('cart.unitPrice') }}</div>
+            <div class="hidden md:block md:col-span-2 text-center">{{ t('cart.quantity') }}</div>
+            <div class="hidden md:block md:col-span-1 text-center">{{ t('cart.subtotal') }}</div>
+            <div class="hidden md:block md:col-span-1 text-right">{{ t('common.action') }}</div>
           </div>
 
           <!-- Items Row -->
@@ -69,7 +69,7 @@
                   <NuxtLink :to="`/products/${item.product.id}`" class="font-bold text-gray-800 hover:text-[#E60012] transition line-clamp-1 text-sm">
                     {{ item.product.name }}
                   </NuxtLink>
-                  <span class="text-[11px] text-[#121212] font-medium">In Stock</span>
+                  <span class="text-[11px] text-[#121212] font-medium">{{ t('cart.inStock') }}</span>
                 </div>
               </div>
 
@@ -109,7 +109,7 @@
                 <button
                   @click="cartStore.removeItem(item.id)"
                   class="text-gray-400 hover:text-[#E60012] transition p-1"
-                  title="Remove Item"
+                  :title="t('cart.removeItem')"
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
@@ -123,16 +123,16 @@
         <!-- Checkout Bottom Summary Bar -->
         <div class="bg-white rounded-none shadow-sm border border-[#121212] p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div class="flex items-center gap-4 text-xs text-gray-600">
-            <span>Total Items: <strong class="text-gray-900 font-bold">{{ cartStore.totalCount }} items</strong></span>
+              <span>{{ t('cart.totalItems') }} <strong class="text-gray-900 font-bold">{{ cartStore.totalCount }} {{ cartStore.totalCount === 1 ? t('cart.item') : t('cart.items') }}</strong></span>
             <span>|</span>
             <NuxtLink to="/products" class="text-[#E60012] hover:underline font-bold">
-              + Add More Products
+                + {{ t('cart.addMore') }}
             </NuxtLink>
           </div>
 
           <div class="flex items-center gap-6">
             <div class="text-right">
-              <span class="text-xs text-gray-500 block">Total Cart Price:</span>
+                <span class="text-xs text-gray-500 block">{{ t('cart.totalPrice') }}</span>
               <span class="text-2xl font-black text-gray-900 block">
                 {{ formatRupiah(cartStore.totalAmount) }}
               </span>
@@ -142,7 +142,7 @@
               @click="proceedToCheckout"
               class="bg-[#E60012] hover:bg-[#B8000E] text-white px-8 py-3 rounded-none font-black text-xs uppercase tracking-wider shadow-md transition flex items-center gap-2"
             >
-              <span>PROCEED TO CHECKOUT</span>
+                <span>{{ t('gameCart.continueCheckout').toUpperCase() }}</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
               </svg>
@@ -166,6 +166,7 @@ const authStore = useAuthStore()
 const cartStore = useCartStore()
 const { formatRupiah } = useFormat()
 const { showToast } = useToast()
+const { t } = useLanguage()
 
 onMounted(async () => {
   if (authStore.isAuthenticated) {
@@ -175,7 +176,7 @@ onMounted(async () => {
 
 const proceedToCheckout = () => {
   if (cartStore.items.length === 0) {
-    showToast('Your cart is empty. Please select products first.', 'warning')
+    showToast(t('checkout.cartEmpty'), 'warning')
     return
   }
   navigateTo('/checkout')

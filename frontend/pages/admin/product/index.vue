@@ -5,43 +5,43 @@
     <div class="flex-1 min-w-0 flex flex-col">
       <header class="admin-topbar">
         <div>
-          <div class="text-[10px] text-[#E60012] font-extrabold tracking-[1.7px]">[GS] Game Store CONTROL PANEL</div>
-          <h1 class="text-header-title">Store Dashboard</h1>
-          <p class="text-header-subtitle">Overview and performance of your digital game store</p>
+          <div class="text-[10px] text-[#E60012] font-extrabold tracking-[1.7px]">{{ t('admin.controlPanel') }}</div>
+          <h1 class="text-header-title">{{ t('dashboard.games') }}</h1>
+          <p class="text-header-subtitle">{{ t('adminGames.description') }}</p>
         </div>
 
         <button
           @click="openCreateModal"
           class="px-5 py-3 rounded-lg border-2 border-[#121212] shadow-[3px_3px_0_#121212] bg-[#E60012] hover:bg-[#C90010] text-[#121212] text-sm font-bold transition"
         >
-          + Tambah Game
+          + {{ t('adminGames.add') }}
         </button>
       </header>
 
       <main class="w-full max-w-[1600px] mx-auto px-9 py-[30px] space-y-6">
         <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="admin-stat rounded-sm p-5">
-            <p class="text-[10px] uppercase tracking-[0.9px] font-extrabold text-[#666666]">Total Game</p>
+          <p class="text-[10px] uppercase tracking-[0.9px] font-extrabold text-[#666666]">{{ t('adminGames.total') }}</p>
             <p class="text-[25px] font-normal font-[Impact] text-[#121212] mt-2">{{ pagination.total }}</p>
-            <p class="text-[11px] text-[#777777] mt-1">Game dalam katalog</p>
+          <p class="text-[11px] text-[#777777] mt-1">{{ t('adminGames.inCatalog') }}</p>
           </div>
           <div class="admin-stat rounded-sm p-5">
-            <p class="text-[10px] uppercase tracking-[0.9px] font-extrabold text-[#666666]">Published</p>
+          <p class="text-[10px] uppercase tracking-[0.9px] font-extrabold text-[#666666]">{{ t('adminGames.published') }}</p>
             <p class="text-[25px] font-normal font-[Impact] text-[#121212] mt-2">{{ statusCounts.published }}</p>
-            <p class="text-[11px] text-[#777777] mt-1">Game yang tampil di Store</p>
+          <p class="text-[11px] text-[#777777] mt-1">{{ t('adminGames.visible') }}</p>
           </div>
           <div class="admin-stat rounded-sm p-5">
-            <p class="text-[10px] uppercase tracking-[0.9px] font-extrabold text-[#666666]">Draft</p>
+          <p class="text-[10px] uppercase tracking-[0.9px] font-extrabold text-[#666666]">{{ t('adminGames.draft') }}</p>
             <p class="text-[25px] font-normal font-[Impact] text-[#121212] mt-2">{{ statusCounts.draft }}</p>
-            <p class="text-[11px] text-[#777777] mt-1">Game yang belum diterbitkan</p>
+          <p class="text-[11px] text-[#777777] mt-1">{{ t('adminGames.unpublished') }}</p>
           </div>
         </section>
 
         <section class="admin-panel rounded-sm overflow-hidden">
           <div class="px-[22px] py-5 border-b border-[#121212] bg-[#F5F4EE] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <h2 class="text-[17px] font-normal text-[#121212]">Store Catalog</h2>
-              <p class="text-xs text-[#666666] mt-1">Daftar game digital yang dikelola oleh administrator</p>
+            <h2 class="text-[17px] font-normal text-[#121212]">{{ t('admin.catalog') }}</h2>
+            <p class="text-xs text-[#666666] mt-1">{{ t('adminGames.description') }}</p>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-2">
@@ -49,7 +49,7 @@
                 v-model="searchQuery"
                 @keyup.enter="currentPage = 1; fetchGames()"
                 type="search"
-                placeholder="Cari nama game atau developer..."
+              :placeholder="t('adminGames.search')"
                 class="admin-input w-full sm:w-64 rounded-lg px-3 py-2.5 text-sm"
               />
 
@@ -58,17 +58,17 @@
                 @change="currentPage = 1; fetchGames()"
                 class="admin-input rounded-lg px-3 py-2.5 text-sm"
               >
-                <option value="">Semua Status</option>
-                <option value="published">Published</option>
-                <option value="draft">Draft</option>
-                <option value="archived">Archived</option>
+              <option value="">{{ t('adminOrders.allStatuses') }}</option>
+              <option value="published">{{ t('adminGames.published') }}</option>
+              <option value="draft">{{ t('adminGames.draft') }}</option>
+              <option value="archived">{{ t('adminGames.archived') }}</option>
               </select>
 
               <button
                 @click="currentPage = 1; fetchGames()"
                 class="px-4 py-2 rounded-sm border-2 border-[#121212] shadow-[3px_3px_0_#121212] bg-[#E60012] hover:bg-[#C90010] text-white text-sm font-bold"
               >
-                Cari
+              {{ t('catalog.search') }}
               </button>
             </div>
           </div>
@@ -77,12 +77,12 @@
             <table class="w-full text-left min-w-[850px]">
               <thead class="bg-slate-900/70 text-[11px] uppercase tracking-wider text-slate-400">
                 <tr>
-                  <th class="px-5 py-4">Game</th>
-                  <th class="px-5 py-4">Developer</th>
-                  <th class="px-5 py-4">Genre</th>
-                  <th class="px-5 py-4">Harga</th>
-                  <th class="px-5 py-4">Status</th>
-                  <th class="px-5 py-4 text-right">Aksi</th>
+                <th class="px-5 py-4">{{ t('wishlist.gameFallback') }}</th>
+                <th class="px-5 py-4">{{ t('gameDetail.developer') }}</th>
+                <th class="px-5 py-4">{{ t('genres.genre') }}</th>
+                <th class="px-5 py-4">{{ t('adminGames.price') }}</th>
+                <th class="px-5 py-4">{{ t('gameCheckout.status') }}</th>
+                <th class="px-5 py-4 text-right">{{ t('common.action') }}</th>
                 </tr>
               </thead>
 
@@ -97,12 +97,12 @@
                         class="w-12 h-16 object-cover rounded"
                       />
                       <div v-else class="w-12 h-16 rounded bg-slate-700 flex items-center justify-center text-slate-500 text-xs">
-                        No cover
+                        {{ t('adminGames.noCover') }}
                       </div>
                       <div class="min-w-0">
                         <p class="font-bold text-sm text-white truncate">{{ game.name }}</p>
                         <p class="text-[11px] text-[#777777] mt-1">ID #{{ game.id }}</p>
-                        <span v-if="game.is_featured" class="inline-block mt-1 text-[10px] text-amber-300">★ Featured</span>
+                        <span v-if="game.is_featured" class="inline-block mt-1 text-[10px] text-amber-300">★ {{ t('slides.featured') }}</span>
                       </div>
                     </div>
                   </td>
@@ -123,7 +123,7 @@
                   </td>
 
                   <td class="px-5 py-4 whitespace-nowrap">
-                    <span v-if="game.is_free" class="text-emerald-400 text-sm font-bold">Free</span>
+                  <span v-if="game.is_free" class="text-emerald-400 text-sm font-bold">{{ t('free') }}</span>
                     <div v-else>
                       <div v-if="game.discount_price > 0 && game.price > game.discount_price" class="flex items-center gap-2">
                         <span class="inline-flex items-center justify-center bg-[#DC143C] text-white text-xs font-extrabold px-2 py-1 rounded-sm">
@@ -144,7 +144,7 @@
 
                   <td class="px-5 py-4">
                     <span :class="statusClass(game.status)" class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase">
-                      {{ game.status }}
+                    {{ publicationLabel(game.status) }}
                     </span>
                   </td>
 
@@ -153,27 +153,27 @@
                       @click="openEditModal(game)"
                       class="px-3 py-1.5 rounded bg-sky-500/15 text-sky-300 hover:bg-sky-500/30 text-xs font-bold"
                     >
-                      Edit
+                      {{ t('genres.edit') }}
                     </button>
                     <button
                       v-if="game.status !== 'published'"
                       @click="deleteGame(game)"
                       class="ml-2 px-3 py-1.5 rounded bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 text-xs font-bold"
                     >
-                      Hapus
+                      {{ t('genres.delete') }}
                     </button>
                   </td>
                 </tr>
 
                 <tr v-if="!loading && games.length === 0">
                   <td colspan="6" class="px-5 py-16 text-center text-slate-500 text-sm">
-                    Tidak ada game yang ditemukan.
+                  {{ t('library.noGamesFound') }}
                   </td>
                 </tr>
 
                 <tr v-if="loading">
                   <td colspan="6" class="px-5 py-16 text-center text-sky-300 text-sm">
-                    Memuat katalog game...
+                  {{ t('adminGames.loading') }}
                   </td>
                 </tr>
               </tbody>
@@ -182,9 +182,9 @@
 
           <div class="p-4 border-t border-[#D0D0D0] flex items-center justify-between gap-3">
             <p class="text-xs text-slate-400">
-              Halaman {{ pagination.page }} dari {{ Math.max(pagination.total_pages, 1) }}
+              {{ t('adminGames.page').replace('{page}', String(pagination.page)).replace('{total}', String(Math.max(pagination.total_pages, 1))) }}
               <span class="text-slate-600">·</span>
-              {{ pagination.total }} game
+              {{ pagination.total }} {{ (pagination.total === 1 ? t('wishlist.gameFallback') : t('admin.games')).toLowerCase() }}
             </p>
             <div class="flex gap-2">
               <button
@@ -192,14 +192,14 @@
                 :disabled="currentPage <= 1 || loading"
                 class="px-3 py-2 rounded bg-slate-700 text-slate-200 text-xs disabled:opacity-30"
               >
-                Sebelumnya
+                {{ t('adminGames.previous') }}
               </button>
               <button
                 @click="changePage(1)"
                 :disabled="currentPage >= pagination.total_pages || loading"
                 class="px-3 py-2 rounded bg-sky-600 hover:bg-sky-500 text-white text-xs disabled:opacity-30"
               >
-                Berikutnya
+                {{ t('adminGames.next') }}
               </button>
             </div>
           </div>
@@ -215,8 +215,8 @@
       <section class="admin-modal w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-sm shadow-2xl">
         <div class="sticky top-0 z-10 bg-[#F5F4EE] border-b border-[#121212] px-6 py-5 flex items-center justify-between">
           <div>
-            <p class="text-[10px] uppercase tracking-[0.2em] text-[#E60012] font-extrabold">Game Store Catalog</p>
-            <h2 class="text-[20px] font-normal text-[#121212] mt-1">{{ isEdit ? 'Edit Game' : 'Tambah Game Baru' }}</h2>
+            <p class="text-[10px] uppercase tracking-[0.2em] text-[#E60012] font-extrabold">{{ t('genres.catalog') }}</p>
+            <h2 class="text-[20px] font-normal text-[#121212] mt-1">{{ isEdit ? t('adminGames.edit') : t('adminGames.new') }}</h2>
           </div>
           <button @click="modalOpen = false" class="text-[#666666] hover:text-[#E60012] text-2xl">×</button>
         </div>
@@ -224,79 +224,79 @@
         <form @submit.prevent="saveGame" class="p-6 space-y-6">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="admin-label">Nama Game *</label>
-              <input v-model="formData.name" required maxlength="200" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" placeholder="Nama game" />
+              <label class="admin-label">{{ t('adminGames.name') }} *</label>
+              <input v-model="formData.name" required maxlength="200" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" :placeholder="t('adminGames.name')" />
             </div>
             <div>
-              <label class="admin-label">Slug</label>
-              <input v-model="formData.slug" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" placeholder="Otomatis dari nama jika kosong" />
+              <label class="admin-label">{{ t('genres.slug') }}</label>
+              <input v-model="formData.slug" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" :placeholder="t('adminGames.slugHint')" />
             </div>
             <div>
-              <label class="admin-label">Developer</label>
-              <input v-model="formData.developer" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" placeholder="Nama developer" />
+              <label class="admin-label">{{ t('gameDetail.developer') }}</label>
+              <input v-model="formData.developer" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" :placeholder="t('adminGames.developerName')" />
             </div>
             <div>
-              <label class="admin-label">Publisher</label>
-              <input v-model="formData.publisher" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" placeholder="Nama publisher" />
+              <label class="admin-label">{{ t('gameDetail.publisher') }}</label>
+              <input v-model="formData.publisher" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" :placeholder="t('adminGames.publisherName')" />
             </div>
             <div>
-              <label class="admin-label">Tanggal Rilis</label>
+              <label class="admin-label">{{ t('releaseDate') }}</label>
               <input v-model="formData.release_date" type="date" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" />
             </div>
             <div>
-              <label class="admin-label">Status Publikasi</label>
+              <label class="admin-label">{{ t('adminGames.status') }}</label>
               <select v-model="formData.status" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm">
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="archived">Archived</option>
+                <option value="draft">{{ t('adminGames.draft') }}</option>
+                <option value="published">{{ t('adminGames.published') }}</option>
+                <option value="archived">{{ t('adminGames.archived') }}</option>
               </select>
             </div>
           </div>
 
           <div>
-            <label class="admin-label">Deskripsi Singkat</label>
-            <textarea v-model="formData.short_description" rows="2" maxlength="500" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" placeholder="Ringkasan game untuk katalog Store"></textarea>
+            <label class="admin-label">{{ t('adminGames.short') }}</label>
+            <textarea v-model="formData.short_description" rows="2" maxlength="500" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" :placeholder="t('adminGames.shortHint')"></textarea>
           </div>
 
           <div>
-            <label class="admin-label">Deskripsi Lengkap</label>
-            <textarea v-model="formData.description" rows="5" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" placeholder="Deskripsi lengkap game"></textarea>
+            <label class="admin-label">{{ t('adminGames.full') }}</label>
+            <textarea v-model="formData.description" rows="5" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" :placeholder="t('adminGames.fullHint')"></textarea>
           </div>
 
           <div class="border-t border-[#D0D0D0] pt-5">
-            <h3 class="text-sm font-bold text-white mb-4">Harga dan Promosi</h3>
+            <h3 class="text-sm font-bold text-white mb-4">{{ t('adminGames.pricing') }}</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="admin-label">Harga Normal (Rp)</label>
+                <label class="admin-label">{{ t('adminGames.regular') }}</label>
                 <input v-model.number="formData.price" type="number" min="0" :disabled="formData.is_free" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm disabled:opacity-40" />
               </div>
               <div>
-                <label class="admin-label">Harga Diskon (Rp)</label>
+                <label class="admin-label">{{ t('adminGames.discount') }}</label>
                 <input v-model.number="formData.discount_price" type="number" min="0" :disabled="formData.is_free" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm disabled:opacity-40" />
               </div>
             </div>
             <div class="flex flex-wrap gap-6 mt-4">
               <label class="flex items-center gap-2 text-sm text-slate-300">
                 <input v-model="formData.is_free" type="checkbox" @change="setFreePrice" class="accent-sky-500" />
-                Game Gratis
+                {{ t('freeToPlay') }}
               </label>
               <label class="flex items-center gap-2 text-sm text-slate-300">
                 <input v-model="formData.is_featured" type="checkbox" class="accent-sky-500" />
-                Featured Game
+                {{ t('featuredGame') }}
               </label>
             </div>
           </div>
 
           <div class="border-t border-[#D0D0D0] pt-5">
-            <h3 class="text-sm font-bold text-white mb-4">Artwork Game</h3>
+            <h3 class="text-sm font-bold text-white mb-4">{{ t('adminGames.artwork') }}</h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="admin-label">Cover Image URL</label>
+                <label class="admin-label">{{ t('adminGames.cover') }}</label>
                 <input v-model="formData.cover_image_url" type="url" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" placeholder="https://..." />
                 <img v-if="formData.cover_image_url" :src="formData.cover_image_url" class="mt-3 w-24 h-32 object-cover rounded border border-slate-600" />
               </div>
               <div>
-                <label class="admin-label">Header Image URL</label>
+                <label class="admin-label">{{ t('adminGames.header') }}</label>
                 <input v-model="formData.header_image_url" type="url" class="admin-input w-full rounded-lg px-3 py-2.5 text-sm" placeholder="https://..." />
                 <img v-if="formData.header_image_url" :src="formData.header_image_url" class="mt-3 w-full max-w-xs h-32 object-cover rounded border border-slate-600" />
               </div>
@@ -304,7 +304,7 @@
           </div>
 
           <div class="border-t border-[#D0D0D0] pt-5">
-            <h3 class="text-sm font-bold text-white mb-4">Platform</h3>
+            <h3 class="text-sm font-bold text-white mb-4">{{ t('gameDetail.platform') }}</h3>
             <div class="flex flex-wrap gap-x-6 gap-y-3">
               <label v-for="platform in platformOptions" :key="platform.value" class="flex items-center gap-2 text-sm text-slate-300">
                 <input v-model="formData.platforms" type="checkbox" :value="platform.value" class="accent-sky-500" />
@@ -314,33 +314,33 @@
           </div>
 
           <div class="border-t border-[#D0D0D0] pt-5">
-            <h3 class="text-sm font-bold text-white mb-4">Genre</h3>
+            <h3 class="text-sm font-bold text-white mb-4">{{ t('genres.genre') }}</h3>
             <div v-if="genres.length" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <label v-for="genre in genres" :key="genre.id" class="flex items-center gap-2 text-sm text-slate-300">
                 <input v-model="formData.genre_ids" type="checkbox" :value="genre.id" class="accent-sky-500" />
                 {{ genre.name }}
               </label>
             </div>
-            <p v-else class="text-xs text-slate-500">Belum ada data genre.</p>
+            <p v-else class="text-xs text-slate-500">{{ t('genres.empty') }}</p>
           </div>
 
           <div class="border-t border-[#D0D0D0] pt-5">
-            <h3 class="text-sm font-bold text-white mb-4">Tags</h3>
+            <h3 class="text-sm font-bold text-white mb-4">{{ t('productDetail.tags').replace(/:$/, '') }}</h3>
             <div v-if="tags.length" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <label v-for="tag in tags" :key="tag.id" class="flex items-center gap-2 text-sm text-slate-300">
                 <input v-model="formData.tag_ids" type="checkbox" :value="tag.id" class="accent-sky-500" />
                 {{ tag.name }}
               </label>
             </div>
-            <p v-else class="text-xs text-slate-500">Belum ada data tag.</p>
+            <p v-else class="text-xs text-slate-500">{{ t('noTags') }}</p>
           </div>
 
           <div class="pt-5 border-t border-[#D0D0D0] flex flex-wrap justify-end gap-3">
             <button type="button" @click="modalOpen = false" class="px-5 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm font-semibold">
-              Batal
+              {{ t('profile.cancel') }}
             </button>
             <button type="submit" :disabled="saving" class="px-6 py-2.5 rounded-lg bg-[#E60012] hover:bg-[#C90010] text-white text-sm font-bold disabled:opacity-50">
-              {{ saving ? 'Menyimpan...' : (isEdit ? 'Simpan Perubahan' : 'Buat Game') }}
+              {{ saving ? t('common.saving') : (isEdit ? t('genres.save') : t('adminGames.create')) }}
             </button>
           </div>
         </form>
@@ -357,6 +357,16 @@ const authStore = useAuthStore()
 const { apiFetch } = useApi()
 const { formatRupiah } = useFormat()
 const toast = useToast()
+const { t } = useLanguage()
+
+const publicationLabel = (status: string) => {
+  switch (status) {
+    case 'published': return t('adminGames.published')
+    case 'draft': return t('adminGames.draft')
+    case 'archived': return t('adminGames.archived')
+    default: return status
+  }
+}
 
 const games = ref<any[]>([])
 const genres = ref<any[]>([])
@@ -441,7 +451,7 @@ const fetchGames = async () => {
       total_pages: 1
     }
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal mengambil katalog game', 'Gagal')
+    toast.error(err.data?.error || t('catalog.failedToLoad'), t('common.error'))
   } finally {
     loading.value = false
   }
@@ -515,23 +525,23 @@ const openEditModal = async (game: any) => {
     }
     modalOpen.value = true
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal mengambil detail game', 'Gagal')
+    toast.error(err.data?.error || t('adminGames.detailError'), t('common.error'))
   }
 }
 
 const saveGame = async () => {
   if (!formData.value.name.trim()) {
-    toast.error('Nama game wajib diisi', 'Validasi')
+    toast.error(t('adminGames.nameRequired'), t('adminGames.validation'))
     return
   }
 
   if (!formData.value.is_free && Number(formData.value.discount_price) > Number(formData.value.price)) {
-    toast.error('Harga diskon tidak boleh lebih besar dari harga normal', 'Validasi')
+    toast.error(t('adminGames.discountError'), t('adminGames.validation'))
     return
   }
 
   if (formData.value.status === 'published' && !formData.value.cover_image_url.trim()) {
-    toast.error('Game Published wajib memiliki Cover Image URL', 'Validasi')
+    toast.error(t('adminGames.coverRequired'), t('adminGames.validation'))
     return
   }
 
@@ -552,19 +562,19 @@ const saveGame = async () => {
         method: 'PUT',
         body: payload
       })
-      toast.success('Data game berhasil diperbarui', 'Game Management')
+      toast.success(t('adminGames.updated'), t('dashboard.games'))
     } else {
       await apiFetch('/admin/games', {
         method: 'POST',
         body: payload
       })
-      toast.success('Game baru berhasil ditambahkan', 'Game Management')
+      toast.success(t('adminGames.created'), t('dashboard.games'))
     }
 
     modalOpen.value = false
     await fetchGames()
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal menyimpan data game', 'Gagal')
+    toast.error(err.data?.error || t('adminGames.saveError'), t('common.error'))
   } finally {
     saving.value = false
   }
@@ -572,24 +582,24 @@ const saveGame = async () => {
 
 const deleteGame = async (game: any) => {
   if (game.status === 'published') {
-    toast.error('Game Published harus diarsipkan melalui Edit Game.', 'Tidak dapat dihapus')
+    toast.error(t('adminGames.archiveFirst'), t('adminGames.cannotDelete'))
     return
   }
 
-  if (!confirm(`Hapus game "${game.name}"? Tindakan ini tidak dapat dibatalkan.`)) return
+  if (!confirm(t('adminGames.confirmDelete').replace('{name}', () => game.name))) return
 
   try {
     await apiFetch(`/admin/games/${game.id}`, { method: 'DELETE' })
-    toast.success('Game berhasil dihapus', 'Game Management')
+    toast.success(t('adminGames.deleted'), t('dashboard.games'))
     await fetchGames()
   } catch (err: any) {
-    toast.error(err.data?.error || 'Gagal menghapus game', 'Gagal')
+    toast.error(err.data?.error || t('adminGames.deleteError'), t('common.error'))
   }
 }
 
 onMounted(() => {
   if (!authStore.isAuthenticated || !authStore.isAdmin) {
-    navigateTo('/login')
+    navigateTo('/admin/login')
     return
   }
 

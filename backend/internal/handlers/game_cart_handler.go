@@ -35,11 +35,7 @@ func (h *GameCartHandler) GetCart(c *gin.Context) {
 		if item.Game == nil {
 			continue
 		}
-		price := item.Game.Price
-		if item.Game.DiscountPrice > 0 {
-			price = item.Game.DiscountPrice
-		}
-		subtotal += price * uint64(item.Quantity)
+		subtotal += gamePrice(item.Game) * uint64(item.Quantity)
 	}
 
 	c.JSON(http.StatusOK, gin.H{

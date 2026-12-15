@@ -10,33 +10,32 @@
         </p>
 
         <h1 class="mb-3 text-3xl font-black uppercase">
-          Deck Compatibility
+          {{ t('deck.title') }}
         </h1>
 
         <p class="mb-8 text-sm leading-6 text-gray-600">
-          Informasi kompatibilitas game dengan perangkat Steam Deck.
-          Status setiap game akan ditampilkan setelah proses pengujian tersedia.
+          {{ t('deck.description') }}
         </p>
 
         <div class="space-y-4">
           <section class="border-2 border-[#121212] p-5">
-            <h2 class="mb-2 text-xl font-black text-green-700">Verified</h2>
+            <h2 class="mb-2 text-xl font-black text-green-700">{{ t('deck.verified') }}</h2>
             <p class="text-sm leading-6">
-              Game telah diuji dan memenuhi standar kompatibilitas untuk pengalaman bermain yang baik.
+              {{ t('deck.verifiedDescription') }}
             </p>
           </section>
 
           <section class="border-2 border-[#121212] p-5">
-            <h2 class="mb-2 text-xl font-black text-blue-700">Playable</h2>
+            <h2 class="mb-2 text-xl font-black text-blue-700">{{ t('deck.playable') }}</h2>
             <p class="text-sm leading-6">
-              Game dapat dimainkan, tetapi mungkin memerlukan beberapa penyesuaian dari pemain.
+              {{ t('deck.playableDescription') }}
             </p>
           </section>
 
           <section class="border-2 border-[#121212] p-5">
-            <h2 class="mb-2 text-xl font-black text-[#c62828]">Belum Diverifikasi</h2>
+            <h2 class="mb-2 text-xl font-black text-[#c62828]">{{ t('deck.unverified') }}</h2>
             <p class="text-sm leading-6">
-              Informasi pengujian kompatibilitas game tersebut belum tersedia di [GS] Game Store.
+              {{ t('deck.unverifiedDescription') }}
             </p>
           </section>
         </div>
@@ -45,9 +44,13 @@
           to="/games"
           class="mt-8 inline-block border-2 border-[#121212] bg-[#c62828] px-6 py-3 font-black text-white shadow-[4px_4px_0_#121212] transition hover:-translate-y-1"
         >
-          BACK TO STORE
+          {{ t('deck.backToStore') }}
         </NuxtLink>
       </div>
     </div>
   </main>
 </template>
+
+<script setup>
+const { t } = useLanguage()
+</script>

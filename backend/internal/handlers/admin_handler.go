@@ -18,31 +18,45 @@ func NewAdminHandler() *AdminHandler {
 // GetDashboardStats menampilkan ringkasan metrik untuk panel admin
 func (h *AdminHandler) GetDashboardStats(c *gin.Context) {
 	var totalUsers int64
-	var totalProducts int64
+	var totalGames int64
 	var totalTransactions int64
 	var totalRevenue float64
 
-	database.DB.Model(&models.User{}).Count(&totalUsers)
-	database.DB.Model(&models.Product{}).Count(&totalProducts)
-	database.DB.Model(&models.Transaction{}).Count(&totalTransactions)
+	var recentTransactions []models.GameTransaction
+	db := database.DB
+	if db.Model(&models.User{}).Count(&totalUsers).Error != nil ||
+		db.Model(&models.Game{}).Count(&totalGames).Error != nil ||
+		db.Model(&models.GameTransaction{}).Count(&totalTransactions).Error != nil ||
+		db.Model(&models.GameTransaction{}).Where("status = ?", "paid").
+			Select("COALESCE(SUM(total_amount), 0)").Scan(&totalRevenue).Error != nil ||
+		db.Preload("User").Order("id desc").Limit(5).Find(&recentTransactions).Error != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal memuat statistik game"})
+		return
+	}
 
-	// Hitung total pendapatan dari transaksi yang tidak dibatalkan
-	database.DB.Model(&models.Transaction{}).
-		Where("status != ?", "cancelled").
-		Select("COALESCE(SUM(grand_total), 0)").
-		Scan(&totalRevenue)
-
-	var recentTransactions []models.Transaction
-	database.DB.Preload("User").Order("id desc").Limit(5).Find(&recentTransactions)
+	// Pertahankan kontrak respons dashboard yang sudah dipakai frontend.
+	recent := make([]gin.H, 0, len(recentTransactions))
+	for _, order := range recentTransactions {
+		name, phone := "-", "-"
+		if order.User != nil {
+			name, phone = order.User.Name, order.User.Phone
+		}
+		recent = append(recent, gin.H{
+			"id": order.ID, "invoice_number": order.InvoiceNumber,
+			"customer_name": name, "customer_phone": phone,
+			"payment_method": order.PaymentMethod, "grand_total": order.TotalAmount,
+			"status": order.Status, "created_at": order.CreatedAt,
+		})
+	}
 
 	c.JSON(http.StatusOK, gin.H{
 		"stats": gin.H{
 			"total_users":        totalUsers,
-			"total_products":     totalProducts,
+			"total_products":     totalGames,
 			"total_transactions": totalTransactions,
 			"total_revenue":      totalRevenue,
 		},
-		"recent_transactions": recentTransactions,
+		"recent_transactions": recent,
 	})
 }
 

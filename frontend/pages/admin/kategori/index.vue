@@ -5,51 +5,51 @@
     <div class="genre-main">
       <header class="genre-header">
         <div>
-          <span class="eyebrow">[GS] Game Store CONTROL PANEL</span>
-          <h1>Genre Management</h1>
-          <p>Organize and manage the genres available in your game store.</p>
+          <span class="eyebrow">{{ t('admin.controlPanel') }}</span>
+          <h1>{{ t('admin.genreManagement') }}</h1>
+          <p>{{ t('genres.description') }}</p>
         </div>
 
         <button class="primary-button" @click="openCreateModal">
-          <span>＋</span> Add New Genre
+          <span>＋</span> {{ t('genres.add') }}
         </button>
       </header>
 
       <main class="genre-content">
         <section class="intro-panel">
           <div>
-            <span class="intro-label">GAME STORE CATALOG</span>
-            <h2>Manage Game Genres</h2>
-            <p>Create and maintain genres to help customers discover games.</p>
+          <span class="intro-label">{{ t('genres.catalog') }}</span>
+          <h2>{{ t('genres.manage') }}</h2>
+          <p>{{ t('genres.hint') }}</p>
           </div>
           <div class="intro-decoration">G</div>
         </section>
 
         <section class="summary-grid">
           <article class="summary-card">
-            <span class="summary-label">TOTAL GENRES</span>
+          <span class="summary-label">{{ t('genres.total') }}</span>
             <strong>{{ categories.length }}</strong>
-            <span class="summary-description">Genres currently loaded</span>
+          <span class="summary-description">{{ t('genres.loaded') }}</span>
           </article>
 
           <article class="summary-card">
-            <span class="summary-label">GENRES IN USE</span>
+          <span class="summary-label">{{ t('genres.inUse') }}</span>
             <strong>{{ categories.filter(item => Number(item.games_count) > 0).length }}</strong>
-            <span class="summary-description">Genres assigned to games</span>
+          <span class="summary-description">{{ t('genres.assigned') }}</span>
           </article>
 
           <article class="summary-card">
-            <span class="summary-label">TOTAL GAME ASSIGNMENTS</span>
+          <span class="summary-label">{{ t('genres.assignments') }}</span>
             <strong>{{ categories.reduce((total, item) => total + Number(item.games_count || 0), 0) }}</strong>
-            <span class="summary-description">Across loaded genres</span>
+          <span class="summary-description">{{ t('genres.acrossLoaded') }}</span>
           </article>
         </section>
 
         <section class="genre-panel">
           <div class="panel-heading">
             <div>
-              <span class="eyebrow">CATALOG CONFIGURATION</span>
-              <h2>All Genres</h2>
+            <span class="eyebrow">{{ t('genres.catalogSettings') }}</span>
+            <h2>{{ t('genres.all') }}</h2>
             </div>
 
             <div class="search-box">
@@ -60,10 +60,10 @@
               <input
                 v-model="searchQuery"
                 type="search"
-                placeholder="Search genres..."
+              :placeholder="t('genres.search')"
                 @keyup.enter="fetchCategories"
               />
-              <button v-if="searchQuery" @click="clearSearch">Clear</button>
+            <button v-if="searchQuery" @click="clearSearch">{{ t('genres.clear') }}</button>
             </div>
           </div>
 
@@ -72,11 +72,11 @@
               <thead>
                 <tr>
                   <th class="id-column">ID</th>
-                  <th>GENRE NAME</th>
-                  <th>URL SLUG</th>
-                  <th>DESCRIPTION</th>
-                  <th>GAMES</th>
-                  <th class="actions-column">ACTIONS</th>
+                <th>{{ t('genres.name').toUpperCase() }}</th>
+                <th>{{ t('genres.slug').toUpperCase() }}</th>
+                <th>{{ t('productDetail.description').toUpperCase() }}</th>
+                <th>{{ t('library.gamesHeading') }}</th>
+                <th class="actions-column">{{ t('genres.actions') }}</th>
                 </tr>
               </thead>
 
@@ -91,23 +91,23 @@
                   </td>
                   <td><span class="slug-cell">{{ genre.slug }}</span></td>
                   <td class="description-cell" :title="genre.description">
-                    {{ genre.description || 'No description provided' }}
+                  {{ genre.description || t('genres.noDescription') }}
                   </td>
                   <td>
-                    <span class="game-count">{{ genre.games_count || 0 }} games</span>
+                  <span class="game-count">{{ genre.games_count || 0 }} {{ (Number(genre.games_count) === 1 ? t('wishlist.gameFallback') : t('admin.games')).toLowerCase() }}</span>
                   </td>
                   <td class="actions-cell">
-                    <button class="edit-button" @click="openEditModal(genre)">Edit</button>
-                    <button class="delete-button" @click="deleteCategory(genre.id)">Delete</button>
+                  <button class="edit-button" @click="openEditModal(genre)">{{ t('genres.edit') }}</button>
+                  <button class="delete-button" @click="deleteCategory(genre.id)">{{ t('genres.delete') }}</button>
                   </td>
                 </tr>
 
                 <tr v-if="categories.length === 0">
                   <td colspan="6" class="empty-state">
                     <div class="empty-symbol">G</div>
-                    <strong>No genres found</strong>
-                    <span>Try another search or create a new genre.</span>
-                    <button @click="openCreateModal">Add New Genre</button>
+                    <strong>{{ t('genres.empty') }}</strong>
+                    <span>{{ t('genres.emptyHint') }}</span>
+                    <button @click="openCreateModal">{{ t('genres.add') }}</button>
                   </td>
                 </tr>
               </tbody>
@@ -115,16 +115,16 @@
           </div>
 
           <div class="panel-footer">
-            <span>Showing {{ categories.length }} genre(s)</span>
+          <span>{{ t('genres.showing').replace('{count}', String(categories.length)) }} {{ (categories.length === 1 ? t('genres.genre') : t('admin.genres')).toLowerCase() }}</span>
             <button @click="fetchCategories" :disabled="loading">
-              {{ loading ? 'Loading...' : '↻ Refresh List' }}
+            {{ loading ? t('genres.loading') : '↻ ' + t('genres.refresh') }}
             </button>
           </div>
         </section>
 
         <footer class="genre-footer">
-          <span>[GS] Game Store ADMIN PANEL</span>
-          <span>Digital Game Store Management</span>
+        <span>{{ t('admin.adminPanel') }}</span>
+        <span>{{ t('admin.management') }}</span>
         </footer>
       </main>
     </div>
@@ -137,53 +137,53 @@
       <div class="genre-modal">
         <div class="modal-heading">
           <div>
-            <span class="eyebrow">GENRE CONFIGURATION</span>
-            <h2>{{ isEdit ? 'Edit Genre' : 'Create New Genre' }}</h2>
+            <span class="eyebrow">{{ t('genres.settings') }}</span>
+            <h2>{{ isEdit ? t('genres.editTitle') : t('genres.createTitle') }}</h2>
           </div>
           <button class="close-button" @click="modalOpen = false">×</button>
         </div>
 
         <form @submit.prevent="saveCategory">
           <div class="form-field">
-            <label for="genre-name">Genre Name <span>*</span></label>
+            <label for="genre-name">{{ t('genres.name') }} <span>*</span></label>
             <input
               id="genre-name"
               v-model="formData.name"
               type="text"
               required
               maxlength="100"
-              placeholder="Example: Action"
+              :placeholder="t('genres.namePlaceholder')"
             />
           </div>
 
           <div class="form-field">
-            <label for="genre-slug">URL Slug</label>
+            <label for="genre-slug">{{ t('genres.slug') }}</label>
             <input
               id="genre-slug"
               v-model="formData.slug"
               type="text"
-              placeholder="action (optional, auto-generated)"
+              :placeholder="t('genres.slugPlaceholder')"
             />
-            <small>Used in the store URL. Leave blank to generate automatically.</small>
+            <small>{{ t('genres.slugHint') }}</small>
           </div>
 
           <div class="form-field">
-            <label for="genre-description">Description</label>
+            <label for="genre-description">{{ t('productDetail.description') }}</label>
             <textarea
               id="genre-description"
               v-model="formData.description"
               rows="4"
               maxlength="1000"
-              placeholder="Write a short description about this genre..."
+              :placeholder="t('genres.descriptionPlaceholder')"
             ></textarea>
           </div>
 
           <div class="modal-actions">
             <button type="button" class="cancel-button" @click="modalOpen = false">
-              Cancel
+              {{ t('profile.cancel') }}
             </button>
             <button type="submit" class="primary-button" :disabled="saving">
-              {{ saving ? 'Saving...' : isEdit ? 'Save Changes' : 'Create Genre' }}
+              {{ saving ? t('common.saving') : isEdit ? t('genres.save') : t('genres.create') }}
             </button>
           </div>
         </form>
@@ -198,6 +198,7 @@ import { useAuthStore } from '~/stores/auth'
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
 const toast = useToast()
+const { t } = useLanguage()
 
 const categories = ref<any[]>([])
 const modalOpen = ref(false)
@@ -223,7 +224,7 @@ const fetchCategories = async () => {
     categories.value = res.data || []
   } catch (err: any) {
     console.error('Error genres:', err)
-    toast.error(err.data?.error || 'Failed to load genres', 'Error')
+    toast.error(err.data?.error || t('genres.loadError'), t('common.error'))
   } finally {
     loading.value = false
   }
@@ -266,44 +267,44 @@ const saveCategory = async () => {
         method: 'PUT',
         body: formData.value
       })
-      toast.success('Genre successfully updated!', 'Genre')
+      toast.success(t('genres.updated'), t('genres.genre'))
     } else {
       await apiFetch('/admin/genres', {
         method: 'POST',
         body: formData.value
       })
-      toast.success('New genre successfully created!', 'Genre')
+      toast.success(t('genres.created'), t('genres.genre'))
     }
 
     modalOpen.value = false
     await fetchCategories()
   } catch (err: any) {
-    toast.error(err.data?.error || 'Failed to save genre', 'Error')
+    toast.error(err.data?.error || t('genres.saveError'), t('common.error'))
   } finally {
     saving.value = false
   }
 }
 
 const deleteCategory = async (id: number) => {
-  if (!confirm('Are you sure you want to delete this genre?')) return
+  if (!confirm(t('genres.deleteConfirm'))) return
 
   try {
     await apiFetch(`/admin/genres/${id}`, {
       method: 'DELETE'
     })
     await fetchCategories()
-    toast.success('Genre successfully deleted', 'Genre')
+    toast.success(t('genres.deleted'), t('genres.genre'))
   } catch (err: any) {
     toast.error(
-      err.data?.error || 'Failed to delete genre. It may still be assigned to games.',
-      'Error'
+      err.data?.error || t('genres.deleteError'),
+      t('common.error')
     )
   }
 }
 
 onMounted(() => {
   if (!authStore.isAuthenticated || !authStore.isAdmin) {
-    navigateTo('/login')
+    navigateTo('/admin/login')
     return
   }
 

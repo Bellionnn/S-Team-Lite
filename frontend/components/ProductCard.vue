@@ -16,14 +16,14 @@
 
       <!-- Wishlist / Quick view icon -->
       <button
-        @click.stop="toggleWishlist"
+          @click.stop.prevent="showToast(t('wishlist.gamesOnly'), 'info')"
         class="transition p-1 rounded-full hover:bg-gray-100"
-        :class="isWishlisted ? 'text-red-500' : 'text-gray-300 hover:text-red-500'"
-        :title="isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'"
+          :title="t('wishlist.gamesOnly')"
+          :aria-label="t('wishlist.gamesOnly')"
       >
         <svg
           class="w-4 h-4 transition-transform duration-200 active:scale-125"
-          :class="isWishlisted ? 'fill-red-500 text-red-500' : 'fill-none stroke-current'"
+            fill="none" stroke="currentColor"
           viewBox="0 0 24 24"
           stroke-width="2"
         >
@@ -82,13 +82,14 @@
 
         <!-- Add to Cart Action Button -->
         <button
-          @click.stop="quickAddToCart"
+          @click.stop.prevent="quickAddToCart"
+          :disabled="cartStore.loading || product.stock <= 0"
           class="w-full mt-3 bg-[#fcbe00] hover:bg-[#e0a800] text-gray-950 text-xs font-bold py-1.5 px-3 rounded-sm transition flex items-center justify-center gap-1.5 uppercase tracking-wide opacity-90 group-hover:opacity-100"
         >
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
           </svg>
-          <span>ADD TO CART</span>
+          <span>{{ t('productDetail.addToCart') }}</span>
         </button>
       </div>
     </div>
@@ -99,7 +100,6 @@
 import { useFormat } from '~/composables/useFormat'
 import { useCartStore } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
-import { useWishlistStore } from '~/stores/wishlist'
 import { useToast } from '~/composables/useToast'
 
 export interface ProductItem {
@@ -128,12 +128,9 @@ const props = defineProps<{
 const { formatRupiah, calcDiscountPercent } = useFormat()
 const cartStore = useCartStore()
 const authStore = useAuthStore()
-const wishlistStore = useWishlistStore()
+const { t } = useLanguage()
 const { showToast } = useToast()
 
-const isWishlisted = computed(() => {
-  return wishlistStore.isInWishlist(props.product.id)
-})
 
 const currentPrice = computed(() => {
   if (props.product.discount_price > 0 && props.product.discount_price < props.product.price) {
@@ -148,20 +145,17 @@ const discountPercent = computed(() => {
 
 const quickAddToCart = async () => {
   if (!authStore.isAuthenticated) {
-    showToast('Please sign in to add items to your cart', 'warning')
+    showToast(t('productDetail.signInToAdd'), 'warning')
     navigateTo('/login')
     return
   }
 
-  const success = await cartStore.addToCart(props.product.id, 1)
+  const { success } = await cartStore.addToCart(props.product.id, 1)
   if (success) {
-    showToast(`${props.product.name} added to cart!`, 'success')
+    showToast(t('productDetail.addedToCart').replace('{count}', '1').replace('{name}', props.product.name), 'success')
   } else {
-    showToast('Failed to add product to cart', 'error')
+    showToast(t('productDetail.addError'), 'error')
   }
 }
 
-const toggleWishlist = () => {
-  wishlistStore.toggleWishlist(props.product)
-}
 </script>

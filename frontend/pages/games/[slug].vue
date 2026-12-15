@@ -10,16 +10,16 @@
       </div>
 
       <div v-else-if="error" class="error-state">
-        <h2>Game tidak ditemukan</h2>
+        <h2>{{ t('gameDetail.notFound') }}</h2>
         <p>{{ error }}</p>
-        <NuxtLink to="/games" class="back-button">Kembali ke Store</NuxtLink>
+        <NuxtLink to="/games" class="back-button">{{ t('gameDetail.backToStore') }}</NuxtLink>
       </div>
 
       <template v-else-if="game">
         <div class="breadcrumb">
-          <NuxtLink to="/">Store</NuxtLink>
+          <NuxtLink to="/">{{ t('gameDetail.store') }}</NuxtLink>
           <span>/</span>
-          <NuxtLink to="/games">Games</NuxtLink>
+          <NuxtLink to="/games">{{ t('gameDetail.games') }}</NuxtLink>
           <span>/</span>
           <span>{{ game.name }}</span>
         </div>
@@ -34,6 +34,10 @@
                 :alt="game.name"
                 @error="handleImageError"
               />
+
+              <div v-if="owned" class="owned-badge">
+                {{ t('owned') }}
+              </div>
             </div>
 
             <div v-if="mediaItems.length" class="hero-media-thumbnails">
@@ -42,7 +46,7 @@
                 :key="media.id"
                 type="button"
                 class="media-thumb"
-                :class="{ active: selectedMedia.id === media.id }"
+:class="{ active: selectedMedia?.id === media.id }"
                 @click="selectedMedia = media"
               >
                 <img
@@ -56,32 +60,32 @@
 
           <aside class="game-summary">
             <p class="summary-description">
-              {{ game.short_description || game.description || 'Jelajahi game ini di [GS] Game Store.' }}
+              {{ game.short_description || game.description || t('gameDetail.fallbackDescription') }}
             </p>
 
             <div class="summary-info">
               <div>
-                <span>Developer</span>
+                <span>{{ t('gameDetail.developer') }}</span>
                 <strong>{{ game.developer || '-' }}</strong>
               </div>
               <div>
-                <span>Publisher</span>
+                <span>{{ t('gameDetail.publisher') }}</span>
                 <strong>{{ game.publisher || '-' }}</strong>
               </div>
               <div>
-                <span>Release Date</span>
+                <span>{{ t('releaseDate') }}</span>
                 <strong>{{ formatReleaseDate(game.release_date) }}</strong>
               </div>
               <div>
-                <span>Platform</span>
-                <strong>Windows</strong>
+                <span>{{ t('gameDetail.platform') }}</span>
+            <strong>{{ game.platforms?.map(platformLabel).join(', ') || '—' }}</strong>
               </div>
             </div>
 
             <div class="rating-box">
-              <span>[GS] Game Store USER RATING</span>
-              <strong>{{ Number(game.rating_average || 0).toFixed(1) }} / 5</strong>
-              <small>{{ game.rating_count || 0 }} ratings</small>
+              <span>{{ t('gameDetail.userRating') }}</span>
+<strong>{{ formatRating(game.rating_average, game.rating_count) }}</strong>
+              <small v-if="game.rating_count">{{ formatNumber(game.rating_count) }} {{ t('gameDetail.ratings') }}</small>
             </div>
           </aside>
         </section>
@@ -89,7 +93,7 @@
         <section class="purchase-strip">
           <div class="purchase-card">
             <div class="purchase-heading">
-              <span>Purchase</span>
+              <span>{{ t('gameDetail.purchase') }}</span>
               <h2>{{ game.name }}</h2>
             </div>
 
@@ -104,7 +108,7 @@
                 <strong v-if="!game.is_free">
                   {{ formatPrice(currentPrice) }}
                 </strong>
-                <strong v-else>Free to Play</strong>
+                <strong v-else>{{ t('freeToPlay') }}</strong>
               </div>
             </div>
 
@@ -112,10 +116,10 @@
               <button
                 type="button"
                 class="purchase-button"
-                :disabled="addingToCart"
+:disabled="addingToCart || cartAdded || owned"
                 @click="addToCart"
               >
-                {{ addingToCart ? 'Menambahkan...' : 'Masukkan Keranjang' }}
+{{ owned ? t('gameDetail.owned') : cartAdded ? t('gameDetail.inCart') : addingToCart ? t('gameDetail.addingToCart') : t('gameDetail.addToCart') }}
               </button>
 
               <button
@@ -123,7 +127,8 @@
                 class="wishlist-button"
                 :class="{ 'is-added': game && wishlistStore.isInWishlist(game.id) }"
                 :aria-pressed="game ? wishlistStore.isInWishlist(game.id) : false"
-                @click="wishlistStore.toggleWishlist(game!)"
+:disabled="wishlistStore.isLoading || wishlistStore.pending"
+@click="wishlistStore.toggleWishlist(game!)"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -136,13 +141,13 @@
                 </svg>
                 <span>
                   {{ wishlistStore.isInWishlist(game.id)
-                    ? 'On Your Wishlist'
-                    : 'Add to Your Wishlist' }}
+                    ? t('gameDetail.onWishlist')
+                    : t('gameDetail.addToWishlist') }}
                 </span>
               </button>
 
               <p class="purchase-note">
-                {{ cartMessage || 'Game digital akan tersedia di keranjang untuk checkout.' }}
+                {{ cartMessage || t('gameDetail.cartNote') }}
               </p>
 
               <NuxtLink
@@ -150,7 +155,7 @@
                 to="/game-cart"
                 class="view-cart-link"
               >
-                Lihat Keranjang →
+                {{ t('gameDetail.viewCart') }}
               </NuxtLink>
             </div>
           </div>
@@ -159,62 +164,62 @@
         <section class="detail-layout">
           <div class="main-column">
             <section class="content-section">
-              <h2>About This Game</h2>
+              <h2>{{ t('gameDetail.about') }}</h2>
               <p class="game-description">
-                {{ game.description || game.short_description || 'Belum ada deskripsi untuk game ini.' }}
+                {{ game.description || game.short_description || t('noDescription') }}
               </p>
             </section>
 
             <section class="content-section reviews-section">
-              <h2>Player Reviews</h2>
+              <h2>{{ t('userReviews') }}</h2>
 
               <div class="review-summary">
-                <strong>{{ Number(game.rating_average || 0).toFixed(1) }} / 5</strong>
-                <span>{{ game.rating_count || 0 }} reviews</span>
+<strong>{{ formatRating(game.rating_average, game.rating_count) }}</strong>
+                <span v-if="game.rating_count">{{ formatNumber(game.rating_count) }} {{ t('reviews') }}</span>
               </div>
 
               <div v-if="authStore.isAuthenticated" class="review-form">
-                <h3>{{ myReview ? 'Edit Your Review' : 'Write a Review' }}</h3>
+                <h3>{{ myReview ? t('gameDetail.editReview') : t('gameDetail.writeReview') }}</h3>
 
-                <label for="review-rating">Your Rating</label>
+                <label for="review-rating">{{ t('gameDetail.yourRating') }}</label>
                 <select id="review-rating" v-model.number="reviewRating">
-                  <option :value="5">★★★★★ - Excellent</option>
-                  <option :value="4">★★★★ - Very Good</option>
-                  <option :value="3">★★★ - Good</option>
-                  <option :value="2">★★ - Fair</option>
-                  <option :value="1">★ - Poor</option>
+                  <option :value="5">{{ t('gameDetail.ratingExcellent') }}</option>
+                  <option :value="4">{{ t('gameDetail.ratingVeryGood') }}</option>
+                  <option :value="3">{{ t('gameDetail.ratingGood') }}</option>
+                  <option :value="2">{{ t('gameDetail.ratingFair') }}</option>
+                  <option :value="1">{{ t('gameDetail.ratingPoor') }}</option>
                 </select>
 
-                <label for="review-text">Your Review</label>
+                <label for="review-text">{{ t('gameDetail.yourReview') }}</label>
                 <textarea
                   id="review-text"
                   v-model="reviewText"
                   maxlength="5000"
                   rows="5"
-                  placeholder="Share your experience playing this game..."
+                  :placeholder="t('gameDetail.reviewPlaceholder')"
                 ></textarea>
 
                 <div class="review-form-footer">
-                  <small>{{ reviewText.length }}/5000 characters</small>
+                  <small>{{ reviewCharacters }}</small>
                   <button
                     type="button"
                     :disabled="submittingReview || !reviewText.trim()"
                     @click="submitReview"
                   >
-                    {{ submittingReview ? 'Submitting...' : myReview ? 'Update Review' : 'Submit Review' }}
+                    {{ submittingReview ? t('gameDetail.submitting') : myReview ? t('gameDetail.updateReview') : t('gameDetail.submitReview') }}
                   </button>
                 </div>
                 <p v-if="reviewMessage" class="review-message">{{ reviewMessage }}</p>
               </div>
 
               <p v-else class="review-login-note">
-                <NuxtLink to="/login">Login</NuxtLink> to write a review.
+                <NuxtLink to="/login">{{ t('header.signIn') }}</NuxtLink> {{ t('gameDetail.loginToReview') }}
               </p>
 
-              <p v-if="reviewsLoading" class="review-empty">Loading reviews...</p>
+              <p v-if="reviewsLoading" class="review-empty">{{ t('gameDetail.loadingReviews') }}</p>
               <p v-else-if="reviewsError" class="review-empty">{{ reviewsError }}</p>
               <p v-else-if="!reviews.length" class="review-empty">
-                No reviews yet. Be the first to review this game!
+                {{ t('noReviewsForGame') }}
               </p>
 
               <article v-for="review in reviews" :key="review.id" class="review-card">
@@ -233,7 +238,7 @@
                   </div>
                 </div>
 
-                <div class="review-stars" :aria-label="`${review.rating} out of 5 stars`">
+                <div class="review-stars" :aria-label="reviewStarsLabel(review.rating)">
                   {{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}
                 </div>
                 <p class="review-text">{{ review.review_text }}</p>
@@ -244,27 +249,27 @@
                   class="review-delete-button"
                   @click="deleteReview(review.id)"
                 >
-                  Delete my review
+                  {{ t('gameDetail.deleteMyReview') }}
                 </button>
               </article>
             </section>
 
             <section v-if="mediaItems.length" class="content-section">
-              <h2>Game Media</h2>
+              <h2>{{ t('gameDetail.gameMedia') }}</h2>
 
               <div class="media-viewer">
                 <video
                   v-if="isVideo(selectedMedia)"
-                  :key="selectedMedia.url"
-                  :src="selectedMedia.url"
+:key="selectedMedia?.url"
+:src="selectedMedia?.url"
                   controls
                   class="media-main"
                 ></video>
 
                 <img
                   v-else
-                  :src="selectedMedia.url"
-                  :alt="selectedMedia.caption || game.name"
+:src="selectedMedia?.url"
+:alt="selectedMedia?.caption || game.name"
                   class="media-main"
                 />
               </div>
@@ -274,7 +279,7 @@
                   v-for="media in mediaItems"
                   :key="media.id"
                   class="media-thumb"
-                  :class="{ active: selectedMedia.id === media.id }"
+:class="{ active: selectedMedia?.id === media.id }"
                   @click="selectedMedia = media"
                 >
                   <img
@@ -287,7 +292,7 @@
             </section>
 
             <section v-if="game.tags?.length" class="content-section">
-              <h2>Popular Tags</h2>
+              <h2>{{ t('gameDetail.popularTags') }}</h2>
               <div class="tag-list">
                 <span v-for="tag in game.tags" :key="tag.id" class="game-tag">
                   {{ tag.name }}
@@ -296,7 +301,7 @@
             </section>
 
             <section v-if="game.requirements?.length" class="content-section">
-              <h2>System Requirements</h2>
+              <h2>{{ t('gameDetail.systemRequirements') }}</h2>
 
               <div
                 v-for="requirement in game.requirements"
@@ -304,37 +309,37 @@
                 class="requirements-block"
               >
                 <h3>
-                  {{ requirement.requirement_type === 'recommended' ? 'Recommended' : 'Minimum' }}
+                  {{ requirement.requirement_type === 'recommended' ? t('gameDetail.recommended') : t('gameDetail.minimum') }}
                   <span v-if="requirement.platform"> - {{ requirement.platform }}</span>
                 </h3>
 
                 <div class="requirements-grid">
                   <div v-if="requirement.operating_system">
-                    <span>OS</span>
+                    <span>{{ t('gameDetail.os') }}</span>
                     <p>{{ requirement.operating_system }}</p>
                   </div>
                   <div v-if="requirement.processor">
-                    <span>Processor</span>
+                    <span>{{ t('gameDetail.processor') }}</span>
                     <p>{{ requirement.processor }}</p>
                   </div>
                   <div v-if="requirement.memory">
-                    <span>Memory</span>
+                    <span>{{ t('gameDetail.memory') }}</span>
                     <p>{{ requirement.memory }}</p>
                   </div>
                   <div v-if="requirement.graphics">
-                    <span>Graphics</span>
+                    <span>{{ t('gameDetail.graphics') }}</span>
                     <p>{{ requirement.graphics }}</p>
                   </div>
                   <div v-if="requirement.direct_x">
-                    <span>DirectX</span>
+                    <span>{{ t('gameDetail.directX') }}</span>
                     <p>{{ requirement.direct_x }}</p>
                   </div>
                   <div v-if="requirement.storage">
-                    <span>Storage</span>
+                    <span>{{ t('gameDetail.storage') }}</span>
                     <p>{{ requirement.storage }}</p>
                   </div>
                   <div v-if="requirement.additional_notes">
-                    <span>Additional Notes</span>
+                    <span>{{ t('gameDetail.additionalNotes') }}</span>
                     <p>{{ requirement.additional_notes }}</p>
                   </div>
                 </div>
@@ -345,30 +350,30 @@
           <aside class="purchase-column">
 
             <div class="quick-info-card">
-              <h3>Game Details</h3>
+              <h3>{{ t('gameDetail.gameDetails') }}</h3>
 
               <div class="quick-info-row">
-                <span>Title</span>
+                <span>{{ t('gameDetail.title') }}</span>
                 <strong>{{ game.name }}</strong>
               </div>
 
               <div class="quick-info-row">
-                <span>Developer</span>
+                <span>{{ t('gameDetail.developer') }}</span>
                 <strong>{{ game.developer || '-' }}</strong>
               </div>
 
               <div class="quick-info-row">
-                <span>Publisher</span>
+                <span>{{ t('gameDetail.publisher') }}</span>
                 <strong>{{ game.publisher || '-' }}</strong>
               </div>
 
               <div class="quick-info-row">
-                <span>Release</span>
+                <span>{{ t('gameDetail.release') }}</span>
                 <strong>{{ formatReleaseDate(game.release_date) }}</strong>
               </div>
 
               <div v-if="game.genres?.length" class="quick-genres">
-                <span>Genres</span>
+                <span>{{ t('gameDetail.genres') }}</span>
                 <NuxtLink
                   v-for="genre in game.genres"
                   :key="genre.id"
@@ -380,7 +385,7 @@
             </div>
 
             <NuxtLink to="/games" class="store-link">
-              Browse More Games
+              {{ t('browseGames') }}
             </NuxtLink>
           </aside>
         </section>
@@ -441,6 +446,7 @@ interface Game {
   developer: string
   publisher: string
   release_date: string | null
+  platforms?: string[]
   price: number
   discount_price: number
   currency: string
@@ -453,6 +459,7 @@ interface Game {
   tags: GameTag[]
   media: GameMedia[]
   requirements: GameRequirement[]
+  is_owned?: boolean
 }
 
 interface GameDetailResponse {
@@ -491,6 +498,8 @@ const selectedMedia = ref<GameMedia | null>(null)
 const addingToCart = ref(false)
 const cartMessage = ref('')
 const cartAdded = ref(false)
+const owned = ref(false)
+const { formatRating, formatNumber, platformLabel, locale } = useFormat()
 const reviews = ref<GameReview[]>([])
 const reviewsLoading = ref(false)
 const reviewsError = ref('')
@@ -499,9 +508,15 @@ const reviewText = ref('')
 const submittingReview = ref(false)
 const reviewMessage = ref('')
 
+const { t } = useLanguage()
+
 // Menentukan review milik akun yang sedang login.
 const myReview = computed(() =>
   reviews.value.find(review => review.user.id === authStore.user?.id)
+)
+
+const reviewCharacters = computed(() =>
+  t('gameDetail.characters').replace('{count}', String(reviewText.value.length))
 )
 
 const fallbackImage = 'https://placehold.co/800x450?text=[GS] Game Store'
@@ -538,12 +553,12 @@ function formatPrice(value: number) {
 }
 
 function formatReleaseDate(value: string | null) {
-  if (!value) return 'Coming Soon'
+  if (!value) return t('catalog.comingSoon')
 
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
 
-  return new Intl.DateTimeFormat('id-ID', {
+  return new Intl.DateTimeFormat(locale.value, {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
@@ -562,7 +577,7 @@ function handleImageError(event: Event) {
 }
 
 async function addToCart() {
-  if (!game.value || addingToCart.value) return
+  if (!game.value || addingToCart.value || cartAdded.value || owned.value) return
 
   if (!authStore.isAuthenticated) {
     await navigateTo('/login')
@@ -573,20 +588,17 @@ async function addToCart() {
   cartMessage.value = ''
 
   try {
-    const response = await api.post<{ message?: string }>('/game-cart', {
-      game_id: game.value.id,
-      quantity: 1
-    })
-
-    const message = response.message || 'Game berhasil ditambahkan ke keranjang.'
+    await api.post('/game-cart', { game_id: game.value.id })
+    const message = t('gameDetail.addCartSuccess')
     cartMessage.value = message
     cartAdded.value = true
     toast.success(message)
   } catch (err: any) {
-    const message =
-      err?.data?.message ||
-      err?.message ||
-      'Gagal menambahkan game ke keranjang.'
+    if (err?.response?.status === 409) {
+      owned.value = err.data?.message === 'Game ini sudah ada di Library kamu'
+      cartAdded.value = err.data?.message === 'Game ini sudah ada di keranjang'
+    }
+    const message = owned.value ? t('gameDetail.owned') : cartAdded.value ? t('gameDetail.inCart') : t('gameDetail.addCartError')
 
     cartMessage.value = message
     toast.error(message)
@@ -615,7 +627,7 @@ async function loadReviews() {
       reviewText.value = ''
     }
   } catch (err: any) {
-    reviewsError.value = err?.data?.message || 'Gagal memuat review.'
+    reviewsError.value = err?.data?.message || t('gameDetail.loadReviewsError')
   } finally {
     reviewsLoading.value = false
   }
@@ -624,11 +636,16 @@ async function loadReviews() {
 // Mengubah tanggal review menjadi format lokal.
 function formatReviewDate(value: string) {
   if (!value) return ''
-  return new Intl.DateTimeFormat('id-ID', {
+  return new Intl.DateTimeFormat(locale.value, {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
   }).format(new Date(value))
+}
+
+// Label aksesibilitas untuk bintang rating review.
+function reviewStarsLabel(rating: number) {
+  return t('gameDetail.starsAria').replace('{rating}', String(rating))
 }
 
 // Mengirim review baru atau memperbarui review yang sudah ada.
@@ -655,11 +672,11 @@ async function submitReview() {
       }
     )
 
-    toast.success('Review berhasil disimpan.')
+    toast.success(t('gameDetail.reviewSaved'))
     await loadGame()
   } catch (err: any) {
     reviewMessage.value =
-      err?.data?.message || 'Gagal menyimpan review.'
+      err?.data?.message || t('gameDetail.reviewSaveError')
     toast.error(reviewMessage.value)
   } finally {
     submittingReview.value = false
@@ -668,16 +685,16 @@ async function submitReview() {
 
 // Menghapus review milik akun yang sedang login.
 async function deleteReview(reviewID: number) {
-  if (!confirm('Hapus review kamu untuk game ini?')) return
+  if (!confirm(t('gameDetail.deleteConfirm'))) return
 
   try {
     await api.apiFetch(`/game-reviews/${reviewID}`, {
       method: 'DELETE'
     })
-    toast.success('Review berhasil dihapus.')
+    toast.success(t('gameDetail.reviewDeleted'))
     await loadGame()
   } catch (err: any) {
-    toast.error(err?.data?.message || 'Gagal menghapus review.')
+    toast.error(err?.data?.message || t('gameDetail.reviewDeleteError'))
   }
 }
 
@@ -686,6 +703,7 @@ async function loadGame() {
   error.value = ''
   game.value = null
   selectedMedia.value = null
+  owned.value = false
 
   try {
     const slug = String(route.params.slug || '')
@@ -695,6 +713,7 @@ async function loadGame() {
     )
 
     game.value = response.data
+    owned.value = response.data?.is_owned || false
     await loadReviews()
 
     if (mediaItems.value.length) {
@@ -702,7 +721,7 @@ async function loadGame() {
         mediaItems.value.find(item => item.is_primary) || mediaItems.value[0]
     }
   } catch (err: any) {
-    error.value = err?.data?.message || err?.message || 'Gagal memuat detail game.'
+    error.value = err?.data?.message || err?.message || t('gameDetail.loadGameError')
   } finally {
     loading.value = false
   }
@@ -799,6 +818,21 @@ watch(
   object-fit: cover;
 }
 
+.owned-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  background: #28733b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  border: 2px solid #121212;
+  box-shadow: 3px 3px 0 #121212;
+  z-index: 10;
+}
+
 .hero-media-thumbnails {
   display: flex;
   gap: 8px;
@@ -871,6 +905,8 @@ watch(
 }
 
 .rating-box {
+  display: grid;
+  gap: 4px;
   margin-top: 16px;
   padding: 14px;
   background: #F5F4EE;

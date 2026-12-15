@@ -5,11 +5,11 @@
     <main class="w-full px-4 sm:px-6 lg:px-10 py-8 flex-1 space-y-6">
       <!-- Breadcrumb -->
       <nav class="flex items-center space-x-2 text-xs text-gray-500">
-        <NuxtLink to="/" class="hover:text-[#233a95]">Home</NuxtLink>
+        <NuxtLink to="/" class="hover:text-[#233a95]">{{ t('footer.home') }}</NuxtLink>
         <span>/</span>
-        <NuxtLink to="/cart" class="hover:text-[#233a95]">Shopping Cart</NuxtLink>
+        <NuxtLink to="/cart" class="hover:text-[#233a95]">{{ t('checkout.breadcrumbCart') }}</NuxtLink>
         <span>/</span>
-        <span class="text-gray-900 font-medium">Order Checkout</span>
+        <span class="text-gray-900 font-medium">{{ t('checkout.breadcrumbCheckout') }}</span>
       </nav>
 
       <!-- 1. Delivery & Shipping Address -->
@@ -21,43 +21,43 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
             </svg>
-            <span class="uppercase tracking-wider">Shipping Address & Contact Information</span>
+            <span class="uppercase tracking-wider">{{ t('checkout.shippingTitle') }}</span>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div>
-              <label class="block text-gray-700 font-bold mb-1">Recipient Full Name</label>
+              <label class="block text-gray-700 font-bold mb-1">{{ t('checkout.recipientName') }}</label>
               <input
                 v-model="customerName"
                 type="text"
-                placeholder="Enter recipient full name"
+                :placeholder="t('checkout.recipientNamePlaceholder')"
                 class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
               />
             </div>
             <div>
-              <label class="block text-gray-700 font-bold mb-1">Phone Number / WhatsApp</label>
+              <label class="block text-gray-700 font-bold mb-1">{{ t('checkout.phone') }}</label>
               <input
                 v-model="customerPhone"
                 type="text"
-                placeholder="e.g. 081234567890"
+                :placeholder="t('checkout.phonePlaceholder')"
                 class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
               />
             </div>
             <div class="md:col-span-2">
-              <label class="block text-gray-700 font-bold mb-1">Full Delivery Address (Street, Building, City, Postal Code)</label>
+              <label class="block text-gray-700 font-bold mb-1">{{ t('checkout.address') }}</label>
               <textarea
                 v-model="shippingAddress"
                 rows="2"
-                placeholder="Enter complete delivery destination address"
+                :placeholder="t('checkout.addressPlaceholder')"
                 class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
               ></textarea>
             </div>
             <div class="md:col-span-2">
-              <label class="block text-gray-700 font-bold mb-1">Delivery Notes (Optional)</label>
+              <label class="block text-gray-700 font-bold mb-1">{{ t('checkout.notes') }}</label>
               <input
                 v-model="notes"
                 type="text"
-                placeholder="e.g. Leave with security guard, handle with care"
+                :placeholder="t('checkout.notesPlaceholder')"
                 class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
               />
             </div>
@@ -67,7 +67,7 @@
 
       <!-- 2. Products Ordered Summary -->
       <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <h2 class="font-extrabold text-gray-900 text-sm mb-4 uppercase tracking-wider">Review Ordered Items</h2>
+        <h2 class="font-extrabold text-gray-900 text-sm mb-4 uppercase tracking-wider">{{ t('checkout.reviewItems') }}</h2>
 
         <div class="divide-y divide-gray-100 text-xs">
           <div
@@ -86,7 +86,7 @@
               </div>
               <div>
                 <p class="font-bold text-gray-800 text-sm">{{ item.product.name }}</p>
-                <p class="text-gray-400 text-[11px]">Qty: {{ item.quantity }} x {{ formatRupiah(item.product.discount_price > 0 ? item.product.discount_price : item.product.price) }}</p>
+                <p class="text-gray-400 text-[11px]">{{ t('checkout.qty') }} {{ item.quantity }} x {{ formatRupiah(item.product.discount_price > 0 ? item.product.discount_price : item.product.price) }}</p>
               </div>
             </div>
 
@@ -101,7 +101,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Courier -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h3 class="font-extrabold text-gray-900 text-xs uppercase tracking-wider mb-4">Choose Shipping Courier</h3>
+          <h3 class="font-extrabold text-gray-900 text-xs uppercase tracking-wider mb-4">{{ t('checkout.chooseCourier') }}</h3>
           <div class="space-y-3 text-xs">
             <label
               v-for="c in courierOptions"
@@ -117,8 +117,8 @@
                   class="text-[#233a95] focus:ring-[#233a95]"
                 />
                 <div>
-                  <span class="font-bold text-gray-800 block">{{ c.name }}</span>
-                  <span class="text-gray-400 text-[11px]">Est. Delivery: {{ c.eta }}</span>
+                  <span class="font-bold text-gray-800 block">{{ c.label }}</span>
+                  <span class="text-gray-400 text-[11px]">{{ t('checkout.estDelivery') }} {{ c.eta }}</span>
                 </div>
               </div>
               <span class="font-bold text-[#233a95]">{{ formatRupiah(c.cost) }}</span>
@@ -128,7 +128,7 @@
 
         <!-- Payment Method -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h3 class="font-extrabold text-gray-900 text-xs uppercase tracking-wider mb-4">Choose Payment Method</h3>
+          <h3 class="font-extrabold text-gray-900 text-xs uppercase tracking-wider mb-4">{{ t('checkout.choosePayment') }}</h3>
           <div class="space-y-3 text-xs">
             <label
               v-for="p in paymentMethods"
@@ -143,7 +143,7 @@
                 class="mt-1 text-[#233a95] focus:ring-[#233a95]"
               />
               <div>
-                <span class="font-bold text-gray-800 block">{{ p.name }}</span>
+                <span class="font-bold text-gray-800 block">{{ p.label }}</span>
                 <span class="text-gray-400 text-[11px]">{{ p.desc }}</span>
               </div>
             </label>
@@ -155,26 +155,26 @@
       <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div class="flex flex-col items-end space-y-2 text-xs text-gray-600 border-b border-gray-100 pb-4">
           <div class="flex justify-between w-80">
-            <span>Items Subtotal:</span>
+            <span>{{ t('checkout.itemsSubtotal') }}</span>
             <span class="font-bold text-gray-800">{{ formatRupiah(cartStore.totalAmount) }}</span>
           </div>
           <div class="flex justify-between w-80">
-            <span>Shipping Cost:</span>
+            <span>{{ t('checkout.shippingCost') }}</span>
             <span class="font-bold text-gray-800">{{ formatRupiah(shippingCost) }}</span>
           </div>
           <div class="flex justify-between w-80">
-            <span>Service & Insurance Fee:</span>
+            <span>{{ t('checkout.serviceFee') }}</span>
             <span class="font-bold text-gray-800">{{ formatRupiah(1000) }}</span>
           </div>
           <div class="flex justify-between w-80 pt-2 text-base text-gray-900 font-bold border-t border-gray-100">
-            <span>Total Payment:</span>
+            <span>{{ t('orders.totalPayment') }}</span>
             <span class="text-2xl font-black text-[#233a95]">{{ formatRupiah(grandTotal) }}</span>
           </div>
         </div>
 
         <div class="flex flex-col sm:flex-row items-center justify-between pt-5 gap-4">
           <p class="text-[11px] text-gray-500">
-            By clicking "Place Order", you agree to [GS] Game Store Terms of Service and Privacy Policy.
+            {{ t('checkout.agreement') }}
           </p>
 
           <button
@@ -182,8 +182,8 @@
             :disabled="processingOrder"
             class="bg-[#fcbe00] hover:bg-[#e0a800] text-gray-950 px-10 py-3.5 rounded-sm font-black text-xs uppercase tracking-wider shadow-md transition disabled:opacity-50 flex items-center gap-2"
           >
-            <span v-if="processingOrder">Processing Order...</span>
-            <span v-else>PLACE ORDER NOW</span>
+            <span v-if="processingOrder">{{ t('checkout.processing') }}</span>
+            <span v-else>{{ t('checkout.placeOrder') }}</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
             </svg>
@@ -208,6 +208,7 @@ const cartStore = useCartStore()
 const { apiFetch } = useApi()
 const { formatRupiah } = useFormat()
 const { showToast } = useToast()
+const { t } = useLanguage()
 
 const customerName = ref('')
 const customerPhone = ref('')
@@ -215,23 +216,23 @@ const shippingAddress = ref('')
 const notes = ref('')
 const processingOrder = ref(false)
 
-const courierOptions = [
-  { id: 1, name: 'Express Courier (J&T Express)', cost: 15000, eta: '1 - 2 business days' },
-  { id: 2, name: 'Standard Saver (SiCepat Halo)', cost: 10000, eta: '3 - 5 business days' },
-  { id: 3, name: 'Cargo & Heavy Freight (JNE Trucking)', cost: 25000, eta: '4 - 7 business days' }
-]
-const selectedCourier = ref(courierOptions[0].name)
+const courierOptions = computed(() => [
+  { id: 1, name: 'Express Courier (J&T Express)', label: t('checkout.courierExpressLabel'), cost: 15000, eta: t('checkout.courierExpressEta') },
+  { id: 2, name: 'Standard Saver (SiCepat Halo)', label: t('checkout.courierStandardLabel'), cost: 10000, eta: t('checkout.courierStandardEta') },
+  { id: 3, name: 'Cargo & Heavy Freight (JNE Trucking)', label: t('checkout.courierCargoLabel'), cost: 25000, eta: t('checkout.courierCargoEta') }
+])
+const selectedCourier = ref(courierOptions.value[0].name)
 
-const paymentMethods = [
-  { id: 1, name: 'Bank Transfer / Virtual Account (BCA)', desc: 'Instant 24/7 automated payment verification' },
-  { id: 2, name: 'Credit / Debit Card (VISA / MasterCard)', desc: 'Secure 3D-secure encrypted checkout' },
-  { id: 3, name: 'E-Wallet / QRIS Instant Pay', desc: 'Scan and pay instantly from any mobile banking app' },
-  { id: 4, name: 'Cash on Delivery (COD)', desc: 'Pay in cash directly to delivery courier upon arrival' }
-]
-const selectedPayment = ref(paymentMethods[0].name)
+const paymentMethods = computed(() => [
+  { id: 1, name: 'Bank Transfer / Virtual Account (BCA)', label: t('checkout.paymentBankLabel'), desc: t('checkout.paymentBankDesc') },
+  { id: 2, name: 'Credit / Debit Card (VISA / MasterCard)', label: t('checkout.paymentCardLabel'), desc: t('checkout.paymentCardDesc') },
+  { id: 3, name: 'E-Wallet / QRIS Instant Pay', label: t('checkout.paymentEwalletLabel'), desc: t('checkout.paymentEwalletDesc') },
+  { id: 4, name: 'Cash on Delivery (COD)', label: t('checkout.paymentCodLabel'), desc: t('checkout.paymentCodDesc') }
+])
+const selectedPayment = ref(paymentMethods.value[0].name)
 
 const shippingCost = computed(() => {
-  const selected = courierOptions.find(c => c.name === selectedCourier.value)
+  const selected = courierOptions.value.find(c => c.name === selectedCourier.value)
   return selected ? selected.cost : 15000
 })
 
@@ -249,7 +250,7 @@ watch(() => authStore.user, (u) => {
 
 onMounted(async () => {
   if (!authStore.isAuthenticated) {
-    showToast('Please sign in to proceed with checkout', 'warning', 'Authentication Required')
+    showToast(t('checkout.signInRequired'), 'warning', t('checkout.authRequiredTitle'))
     navigateTo('/login')
     return
   }
@@ -257,7 +258,7 @@ onMounted(async () => {
   await cartStore.fetchCart()
 
   if (cartStore.items.length === 0) {
-    showToast('Your cart is empty. Please add products first.', 'warning', 'Cart Empty')
+    showToast(t('checkout.cartEmpty'), 'warning', t('checkout.cartEmptyTitle'))
     navigateTo('/cart')
     return
   }
@@ -271,15 +272,15 @@ onMounted(async () => {
 
 const submitOrder = async () => {
   if (!customerName.value.trim()) {
-    showToast('Please enter the recipient full name', 'warning', 'Required Field')
+    showToast(t('checkout.nameRequired'), 'warning', t('checkout.requiredTitle'))
     return
   }
   if (!customerPhone.value.trim()) {
-    showToast('Please enter the contact phone number', 'warning', 'Required Field')
+    showToast(t('checkout.phoneRequired'), 'warning', t('checkout.requiredTitle'))
     return
   }
   if (!shippingAddress.value.trim()) {
-    showToast('Please enter the full shipping address', 'warning', 'Required Field')
+    showToast(t('checkout.addressRequired'), 'warning', t('checkout.requiredTitle'))
     return
   }
 
@@ -301,16 +302,16 @@ const submitOrder = async () => {
 
     if (res && res.data) {
       const invoiceNum = res.data.invoice_number || res.data.invoice_code || `INV-${res.data.id}`
-      showToast(`Pesanan berhasil dibuat!\nNomor Invoice: ${invoiceNum}`, 'success', 'Checkout Berhasil', 6000)
+      showToast(t('checkout.orderSuccess').replace('{invoice}', invoiceNum), 'success', t('checkout.orderSuccessTitle'), 6000)
       await cartStore.fetchCart()
       navigateTo('/orders')
     } else {
-      showToast(res?.message || 'Failed to process order', 'error', 'Checkout Error')
+      showToast(res?.message || t('checkout.orderFailed'), 'error', t('checkout.errorTitle'))
     }
   } catch (err: any) {
     console.error('Error creating order', err)
-    const errorMsg = err.data?.error || err.data?.message || 'Server error while creating order'
-    showToast(errorMsg, 'error', 'Checkout Failed')
+    const errorMsg = err.data?.error || err.data?.message || t('checkout.serverError')
+    showToast(errorMsg, 'error', t('checkout.failedTitle'))
   } finally {
     processingOrder.value = false
   }

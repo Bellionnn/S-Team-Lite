@@ -15,12 +15,12 @@
 
         <div class="profile-heading">
           <div class="breadcrumb">
-            <NuxtLink to="/">STORE</NuxtLink>
+            <NuxtLink to="/games">{{ t('header.store') }}</NuxtLink>
             <span>/</span>
-            <span>WISHLIST</span>
+            <span>{{ t('wishlist.title') }}</span>
           </div>
-          <h1>WISHLIST <span>{{ wishlistUserName }}</span></h1>
-          <p>Your personal collection of games you want to play.</p>
+          <h1>{{ t('wishlist.title') }} <span>{{ wishlistUserName }}</span></h1>
+          <p>{{ t('wishlist.subtitle') }}</p>
         </div>
 
         <div
@@ -28,20 +28,24 @@
           class="profile-count"
         >
           <strong>{{ wishlistStore.totalCount }}</strong>
-          <span>GAMES</span>
+          <span>{{ t('wishlist.gamesCount') }}</span>
         </div>
       </div>
 
       <section v-if="!authStore.isAuthenticated" class="wishlist-message">
         <div class="message-icon">♡</div>
-        <h2>Sign in to view your Wishlist</h2>
-        <p>Your saved games will be available whenever you sign in.</p>
-        <NuxtLink to="/login" class="primary-link">Sign In</NuxtLink>
+        <h2>{{ t('wishlist.signInTitle') }}</h2>
+        <p>{{ t('wishlist.signInDescription') }}</p>
+        <NuxtLink to="/login" class="primary-link">{{ t('header.signIn') }}</NuxtLink>
       </section>
 
+      <section v-else-if="wishlistStore.failed" class="wishlist-message" role="alert">
+        <p>{{ t('common.loadFailed') }}</p>
+        <button class="primary-link" @click="wishlistStore.fetchWishlist(true)">{{ t('catalog.tryAgain') }}</button>
+      </section>
       <section v-else-if="wishlistStore.isLoading" class="wishlist-message">
         <div class="loading-spinner"></div>
-        <p>Loading your Wishlist...</p>
+        <p>{{ t('wishlist.loading') }}</p>
       </section>
 
       <section
@@ -49,10 +53,10 @@
         class="wishlist-message"
       >
         <div class="message-icon">♡</div>
-        <h2>Your Wishlist is empty</h2>
-        <p>Games you add to your Wishlist will appear here.</p>
+        <h2>{{ t('wishlist.emptyTitle') }}</h2>
+        <p>{{ t('wishlist.emptyDescription') }}</p>
         <NuxtLink to="/games" class="primary-link">
-          Browse the Store
+          {{ t('wishlist.browseStore') }}
         </NuxtLink>
       </section>
 
@@ -66,24 +70,24 @@
             <input
               v-model="searchQuery"
               type="search"
-              placeholder="Search your Wishlist..."
-              aria-label="Search Wishlist"
+              :placeholder="t('wishlist.searchPlaceholder')"
+              :aria-label="t('wishlist.searchAria')"
             />
           </div>
 
           <div class="toolbar-controls">
-            <select v-model="filterType" aria-label="Filter Wishlist">
-              <option value="all">All Games</option>
-              <option value="discounted">Discounted</option>
-              <option value="free">Free to Play</option>
+            <select v-model="filterType" :aria-label="t('wishlist.filterAria')">
+              <option value="all">{{ t('catalog.allGames') }}</option>
+              <option value="discounted">{{ t('wishlist.discounted') }}</option>
+              <option value="free">{{ t('freeToPlay') }}</option>
             </select>
 
-            <select v-model="sortType" aria-label="Sort Wishlist">
-              <option value="recent">Recently Added</option>
-              <option value="oldest">Oldest Added</option>
-              <option value="name">Name</option>
-              <option value="price-low">Price: Low to High</option>
-              <option value="price-high">Price: High to Low</option>
+            <select v-model="sortType" :aria-label="t('wishlist.sortAria')">
+              <option value="recent">{{ t('wishlist.recentlyAdded') }}</option>
+              <option value="oldest">{{ t('wishlist.oldestAdded') }}</option>
+              <option value="name">{{ t('wishlist.sortName') }}</option>
+              <option value="price-low">{{ t('catalog.priceLowHigh') }}</option>
+              <option value="price-high">{{ t('catalog.priceHighLow') }}</option>
             </select>
 
             <button class="share-button" @click="shareWishlist">
@@ -93,13 +97,13 @@
                 <circle cx="18" cy="19" r="3" />
                 <path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4" />
               </svg>
-              <span>Share</span>
+              <span>{{ t('wishlist.share') }}</span>
             </button>
           </div>
         </div>
 
         <div class="wishlist-list-heading">
-          {{ filteredGames.length }} ITEM
+          {{ wishlistItemCount }}
         </div>
 
         <div v-if="filteredGames.length" class="wishlist-list">
@@ -134,7 +138,7 @@
               </NuxtLink>
 
               <p class="game-developer">
-                {{ game.developer || game.publisher || 'Game' }}
+                {{ game.developer || game.publisher || t('wishlist.gameFallback') }}
               </p>
 
               <div
@@ -142,10 +146,10 @@
                 class="game-reviews"
               >
                 <span class="review-score">
-                  {{ Number(game.rating_average || 0).toFixed(1) }}
+              {{ formatRating(game.rating_average || 0, game.rating_count) }}
                 </span>
                 <span>
-                  {{ game.rating_count.toLocaleString('id-ID') }} reviews
+              {{ formatNumber(game.rating_count) }} {{ t('reviews') }}
                 </span>
               </div>
 
@@ -164,12 +168,12 @@
                   {{ tag.name }}
                 </span>
                 <span v-if="game.is_free" class="free-tag">
-                  Free to Play
+                  {{ t('freeToPlay') }}
                 </span>
               </div>
 
               <span class="mobile-added">
-                Added {{ formatWishlistDate(game.wishlist_created_at) }}
+                {{ addedLabel(game.wishlist_created_at) }}
               </span>
             </div>
 
@@ -178,7 +182,7 @@
             </div>
 
             <div class="game-price">
-              <span v-if="game.is_free" class="free-price">Free</span>
+              <span v-if="game.is_free" class="free-price">{{ t('free') }}</span>
               <template v-else>
                 <span v-if="hasDiscount(game)" class="discount-label">
                   -{{ discountPercent(game) }}%
@@ -199,14 +203,15 @@
                 :to="`/games/${game.slug}`"
                 class="view-button"
               >
-                View Game
+                {{ t('wishlist.viewGame') }}
               </NuxtLink>
 
               <button
                 class="remove-button"
-                title="Remove from Wishlist"
-                aria-label="Remove from Wishlist"
-                @click="wishlistStore.removeFromWishlist(game.id)"
+                :title="t('wishlist.removeAria')"
+                :aria-label="t('wishlist.removeAria')"
+                  :disabled="wishlistStore.pending"
+                  @click="wishlistStore.removeFromWishlist(game.id)"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path
@@ -222,21 +227,21 @@
         </div>
 
         <div v-else class="no-results">
-          <h3>No games found</h3>
-          <p>Try changing your search or filter.</p>
-          <button @click="resetFilters">Clear Filters</button>
+          <h3>{{ t('catalog.noGamesFound') }}</h3>
+          <p>{{ t('catalog.noGamesHint') }}</p>
+          <button @click="resetFilters">{{ t('catalog.clearFilters') }}</button>
         </div>
 
         <div class="wishlist-footer">
           <span>
-            Showing {{ filteredGames.length }} of
-            {{ wishlistStore.totalCount }} games
+            {{ showingText }}
           </span>
           <button
             class="clear-button"
-            @click="wishlistStore.clearWishlist()"
+          :disabled="wishlistStore.pending"
+          @click="wishlistStore.clearWishlist()"
           >
-            Clear Wishlist
+            {{ t('wishlist.clearWishlist') }}
           </button>
         </div>
       </section>
@@ -254,8 +259,9 @@ import { useFormat } from '~/composables/useFormat'
 
 const wishlistStore = useWishlistStore()
 const authStore = useAuthStore()
-const { formatRupiah } = useFormat()
+const { formatRupiah, formatRating, formatNumber, locale, gamePrice: currentPrice } = useFormat()
 const { showToast } = useToast()
+const { t } = useLanguage()
 
 const searchQuery = ref('')
 const filterType = ref('all')
@@ -264,23 +270,21 @@ const sortType = ref('recent')
 const wishlistUserName = computed(() =>
   authStore.user?.display_name ||
   authStore.user?.name ||
-  'Gamer'
+  t('wishlist.defaultUser')
 )
 
 const hasDiscount = (game: {
+  is_free: boolean
   price: number
   discount_price: number
 }) =>
+  !game.is_free &&
   game.discount_price > 0 &&
   game.discount_price < game.price
 
-const currentPrice = (game: {
-  price: number
-  discount_price: number
-}) =>
-  hasDiscount(game) ? game.discount_price : game.price
 
 const discountPercent = (game: {
+  is_free: boolean
   price: number
   discount_price: number
 }) => {
@@ -297,7 +301,7 @@ const formatWishlistDate = (date?: string) => {
   const parsed = new Date(date)
   if (Number.isNaN(parsed.getTime())) return '—'
 
-  return parsed.toLocaleDateString('id-ID', {
+  return parsed.toLocaleDateString(locale.value, {
     day: 'numeric',
     month: 'short',
     year: 'numeric'
@@ -355,12 +359,30 @@ const resetFilters = () => {
   sortType.value = 'recent'
 }
 
+const wishlistItemCount = computed(() =>
+  t('wishlist.itemCount').replace(
+    '{count}',
+    String(filteredGames.value.length)
+  )
+)
+
+const showingText = computed(() =>
+  t('wishlist.showing')
+    .replace('{shown}', String(filteredGames.value.length))
+    .replace('{total}', String(wishlistStore.totalCount))
+)
+
+const addedLabel = (date?: string) =>
+  t('wishlist.added').replace('{date}', formatWishlistDate(date))
+
 const shareWishlist = async () => {
   try {
-    await navigator.clipboard.writeText(window.location.href)
-    showToast('Wishlist link copied to clipboard!', 'success')
+    const links = filteredGames.value.map(game => `${game.name} — ${new URL(`/games/${game.slug}`, window.location.origin)}`)
+    if (!links.length) return
+    await navigator.clipboard.writeText(links.join('\n'))
+    showToast(t('wishlist.shareSuccess'), 'success')
   } catch {
-    showToast('Unable to copy Wishlist link.', 'error')
+    showToast(t('wishlist.shareError'), 'error')
   }
 }
 
