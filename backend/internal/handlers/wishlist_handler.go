@@ -31,6 +31,7 @@ func (h *WishlistHandler) GetWishlist(c *gin.Context) {
 	err := database.DB.Model(&models.Game{}).
 		Joins("JOIN game_wishlists ON game_wishlists.game_id = games.id").
 		Where("game_wishlists.user_id = ? AND games.status = ?", userID, "published").
+		Where(fullGameContentTypeCondition).
 		Preload("Genres").
 		Preload("Tags").
 		Preload("Media").
@@ -91,6 +92,11 @@ func (h *WishlistHandler) AddToWishlist(c *gin.Context) {
 		Where("id = ? AND status = ?", gameID, "published").
 		First(&game).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "Game tidak ditemukan"})
+		return
+	}
+
+	if game.IsDemo() {
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"message": "Demo tidak dapat ditambahkan ke Wishlist"})
 		return
 	}
 

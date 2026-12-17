@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"ecommerce-backend/internal/database"
 	"ecommerce-backend/internal/models"
@@ -35,7 +36,7 @@ func (h *GameCartHandler) GetCart(c *gin.Context) {
 		if item.Game == nil {
 			continue
 		}
-		subtotal += gamePrice(item.Game) * uint64(item.Quantity)
+		subtotal += effectiveGamePrice(item.Game, time.Now()) * uint64(item.Quantity)
 	}
 
 	c.JSON(http.StatusOK, gin.H{
@@ -61,6 +62,16 @@ func (h *GameCartHandler) AddToCart(c *gin.Context) {
 		Where("id = ? AND status = ?", input.GameID, "published").
 		First(&game).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "Game tidak ditemukan atau belum dipublikasikan"})
+		return
+	}
+
+	if game.IsDemo() {
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"message": "Demo tidak dapat dibeli. Tambahkan Demo ke Library tanpa pembayaran."})
+		return
+	}
+
+	if game.IsFree {
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"message": "Game gratis tidak masuk keranjang. Klaim langsung dari halaman game."})
 		return
 	}
 

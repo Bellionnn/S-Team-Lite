@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -33,6 +34,8 @@ type AdminGameInput struct {
 	IsFree           bool     `json:"is_free"`
 	Status           string   `json:"status"`
 	IsFeatured       bool     `json:"is_featured"`
+	ContentType      string   `json:"content_type"`
+	BaseGameID       *uint    `json:"base_game_id"`
 	CoverImageURL    string   `json:"cover_image_url"`
 	HeaderImageURL   string   `json:"header_image_url"`
 	Platforms        []string `json:"platforms"`
@@ -71,6 +74,28 @@ func validateGameInput(input *AdminGameInput) string {
 		return "Saat ini hanya mata uang IDR yang didukung"
 	}
 
+	input.ContentType = strings.ToLower(strings.TrimSpace(input.ContentType))
+	if input.ContentType == "" {
+		input.ContentType = models.GameContentTypeFull
+	}
+
+	switch input.ContentType {
+	case models.GameContentTypeFull:
+		if input.BaseGameID != nil && *input.BaseGameID != 0 {
+			return "base_game_id hanya boleh diisi untuk Demo"
+		}
+		input.BaseGameID = nil
+	case models.GameContentTypeDemo:
+		if input.BaseGameID == nil || *input.BaseGameID == 0 {
+			return "Game utama Demo wajib dipilih"
+		}
+		input.IsFree = true
+		input.Price = 0
+		input.DiscountPrice = 0
+	default:
+		return "Tipe konten harus full atau demo"
+	}
+
 	if input.IsFree {
 		input.Price = 0
 		input.DiscountPrice = 0
@@ -93,6 +118,86 @@ func validateGameInput(input *AdminGameInput) string {
 	}
 
 	return ""
+}
+
+// validateDemoBaseGame memastikan game utama Demo adalah Full Game yang
+// sudah dipublikasikan. Mengembalikan pesan validasi (untuk 400) atau error DB.
+func validateDemoBaseGame(baseGameID uint) (string, error) {
+	if baseGameID == 0 {
+		return "Game utama Demo wajib dipilih", nil
+	}
+
+	var baseGame models.Game
+	err := database.DB.
+		Select("id").
+		Where("id = ? AND "+fullGameContentTypeCondition+" AND status = ?", baseGameID, "published").
+		First(&baseGame).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return "Game utama Demo harus berupa Full Game yang sudah dipublikasikan", nil
+		}
+		return "", err
+	}
+
+	return "", nil
+}
+
+func isDemoRelationDuplicateError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return true
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "duplicate") &&
+		(strings.Contains(msg, "base_game_id") || strings.Contains(msg, "idx_games_base_game_id"))
+}
+
+// attachAdminDemoInfo melengkapi daftar game admin dengan informasi Demo
+// yang terkait, termasuk Demo berstatus draft/archived.
+func attachAdminDemoInfo(games []models.Game) error {
+	fullGameIDs := make([]uint, 0, len(games))
+	for _, game := range games {
+		if !game.IsDemo() {
+			fullGameIDs = append(fullGameIDs, game.ID)
+		}
+	}
+	if len(fullGameIDs) == 0 {
+		return nil
+	}
+
+	var demos []models.Game
+	if err := database.DB.
+		Select("id, name, slug, status, content_type, base_game_id").
+		Where("content_type = ? AND base_game_id IN ?", models.GameContentTypeDemo, fullGameIDs).
+		Find(&demos).Error; err != nil {
+		return err
+	}
+
+	demoByBase := make(map[uint]models.Game, len(demos))
+	for _, demo := range demos {
+		if demo.BaseGameID != nil {
+			demoByBase[*demo.BaseGameID] = demo
+		}
+	}
+
+	for i := range games {
+		if games[i].IsDemo() {
+			continue
+		}
+		demo, ok := demoByBase[games[i].ID]
+		if !ok {
+			continue
+		}
+		demoID := demo.ID
+		games[i].DemoAvailable = true
+		games[i].DemoID = &demoID
+		games[i].DemoSlug = demo.Slug
+		games[i].DemoName = demo.Name
+	}
+
+	return nil
 }
 
 func parseGameReleaseDate(value *string) (*time.Time, error) {
@@ -130,9 +235,21 @@ func (h *AdminGameHandler) GetGames(c *gin.Context) {
 		query = query.Where("status = ?", status)
 	}
 
+	if contentType := strings.ToLower(strings.TrimSpace(c.Query("content_type"))); contentType != "" && contentType != "all" {
+		switch contentType {
+		case models.GameContentTypeFull:
+			query = query.Where(fullGameContentTypeCondition)
+		case models.GameContentTypeDemo:
+			query = query.Where("content_type = ?", models.GameContentTypeDemo)
+		default:
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Tipe konten harus full atau demo"})
+			return
+		}
+	}
+
 	if q := strings.TrimSpace(c.Query("q")); q != "" {
 		search := "%" + q + "%"
-		query = query.Where("name LIKE ? OR developer LIKE ?", search, search)
+		query = query.Where("(name LIKE ? OR developer LIKE ?)", search, search)
 	}
 
 	var total int64
@@ -144,11 +261,17 @@ func (h *AdminGameHandler) GetGames(c *gin.Context) {
 	if err := query.
 		Preload("Genres").
 		Preload("Tags").
+		Preload("BaseGame").
 		Order("created_at DESC").
 		Offset((page - 1) * limit).
 		Limit(limit).
 		Find(&games).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil game"})
+		return
+	}
+
+	if err := attachAdminDemoInfo(games); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil relasi Demo"})
 		return
 	}
 
@@ -171,6 +294,7 @@ func (h *AdminGameHandler) GetGame(c *gin.Context) {
 		Preload("Tags").
 		Preload("Media").
 		Preload("Requirements").
+		Preload("BaseGame").
 		First(&game, c.Param("id")).Error
 
 	if err != nil {
@@ -182,6 +306,13 @@ func (h *AdminGameHandler) GetGame(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil game"})
 		return
 	}
+
+	games := []models.Game{game}
+	if err := attachAdminDemoInfo(games); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil relasi Demo"})
+		return
+	}
+	game = games[0]
 
 	c.JSON(http.StatusOK, gin.H{"data": game})
 }
@@ -207,6 +338,30 @@ func (h *AdminGameHandler) CreateGame(c *gin.Context) {
 		return
 	}
 
+	if input.ContentType == models.GameContentTypeDemo {
+		message, err := validateDemoBaseGame(*input.BaseGameID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memeriksa game utama Demo"})
+			return
+		}
+		if message != "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": message})
+			return
+		}
+
+		var demoCount int64
+		if err := database.DB.Model(&models.Game{}).
+			Where("base_game_id = ?", *input.BaseGameID).
+			Count(&demoCount).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memeriksa relasi Demo"})
+			return
+		}
+		if demoCount > 0 {
+			c.JSON(http.StatusConflict, gin.H{"error": "Game utama ini sudah memiliki Demo"})
+			return
+		}
+	}
+
 	game := models.Game{
 		Name:             input.Name,
 		Slug:             input.Slug,
@@ -220,6 +375,8 @@ func (h *AdminGameHandler) CreateGame(c *gin.Context) {
 		IsFree:           input.IsFree,
 		Status:           input.Status,
 		IsFeatured:       input.IsFeatured,
+		ContentType:      input.ContentType,
+		BaseGameID:       input.BaseGameID,
 		CoverImageURL:    input.CoverImageURL,
 		HeaderImageURL:   input.HeaderImageURL,
 		Platforms:        input.Platforms,
@@ -261,11 +418,15 @@ func (h *AdminGameHandler) CreateGame(c *gin.Context) {
 	})
 
 	if err != nil {
+		if input.ContentType == models.GameContentTypeDemo && isDemoRelationDuplicateError(err) {
+			c.JSON(http.StatusConflict, gin.H{"error": "Game utama ini sudah memiliki Demo"})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Gagal menyimpan game. Periksa slug, genre, dan tag."})
 		return
 	}
 
-	database.DB.Preload("Genres").Preload("Tags").First(&game, game.ID)
+	database.DB.Preload("Genres").Preload("Tags").Preload("BaseGame").First(&game, game.ID)
 
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "Game berhasil dibuat",
@@ -287,9 +448,34 @@ func (h *AdminGameHandler) UpdateGame(c *gin.Context) {
 		return
 	}
 
+	// Klien lama yang tidak mengirim tipe konten/relasi tetap mempertahankan
+	// tipe dan relasi Demo yang sudah ada. Baris lama tanpa content_type
+	// diperlakukan sebagai Full Game.
+	currentContentType := strings.ToLower(strings.TrimSpace(game.ContentType))
+	if currentContentType == "" {
+		currentContentType = models.GameContentTypeFull
+	}
+	if strings.TrimSpace(input.ContentType) == "" {
+		input.ContentType = currentContentType
+	}
+	if game.IsDemo() && input.BaseGameID == nil {
+		input.BaseGameID = game.BaseGameID
+	}
+
 	if message := validateGameInput(&input); message != "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": message})
 		return
+	}
+
+	if input.ContentType != currentContentType {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Tipe konten game tidak dapat diubah melalui edit game"})
+		return
+	}
+	if game.IsDemo() {
+		if game.BaseGameID == nil || input.BaseGameID == nil || *input.BaseGameID != *game.BaseGameID {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Relasi Demo dengan game utama tidak dapat diubah melalui edit game"})
+			return
+		}
 	}
 
 	releaseDate, err := parseGameReleaseDate(input.ReleaseDate)
@@ -300,6 +486,14 @@ func (h *AdminGameHandler) UpdateGame(c *gin.Context) {
 		return
 	}
 
+	if game.IsDemo() {
+		// Demo selalu gratis dan relasi game utamanya tidak diubah lewat update.
+		input.IsFree = true
+		input.Price = 0
+		input.DiscountPrice = 0
+	}
+
+	game.ContentType = currentContentType
 	game.Name = input.Name
 	game.Slug = input.Slug
 	game.ShortDescription = input.ShortDescription
@@ -356,7 +550,7 @@ func (h *AdminGameHandler) UpdateGame(c *gin.Context) {
 		return
 	}
 
-	database.DB.Preload("Genres").Preload("Tags").First(&game, game.ID)
+	database.DB.Preload("Genres").Preload("Tags").Preload("BaseGame").First(&game, game.ID)
 
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Game berhasil diperbarui",
@@ -390,6 +584,21 @@ func (h *AdminGameHandler) UpdateGameStatus(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Game harus memiliki cover sebelum diterbitkan"})
 			return
 		}
+		if *input.Status == "published" && game.IsDemo() {
+			if game.BaseGameID == nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Relasi Demo dengan game utama tidak valid"})
+				return
+			}
+			message, err := validateDemoBaseGame(*game.BaseGameID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memeriksa game utama Demo"})
+				return
+			}
+			if message != "" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": message})
+				return
+			}
+		}
 		updates["status"] = *input.Status
 	}
 	if input.Platforms != nil {
@@ -409,6 +618,7 @@ func (h *AdminGameHandler) UpdateGameStatus(c *gin.Context) {
 		return
 	}
 	if err := database.DB.Model(&game).Select("Status", "Platforms").Updates(game).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memperbarui status game"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Game berhasil diperbarui"})
@@ -430,7 +640,28 @@ func (h *AdminGameHandler) DeleteGame(c *gin.Context) {
 		return
 	}
 
-	if err := database.DB.Delete(&game).Error; err != nil {
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		var demoIDs []uint
+		if game.IsDemo() {
+			demoIDs = []uint{game.ID}
+		} else {
+			if err := tx.Model(&models.Game{}).
+				Where("base_game_id = ?", game.ID).
+				Pluck("id", &demoIDs).Error; err != nil {
+				return err
+			}
+		}
+
+		if len(demoIDs) > 0 {
+			if err := tx.Where("game_id IN ?", demoIDs).
+				Delete(&models.GameLibrary{}).Error; err != nil {
+				return err
+			}
+		}
+
+		return tx.Delete(&game).Error
+	})
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal menghapus game"})
 		return
 	}

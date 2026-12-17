@@ -3,7 +3,7 @@ export const useApi = () => {
   // Mengambil konfigurasi aplikasi seperti alamat backend API
   const config = useRuntimeConfig()
   // Menentukan alamat dasar backend yang digunakan frontend
-  const baseURL = config.public.apiBase || 'http://localhost:8080/api'
+  const baseURL = config.public.apiBase || '/api'
 
   // Menyiapkan header request dan token autentikasi
   const getHeaders = (customHeaders: Record<string, string> = {}) => {

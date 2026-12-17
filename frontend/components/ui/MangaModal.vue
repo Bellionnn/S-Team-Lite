@@ -81,10 +81,10 @@ const closeModal = () => {
   max-width: 560px;
   max-height: calc(100vh - 40px);
   overflow-y: auto;
-  color: #121212;
-  background: #F5F4EE;
-  border: 2px solid #121212;
-  outline: 1px solid #FFFFFF;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-border);
+  outline: 1px solid var(--gs-color-text);
   outline-offset: 3px;
   clip-path: polygon(2% 0, 100% 0, 100% 97%, 97% 100%, 0 100%, 0 3%);
 }
@@ -95,8 +95,8 @@ const closeModal = () => {
   justify-content: space-between;
   gap: 16px;
   padding: 15px 20px;
-  color: #FFFFFF;
-  background: #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-primary);
 }
 
 .manga-modal-header h2 {
@@ -109,16 +109,16 @@ const closeModal = () => {
 .manga-modal-close {
   width: 32px;
   height: 32px;
-  color: #FFFFFF;
-  background: #E60012;
-  border: 1px solid #FFFFFF;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  border: 1px solid var(--gs-color-text-on-accent);
   font-size: 23px;
   line-height: 1;
   cursor: pointer;
 }
 
 .manga-modal-close:hover {
-  background: #B9000E;
+  background: var(--gs-color-accent-hover);
 }
 
 .manga-modal-content {
@@ -130,8 +130,8 @@ const closeModal = () => {
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 22px;
-  border-top: 1px solid #121212;
-  background: #FFFFFF;
+  border-top: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface-raised);
 }
 
 .manga-modal-enter-active,

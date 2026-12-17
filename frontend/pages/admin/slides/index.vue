@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="admin-page">
     <AdminSidebar />
 
@@ -10,10 +10,10 @@
           <p>{{ t('slides.description') }}</p>
         </div>
 
-        <button class="primary-button" @click="openCreateModal">
+        <ComicButton variant="primary" @click="openCreateModal">
           <span class="text-lg">+</span>
           {{ t('slides.add') }}
-        </button>
+        </ComicButton>
       </header>
 
       <main class="page-content">
@@ -49,9 +49,9 @@
             <h2>{{ t('slides.featuredGames') }}</h2>
             <p>{{ t('slides.featureHint') }}</p>
             </div>
-            <button class="secondary-button" @click="fetchPublishedGames">
+            <ComicButton variant="cream" size="sm" @click="fetchPublishedGames">
             {{ t('slides.refreshGames') }}
-            </button>
+            </ComicButton>
           </div>
 
           <div v-if="featuredLoading" class="featured-empty">
@@ -95,9 +95,9 @@
             <h2>{{ t('slides.library') }}</h2>
             <p>{{ t('slides.libraryHint') }}</p>
             </div>
-            <button class="secondary-button" @click="fetchSlides">
+            <ComicButton variant="cream" size="sm" @click="fetchSlides">
             ↻ {{ t('common.refresh') }}
-            </button>
+            </ComicButton>
           </div>
 
           <div class="table-wrapper">
@@ -141,8 +141,8 @@
 
                   <td>
                     <div class="action-buttons">
-                  <button class="edit-button" @click="openEditModal(s)">{{ t('genres.edit') }}</button>
-                  <button class="delete-button" @click="deleteSlide(s.id)">{{ t('genres.delete') }}</button>
+                  <ComicButton variant="cream" size="sm" @click="openEditModal(s)">{{ t('genres.edit') }}</ComicButton>
+                  <ComicButton variant="primary" size="sm" @click="deleteSlide(s.id)">{{ t('genres.delete') }}</ComicButton>
                     </div>
                   </td>
                 </tr>
@@ -152,9 +152,9 @@
                     <div class="empty-icon">▧</div>
                     <strong>{{ t('slides.empty') }}</strong>
                     <p>{{ t('slides.emptyHint') }}</p>
-                    <button class="primary-button" @click="openCreateModal">
+                    <ComicButton variant="primary" @click="openCreateModal">
                       + {{ t('slides.add') }}
-                    </button>
+                    </ComicButton>
                   </td>
                 </tr>
               </tbody>
@@ -241,12 +241,12 @@
           </div>
 
           <div class="modal-footer">
-            <button type="button" class="secondary-button" @click="modalOpen = false">
+            <ComicButton variant="cream" @click="modalOpen = false">
               {{ t('profile.cancel') }}
-            </button>
-            <button type="submit" class="primary-button">
+            </ComicButton>
+            <ComicButton type="submit" variant="primary">
               {{ isEdit ? t('genres.save') : t('slides.create') }}
-            </button>
+            </ComicButton>
           </div>
         </form>
       </div>
@@ -257,6 +257,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
@@ -426,10 +427,13 @@ onMounted(() => {
 
 <style scoped>
 .admin-page {
+  --gs-admin-accent-text: var(--gs-color-accent);
   display: flex;
   min-height: 100vh;
-  background: #F5F4EE;
-  color: #121212;
+  background-color: var(--gs-color-background);
+  background-image: radial-gradient(rgba(42, 43, 46, 0.06) 1.1px, transparent 1.5px);
+  background-size: 11px 11px;
+  color: var(--gs-color-text);
 }
 
 .admin-main {
@@ -446,14 +450,20 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  background: #FFFFFF;
-  border-bottom: 4px solid #121212;
-  box-shadow: 0 5px 0 #DC143C;
+  background: var(--gs-color-surface-raised);
+  border-bottom: 4px solid var(--gs-color-secondary);
+  box-shadow: 0 5px 0 var(--gs-color-accent);
 }
 
-.breadcrumb,
+.breadcrumb {
+  color: var(--gs-admin-accent-text) !important;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
 .modal-eyebrow {
-  color: #E60012;
+  color: var(--gs-color-accent);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.4px;
@@ -465,14 +475,14 @@ onMounted(() => {
 
 .page-header h1 {
   margin: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 23px;
   font-weight: 800;
 }
 
 .page-header p {
   margin: 6px 0 0;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
@@ -482,11 +492,11 @@ onMounted(() => {
   justify-content: center;
   gap: 8px;
   padding: 12px 20px;
-  border: 2px solid #121212;
+  border: 2px solid var(--gs-color-text-on-accent);
   border-radius: 8px;
-  box-shadow: 3px 3px 0 #121212;
-  background: #E60012;
-  color: #121212;
+  box-shadow: 3px 3px 0 var(--gs-color-text);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -494,7 +504,7 @@ onMounted(() => {
 }
 
 .primary-button:hover {
-  background: #C90010;
+  background: var(--gs-color-accent-hover); transform: translateY(-1px);
 }
 
 .featured-panel {
@@ -510,16 +520,17 @@ onMounted(() => {
 
 .featured-game-card {
   overflow: hidden;
-  background: #FFFFFF;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
+  box-shadow: 5px 5px 0 rgba(42, 43, 46, 0.16);
 }
 
 .featured-game-cover {
   position: relative;
   height: 125px;
   overflow: hidden;
-  background: #D8D8D8;
+  background: var(--gs-color-surface-muted);
 }
 
 .featured-game-cover img {
@@ -539,11 +550,11 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   place-items: center;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1px;
-  background-image: radial-gradient(#AAAAAA 1px, transparent 1px);
+  background-image: radial-gradient(var(--gs-color-border) 1px, transparent 1px);
   background-size: 6px 6px;
 }
 
@@ -552,7 +563,7 @@ onMounted(() => {
   top: 9px;
   left: 9px;
   padding: 5px 8px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
   font-size: 9px;
   font-weight: 800;
@@ -560,13 +571,13 @@ onMounted(() => {
 }
 
 .featured-status.is-featured {
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
 }
 
 .featured-status.not-featured {
-  background: #F5F4EE;
-  color: #121212;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
 }
 
 .featured-game-info {
@@ -578,7 +589,7 @@ onMounted(() => {
 
 .featured-game-info strong {
   overflow: hidden;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -586,7 +597,7 @@ onMounted(() => {
 
 .featured-game-info > span {
   overflow: hidden;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -596,7 +607,7 @@ onMounted(() => {
   width: 100%;
   margin-top: 5px;
   padding: 9px 10px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px 6px 2px 6px;
   font-size: 10px;
   font-weight: 800;
@@ -605,27 +616,27 @@ onMounted(() => {
 }
 
 .featured-toggle-button.add-featured {
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
 }
 
 .featured-toggle-button.add-featured:hover {
-  background: #121212;
+  background: var(--gs-color-accent-hover);
 }
 
 .featured-toggle-button.remove-featured {
-  background: #D8D8D8;
-  color: #121212;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
 }
 
 .featured-toggle-button.remove-featured:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-primary);
+  color: var(--gs-color-text-on-accent);
 }
 
 .featured-empty {
   padding: 35px 20px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
   text-align: center;
 }
@@ -650,10 +661,11 @@ onMounted(() => {
   gap: 15px;
   min-height: 94px;
   padding: 19px;
-  background: #FFFFFF;
-  border: 1px solid #121212;
-  border-top: 3px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-border);
+  border-top: 3px solid var(--gs-color-secondary);
   border-radius: 2px;
+  box-shadow: 5px 5px 0 rgba(42, 43, 46, 0.16);
 }
 
 .stat-icon {
@@ -661,42 +673,43 @@ onMounted(() => {
   height: 43px;
   display: grid;
   place-items: center;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #D8D8D8;
-  color: #121212;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
   font-size: 23px;
 }
 
 .active-icon {
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
 }
 
 .inactive-icon {
-  background: #F5F4EE;
-  color: #666666;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text-muted);
 }
 
 .stat-label {
   display: block;
   margin-bottom: 5px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   font-weight: 700;
 }
 
 .stat-card strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 23px;
   font-weight: 800;
 }
 
 .content-panel {
   overflow: hidden;
-  background: #FFFFFF;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
+  box-shadow: 6px 6px 0 rgba(42, 43, 46, 0.18);
 }
 
 .panel-heading {
@@ -705,28 +718,28 @@ onMounted(() => {
   justify-content: space-between;
   gap: 15px;
   padding: 21px 23px;
-  border-bottom: 1px solid #121212;
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .panel-heading h2 {
   margin: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 15px;
   font-weight: 800;
 }
 
 .panel-heading p {
   margin: 6px 0 0;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .secondary-button {
   padding: 9px 14px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #F5F4EE;
-  color: #121212;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -734,8 +747,8 @@ onMounted(() => {
 }
 
 .secondary-button:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-primary);
+  color: var(--gs-color-text-on-accent);
 }
 
 .table-wrapper {
@@ -751,12 +764,13 @@ table {
 }
 
 thead {
-  background: #121212;
+  background: var(--gs-color-surface-muted);
+  box-shadow: inset 0 -3px 0 var(--gs-color-accent);
 }
 
 th {
   padding: 14px 17px;
-  color: #FFFFFF;
+  color: var(--gs-color-text);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .65px;
@@ -766,8 +780,8 @@ th {
 
 td {
   padding: 15px 17px;
-  border-top: 1px solid #D8D8D8;
-  color: #333333;
+  border-top: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text);
   vertical-align: middle;
 }
 
@@ -776,7 +790,7 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background: #F5F4EE;
+  background: var(--gs-color-surface-muted);
 }
 
 .order-column {
@@ -784,7 +798,7 @@ tbody tr:hover {
 }
 
 .order-cell {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-weight: 800;
   text-align: center;
 }
@@ -793,9 +807,9 @@ tbody tr:hover {
   width: 132px;
   height: 61px;
   overflow: hidden;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #D8D8D8;
+  background: var(--gs-color-surface-muted);
 }
 
 .banner-preview img {
@@ -805,14 +819,14 @@ tbody tr:hover {
 }
 
 .slide-title {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 800;
 }
 
 .slide-id {
   margin-top: 6px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 9px;
   letter-spacing: .7px;
 }
@@ -821,7 +835,7 @@ tbody tr:hover {
   display: inline-block;
   max-width: 180px;
   overflow: hidden;
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-family: monospace;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -832,7 +846,7 @@ tbody tr:hover {
   align-items: center;
   gap: 7px;
   padding: 5px 9px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
   font-size: 10px;
   font-weight: 800;
@@ -840,13 +854,13 @@ tbody tr:hover {
 }
 
 .status-active {
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-success);
+  color: var(--gs-color-text-on-accent);
 }
 
 .status-inactive {
-  background: #D8D8D8;
-  color: #121212;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text-muted);
 }
 
 .status-dot {
@@ -869,7 +883,7 @@ tbody tr:hover {
 .edit-button,
 .delete-button {
   padding: 7px 11px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
   font-size: 10px;
   font-weight: 800;
@@ -878,23 +892,23 @@ tbody tr:hover {
 }
 
 .edit-button {
-  background: #F5F4EE;
-  color: #121212;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
 }
 
 .edit-button:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-primary);
+  color: var(--gs-color-text-on-accent);
 }
 
 .delete-button {
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
 }
 
 .delete-button:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-primary);
+  color: var(--gs-color-text-on-accent);
 }
 
 .empty-state {
@@ -904,26 +918,26 @@ tbody tr:hover {
 
 .empty-icon {
   margin-bottom: 13px;
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 34px;
 }
 
 .empty-state strong {
   display: block;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 14px;
 }
 
 .empty-state p {
   margin: 8px 0 18px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .table-footer {
   padding: 13px 19px;
-  border-top: 1px solid #D8D8D8;
-  color: #666666;
+  border-top: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -936,7 +950,7 @@ tbody tr:hover {
   justify-content: center;
   overflow-y: auto;
   padding: 20px;
-  background: rgb(18 18 18 / 72%);
+  background: rgb(42 43 46 / 72%);
   backdrop-filter: blur(4px);
 }
 
@@ -945,10 +959,10 @@ tbody tr:hover {
   max-width: 510px;
   max-height: calc(100vh - 40px);
   overflow-y: auto;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #FFFFFF;
-  box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 4px #121212;
+  background: var(--gs-color-surface-raised);
+  box-shadow: 0 0 0 3px var(--gs-color-surface-raised), 0 0 0 4px var(--gs-color-text);
 }
 
 .modal-header {
@@ -957,38 +971,38 @@ tbody tr:hover {
   justify-content: space-between;
   gap: 15px;
   padding: 23px 25px;
-  border-bottom: 1px solid #121212;
-  background: #121212;
+  border-bottom: 3px solid var(--gs-color-accent);
+  background: var(--gs-color-surface-muted);
 }
 
 .modal-header h2 {
   margin: 7px 0 0;
-  color: #FFFFFF;
+  color: var(--gs-color-text);
   font-size: 18px;
   font-weight: 800;
 }
 
 .modal-header p {
   margin: 6px 0 0;
-  color: #D8D8D8;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .close-button {
   width: 30px;
   height: 30px;
-  border: 1px solid #FFFFFF;
+  border: 1px solid var(--gs-color-text);
   border-radius: 2px;
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-accent);
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 
 .close-button:hover {
-  background: #FFFFFF;
-  color: #121212;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
 }
 
 .form-body {
@@ -1006,7 +1020,7 @@ tbody tr:hover {
 }
 
 .form-group label {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 800;
 }
@@ -1017,41 +1031,41 @@ tbody tr:hover {
   min-height: 39px;
   padding: 9px 11px;
   outline: none;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #FFFFFF;
-  color: #121212;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 11px;
 }
 
 .form-group input:focus,
 .form-group select:focus {
-  border-color: #E60012;
-  box-shadow: 0 0 0 2px rgb(230 0 18 / 14%);
+  border-color: var(--gs-color-focus);
+  box-shadow: 0 0 0 2px rgba(15, 61, 46, 0.35);
 }
 
 .form-group input::placeholder {
-  color: #888888;
+  color: var(--gs-color-text-muted);
 }
 
 .field-hint {
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
 .image-preview {
   overflow: hidden;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #F5F4EE;
+  background: var(--gs-color-surface-muted);
 }
 
 .preview-label {
   display: block;
   padding: 9px 11px;
-  border-bottom: 1px solid #121212;
-  background: #D8D8D8;
-  color: #121212;
+  border-bottom: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .8px;
@@ -1075,8 +1089,8 @@ tbody tr:hover {
   justify-content: flex-end;
   gap: 9px;
   padding: 17px 25px;
-  border-top: 1px solid #121212;
-  background: #F5F4EE;
+  border-top: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface-muted);
 }
 
 @media (max-width: 900px) {

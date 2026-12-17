@@ -11,7 +11,7 @@
       <div
         v-for="toast in toasts"
         :key="toast.id"
-        class="pointer-events-auto bg-white rounded-lg shadow-xl border overflow-hidden flex items-start gap-3 p-3.5 relative transition-all"
+        class="pointer-events-auto bg-[var(--gs-color-surface-raised)] border border-[var(--gs-color-border)] rounded-lg shadow-xl overflow-hidden flex items-start gap-3 p-3.5 relative transition-all text-[var(--gs-color-text)]"
         :class="getToastBorder(toast.type)"
       >
         <!-- Icon -->
@@ -19,7 +19,7 @@
           <!-- Success -->
           <div
             v-if="toast.type === 'success'"
-            class="w-7 h-7 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center"
+            class="w-7 h-7 rounded-full bg-[var(--gs-color-surface-raised)] text-[var(--gs-color-primary)] flex items-center justify-center"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
@@ -29,7 +29,7 @@
           <!-- Error -->
           <div
             v-else-if="toast.type === 'error'"
-            class="w-7 h-7 rounded-full bg-red-50 text-red-600 flex items-center justify-center"
+            class="w-7 h-7 rounded-full bg-[var(--gs-color-accent)] text-[var(--gs-color-text-on-accent)] flex items-center justify-center"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
@@ -39,7 +39,7 @@
           <!-- Warning -->
           <div
             v-else-if="toast.type === 'warning'"
-            class="w-7 h-7 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center"
+            class="w-7 h-7 rounded-full bg-[var(--gs-color-warning)] text-[var(--gs-color-text-on-accent)] flex items-center justify-center"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
@@ -49,7 +49,7 @@
           <!-- Info / [GS] Game Store -->
           <div
             v-else
-            class="w-7 h-7 rounded-full bg-blue-50 text-[#233a95] flex items-center justify-center"
+            class="w-7 h-7 rounded-full bg-[var(--gs-color-primary)] text-[var(--gs-color-text-on-accent)] flex items-center justify-center"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -61,11 +61,11 @@
         <div class="flex-1 pr-2">
           <h4
             v-if="toast.title"
-            class="text-xs font-bold text-gray-900 mb-0.5"
+            class="text-xs font-bold text-[var(--gs-color-text)] mb-0.5"
           >
             {{ toast.title }}
           </h4>
-          <p class="text-xs text-gray-700 whitespace-pre-line leading-relaxed">
+          <p class="text-xs text-[var(--gs-color-text-muted)] whitespace-pre-line leading-relaxed">
             {{ toast.message }}
           </p>
         </div>
@@ -73,7 +73,7 @@
         <!-- Dismiss Button -->
         <button
           @click="remove(toast.id)"
-          class="flex-shrink-0 text-gray-400 hover:text-gray-600 transition p-1 rounded hover:bg-gray-100"
+          class="flex-shrink-0 text-[var(--gs-color-text-muted)] hover:text-[var(--gs-color-text)] transition p-1 rounded hover:bg-[var(--gs-color-surface-muted)]"
           :title="t('orders.close')"
           :aria-label="t('orders.close')"
         >
@@ -95,13 +95,13 @@ const { t } = useLanguage()
 const getToastBorder = (type: string) => {
   switch (type) {
     case 'success':
-      return 'border-emerald-200 border-l-4 border-l-emerald-500'
+      return 'border-[var(--gs-color-border)] border-l-4 border-l-[var(--gs-color-primary)]'
     case 'error':
-      return 'border-red-200 border-l-4 border-l-red-500'
+      return 'border-[var(--gs-color-border)] border-l-4 border-l-[var(--gs-color-accent)]'
     case 'warning':
-      return 'border-amber-200 border-l-4 border-l-amber-500'
+      return 'border-[var(--gs-color-border)] border-l-4 border-l-[var(--gs-color-warning)]'
     default:
-      return 'border-blue-200 border-l-4 border-l-[#233a95]'
+      return 'border-[var(--gs-color-border)] border-l-4 border-l-[var(--gs-color-primary)]'
   }
 }
 </script>

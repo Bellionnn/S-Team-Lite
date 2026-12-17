@@ -161,7 +161,7 @@ onMounted(() => {
 
         ctx.beginPath()
         ctx.arc(x, y, dotRadius, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(18, 18, 18, ${alpha})`
+        ctx.fillStyle = `rgba(42, 43, 46, ${alpha})`
         ctx.fill()
       }
     }
@@ -192,8 +192,8 @@ onMounted(() => {
   position: relative;
   isolation: isolate;
   min-height: 100vh;
-  color: var(--manga-ink);
-  background: var(--manga-paper);
+  color: var(--gs-color-text);
+  background: var(--gs-color-background);
 }
 
 /* Halftone interaktif di seluruh background */
@@ -229,19 +229,19 @@ onMounted(() => {
   align-items: center;
   overflow: hidden;
   padding: 55px;
-  border: 2px solid #111;
-  background: #e8e8e8;
-  color: #111;
-  box-shadow: 8px 8px 0 #dc143c;
+  border: 2px solid var(--gs-color-text);
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
+  box-shadow: 8px 8px 0 var(--gs-color-accent);
 }
 
 .hero-pattern {
   position: absolute;
   inset: 0 0 0 55%;
   opacity: .22;
-  background-image: radial-gradient(#111 1.5px, transparent 1.5px);
+  background-image: radial-gradient(var(--gs-color-text) 1.5px, transparent 1.5px);
   background-size: 9px 9px;
-  mask-image: linear-gradient(to right, transparent, #000);
+  mask-image: linear-gradient(to right, transparent, var(--gs-color-text));
 }
 
 .hero-content {
@@ -253,7 +253,7 @@ onMounted(() => {
 .eyebrow {
   display: block;
   margin-bottom: 15px;
-  color: #dc143c;
+  color: var(--gs-color-accent);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 2px;
@@ -269,13 +269,13 @@ onMounted(() => {
 }
 
 .info-hero h1 span {
-  color: #dc143c;
+  color: var(--gs-color-accent);
 }
 
 .info-hero p {
   max-width: 570px;
   margin: 22px 0;
-  color: #444;
+  color: var(--gs-color-text-muted);
   font-size: 15px;
   line-height: 1.8;
 }
@@ -285,20 +285,20 @@ onMounted(() => {
   align-items: center;
   gap: 20px;
   padding: 14px 20px;
-  border: 2px solid #111;
-  background: #dc143c;
-  color: white;
+  border: 2px solid var(--gs-color-text);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 1px;
   text-decoration: none;
-  box-shadow: 4px 4px 0 #111;
+  box-shadow: 4px 4px 0 var(--gs-color-text);
   transition: transform .2s, box-shadow .2s;
 }
 
 .manga-link:hover {
   transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 #111;
+  box-shadow: 1px 1px 0 var(--gs-color-text);
 }
 
 .hero-stamp {
@@ -307,8 +307,8 @@ onMounted(() => {
   bottom: 30px;
   transform: rotate(-9deg);
   padding: 12px 17px;
-  border: 3px solid #dc143c;
-  color: #dc143c;
+  border: 3px solid var(--gs-color-accent);
+  color: var(--gs-color-accent);
   font-size: 17px;
   font-weight: 1000;
   text-align: center;
@@ -324,14 +324,14 @@ onMounted(() => {
 
 .section-heading h2 {
   margin: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: clamp(27px, 4vw, 38px);
   font-weight: 1000;
 }
 
 .section-heading p {
   max-width: 680px;
-  color: #444;
+  color: var(--gs-color-text-muted);
   font-size: 14px;
   line-height: 1.7;
 }
@@ -342,32 +342,32 @@ onMounted(() => {
   gap: 30px;
   align-items: center;
   padding: 35px;
-  border: 1px solid #46525d;
-  background: #1b2838;
-  box-shadow: 5px 5px 0 #080d12;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface-raised);
+  box-shadow: 5px 5px 0 var(--gs-color-text);
 }
 
 .story-mark {
   display: grid;
   min-height: 140px;
   place-items: center;
-  background: #dc143c;
-  color: #fff;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-size: 42px;
   font-weight: 1000;
   transform: rotate(-3deg);
-  box-shadow: 5px 5px 0 #080d12;
+  box-shadow: 5px 5px 0 var(--gs-color-text);
 }
 
 .about-story h3 {
   margin: 0 0 15px;
-  color: #fff;
+  color: var(--gs-color-text-on-accent);
   font-size: 22px;
   font-weight: 1000;
 }
 
 .about-story p {
-  color: #aeb9c4;
+  color: var(--gs-color-text);
   font-size: 14px;
   line-height: 1.8;
 }
@@ -385,13 +385,13 @@ onMounted(() => {
 .info-card {
   min-height: 180px;
   padding: 28px;
-  border: 1px solid #46525d;
-  background: #1b2838;
-  box-shadow: 5px 5px 0 #080d12;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface-raised);
+  box-shadow: 5px 5px 0 var(--gs-color-text);
 }
 
 .card-number {
-  color: #dc143c;
+  color: var(--gs-color-accent);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 1px;
@@ -399,14 +399,14 @@ onMounted(() => {
 
 .info-card h3 {
   margin: 25px 0 12px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 16px;
   font-weight: 900;
 }
 
 .info-card p {
   margin: 0;
-  color: #aeb9c4;
+  color: var(--gs-color-text);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -417,19 +417,19 @@ onMounted(() => {
   justify-content: space-between;
   gap: 25px;
   padding: 32px;
-  border-left: 5px solid #dc143c;
-  background: #1b2838;
+  border-left: 5px solid var(--gs-color-accent);
+  background: var(--gs-color-surface-raised);
 }
 
 .info-banner h2 {
   margin: 0;
-  color: #fff;
+  color: var(--gs-color-text-on-accent);
   font-size: clamp(22px, 3vw, 32px);
   font-weight: 1000;
 }
 
 .info-banner p {
-  color: #aeb9c4;
+  color: var(--gs-color-text);
   font-size: 14px;
 }
 

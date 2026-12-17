@@ -36,9 +36,9 @@ const emit = defineEmits<{
   width: 100%;
   min-height: 42px;
   padding: 10px 13px;
-  color: #121212;
-  background: #FFFFFF;
-  border: 1.5px solid #121212;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  border: 1.5px solid var(--gs-color-border);
   border-radius: 0;
   font-family: Arial, sans-serif;
   font-size: 14px;
@@ -46,17 +46,17 @@ const emit = defineEmits<{
 }
 
 .manga-input::placeholder {
-  color: #888888;
+  color: var(--gs-color-text-muted);
 }
 
 .manga-input:focus {
-  border-color: #E60012;
-  outline: 2px double #E60012;
+  border-color: var(--gs-color-focus);
+  outline: 2px double var(--gs-color-focus);
   outline-offset: 2px;
 }
 
 .manga-input:disabled {
-  background: #EEEEEA;
+  background: var(--gs-color-surface-raised);
   cursor: not-allowed;
   opacity: 0.7;
 }

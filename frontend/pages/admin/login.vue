@@ -2,8 +2,8 @@
   <div class="admin-login-page">
     <header class="admin-login-header">
       <NuxtLink to="/" class="admin-brand">
-        <span style="color:#DC143C">[GS]</span>
-        <span style="color:#121212">Game Store</span>
+        <span style="color:var(--gs-color-accent)">[GS]</span>
+        <span style="color:var(--gs-color-text)">Game Store</span>
       </NuxtLink>
         <span>{{ t('adminLogin.administration') }}</span>
     </header>
@@ -43,9 +43,9 @@
             required
           />
 
-          <button type="submit" :disabled="loading">
+          <ComicButton type="submit" variant="primary" size="lg" class="mt-4 w-full" :disabled="loading">
             {{ loading ? t('login.signingIn') : t('adminLogin.submit') }}
-          </button>
+          </ComicButton>
         </form>
 
         <div class="admin-login-footer">
@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 definePageMeta({
   layout: false
@@ -110,12 +111,12 @@ const handleLogin = async () => {
 
 <style scoped>
 .admin-login-page {
+  --gs-admin-accent-text: var(--gs-color-accent);
   min-height: 100vh;
-  color: #121212;
-  background-color: #F5F4EE;
-  background-image:
-    radial-gradient(circle, rgba(18, 18, 18, 0.24) 1.6px, transparent 1.9px);
-  background-size: 12px 12px;
+  color: var(--gs-color-text);
+  background-color: var(--gs-color-background);
+  background-image: radial-gradient(rgba(42, 43, 46, 0.06) 1.1px, transparent 1.5px);
+  background-size: 11px 11px;
   font-family: Arial, sans-serif;
 }
 
@@ -126,16 +127,16 @@ const handleLogin = async () => {
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  background: #FFFFFF;
-  border-bottom: 4px solid #121212;
-  box-shadow: 0 5px 0 #DC143C;
+  background: var(--gs-color-surface-raised);
+  border-bottom: 4px solid var(--gs-color-secondary);
+  box-shadow: 0 5px 0 var(--gs-color-accent);
 }
 
 .admin-brand {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 24px;
   font-weight: 900;
@@ -149,16 +150,16 @@ const handleLogin = async () => {
   height: 36px;
   display: grid;
   place-items: center;
-  color: #FFFFFF;
-  background: #E60012;
-  border: 1px solid #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  border: 1px solid var(--gs-color-border);
   font-size: 23px;
   font-weight: 900;
   transform: skew(-7deg);
 }
 
 .admin-login-header > span {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -172,10 +173,11 @@ const handleLogin = async () => {
 
 .admin-login-card {
   padding: 38px;
-  background: #FFFFFF;
-  border: 2px solid #121212;
-  outline: 1px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-text);
+  outline: 1px solid var(--gs-color-secondary);
   outline-offset: 4px;
+  box-shadow: 10px 10px 0 rgba(42, 43, 46, 0.20);
   position: relative;
 }
 
@@ -187,7 +189,7 @@ const handleLogin = async () => {
   width: 65px;
   height: 65px;
   pointer-events: none;
-  background: radial-gradient(#D8D8D8 1px, transparent 1px);
+  background: radial-gradient(var(--gs-color-border) 1px, transparent 1px);
   background-size: 5px 5px;
   opacity: .8;
 }
@@ -198,16 +200,16 @@ const handleLogin = async () => {
   margin-bottom: 23px;
   display: grid;
   place-items: center;
-  color: #FFFFFF;
-  background: #121212;
-  border: 2px solid #E60012;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-primary);
+  border: 2px solid var(--gs-color-secondary);
   font-size: 25px;
   font-weight: 900;
   transform: skew(-6deg);
 }
 
 .admin-eyebrow {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 1.7px;
@@ -215,7 +217,7 @@ const handleLogin = async () => {
 
 .admin-login-card h1 {
   margin: 10px 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 25px;
   font-weight: 900;
   line-height: 1.25;
@@ -224,7 +226,7 @@ const handleLogin = async () => {
 
 .admin-description {
   margin-bottom: 27px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -237,7 +239,7 @@ const handleLogin = async () => {
 
 .admin-login-card label {
   margin-top: 9px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 1px;
@@ -246,9 +248,9 @@ const handleLogin = async () => {
 .admin-login-card input {
   width: 100%;
   padding: 13px 14px;
-  color: #121212;
-  background: #FFFFFF;
-  border: 1px solid #121212;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-border);
   border-radius: 0;
   outline: none;
   font-size: 14px;
@@ -256,43 +258,20 @@ const handleLogin = async () => {
 }
 
 .admin-login-card input:focus {
-  border-color: #E60012;
-  box-shadow: inset 0 0 0 1px #E60012;
+  border-color: var(--gs-color-focus);
+  box-shadow: inset 0 0 0 1px var(--gs-color-focus);
 }
 
 .admin-login-card input::placeholder {
-  color: #999999;
-}
-
-.admin-login-card button {
-  margin-top: 17px;
-  padding: 14px;
-  color: #FFFFFF;
-  background: #E60012;
-  border: 1px solid #121212;
-  font-size: 13px;
-  font-weight: 900;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background .2s ease, transform .2s ease;
-}
-
-.admin-login-card button:hover:not(:disabled) {
-  background: #C90010;
-  transform: translateY(-2px);
-}
-
-.admin-login-card button:disabled {
-  opacity: .6;
-  cursor: wait;
+  color: var(--gs-color-text-muted);
 }
 
 .admin-error {
   margin-bottom: 18px;
   padding: 12px;
-  color: #B00020;
-  background: #F9E1E2;
-  border: 1px solid #B00020;
+  color: var(--gs-color-danger);
+  background: color-mix(in srgb, var(--gs-color-danger) 10%, var(--gs-color-surface-raised));
+  border: 1px solid var(--gs-color-danger);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -301,32 +280,32 @@ const handleLogin = async () => {
   margin-top: 26px;
   padding-top: 20px;
   text-align: center;
-  border-top: 1px solid #D8D8D8;
+  border-top: 1px solid var(--gs-color-border);
 }
 
 .admin-login-footer span {
   display: block;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
 .admin-login-footer a {
   display: inline-block;
   margin-top: 9px;
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 13px;
   font-weight: 800;
   text-decoration: none;
 }
 
 .admin-login-footer a:hover {
-  color: #121212;
+  color: var(--gs-color-text);
   text-decoration: underline;
 }
 
 .admin-copyright {
   margin-top: 35px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.3px;

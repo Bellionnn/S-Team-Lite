@@ -8,10 +8,10 @@
 .manga-card {
   position: relative;
   padding: 18px;
-  color: #121212;
-  background: #FFFFFF;
-  border: 1.5px solid #121212;
-  outline: 1px solid #121212;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  border: 1.5px solid var(--gs-color-text);
+  outline: 1px solid var(--gs-color-text);
   outline-offset: 3px;
   overflow: hidden;
 }
@@ -25,7 +25,7 @@
   height: 55px;
   pointer-events: none;
   opacity: 0.35;
-  background-image: radial-gradient(#777 0.8px, transparent 0.8px);
+  background-image: radial-gradient(var(--gs-color-text-muted) 0.8px, transparent 0.8px);
   background-size: 5px 5px;
 }
 

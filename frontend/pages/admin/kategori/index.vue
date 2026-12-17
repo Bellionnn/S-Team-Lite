@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="genre-admin">
     <AdminSidebar />
 
@@ -10,9 +10,9 @@
           <p>{{ t('genres.description') }}</p>
         </div>
 
-        <button class="primary-button" @click="openCreateModal">
+        <ComicButton variant="primary" @click="openCreateModal">
           <span>＋</span> {{ t('genres.add') }}
-        </button>
+        </ComicButton>
       </header>
 
       <main class="genre-content">
@@ -97,8 +97,8 @@
                   <span class="game-count">{{ genre.games_count || 0 }} {{ (Number(genre.games_count) === 1 ? t('wishlist.gameFallback') : t('admin.games')).toLowerCase() }}</span>
                   </td>
                   <td class="actions-cell">
-                  <button class="edit-button" @click="openEditModal(genre)">{{ t('genres.edit') }}</button>
-                  <button class="delete-button" @click="deleteCategory(genre.id)">{{ t('genres.delete') }}</button>
+                  <ComicButton variant="cream" size="sm" @click="openEditModal(genre)">{{ t('genres.edit') }}</ComicButton>
+                  <ComicButton variant="primary" size="sm" @click="deleteCategory(genre.id)">{{ t('genres.delete') }}</ComicButton>
                   </td>
                 </tr>
 
@@ -107,7 +107,7 @@
                     <div class="empty-symbol">G</div>
                     <strong>{{ t('genres.empty') }}</strong>
                     <span>{{ t('genres.emptyHint') }}</span>
-                    <button @click="openCreateModal">{{ t('genres.add') }}</button>
+                    <ComicButton variant="primary" size="sm" class="mt-4" @click="openCreateModal">{{ t('genres.add') }}</ComicButton>
                   </td>
                 </tr>
               </tbody>
@@ -116,9 +116,9 @@
 
           <div class="panel-footer">
           <span>{{ t('genres.showing').replace('{count}', String(categories.length)) }} {{ (categories.length === 1 ? t('genres.genre') : t('admin.genres')).toLowerCase() }}</span>
-            <button @click="fetchCategories" :disabled="loading">
+            <ComicButton variant="ghost" size="sm" @click="fetchCategories" :disabled="loading">
             {{ loading ? t('genres.loading') : '↻ ' + t('genres.refresh') }}
-            </button>
+            </ComicButton>
           </div>
         </section>
 
@@ -179,12 +179,12 @@
           </div>
 
           <div class="modal-actions">
-            <button type="button" class="cancel-button" @click="modalOpen = false">
+            <ComicButton variant="cream" @click="modalOpen = false">
               {{ t('profile.cancel') }}
-            </button>
-            <button type="submit" class="primary-button" :disabled="saving">
+            </ComicButton>
+            <ComicButton type="submit" variant="primary" :disabled="saving">
               {{ saving ? t('common.saving') : isEdit ? t('genres.save') : t('genres.create') }}
-            </button>
+            </ComicButton>
           </div>
         </form>
       </div>
@@ -194,6 +194,7 @@
 
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
@@ -314,16 +315,19 @@ onMounted(() => {
 
 <style scoped>
 .genre-admin {
+  --gs-admin-accent-text: var(--gs-color-accent);
   min-height: 100vh;
   display: flex;
-  background: #F5F4EE;
-  color: #121212;
+  background-color: var(--gs-color-background);
+  background-image: radial-gradient(rgba(42, 43, 46, 0.06) 1.1px, transparent 1.5px);
+  background-size: 11px 11px;
+  color: var(--gs-color-text);
 }
 
 .genre-main {
   min-width: 0;
   flex: 1;
-  background: #F5F4EE;
+  background: var(--gs-color-background);
 }
 
 .genre-header {
@@ -333,13 +337,13 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  background: #FFFFFF;
-  border-bottom: 4px solid #121212;
-  box-shadow: 0 5px 0 #DC143C;
+  background: var(--gs-color-surface-raised);
+  border-bottom: 4px solid var(--gs-color-secondary);
+  box-shadow: 0 5px 0 var(--gs-color-accent);
 }
 
 .eyebrow {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.7px;
@@ -347,14 +351,14 @@ onMounted(() => {
 
 .genre-header h1 {
   margin-top: 5px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 23px;
   font-family: Impact, "Arial Black", sans-serif;
 }
 
 .genre-header p {
   margin-top: 3px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
@@ -364,23 +368,23 @@ onMounted(() => {
   justify-content: center;
   gap: 8px;
   padding: 12px 20px;
-  border: 2px solid #121212;
+  border: 2px solid var(--gs-color-text-on-accent);
   border-radius: 2px;
-  box-shadow: 3px 3px 0 #121212;
-  background: #E60012;
-  color: #121212;
+  box-shadow: 3px 3px 0 var(--gs-color-text);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-size: 14px;
   font-weight: 700;
   transition: background .2s, transform .18s, box-shadow .18s;
 }
 
 .primary-button:hover {
-  background: #C90010;
+  background: var(--gs-color-accent-hover); transform: translateY(-1px);
 }
 
 .primary-button:active {
   transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #121212;
+  box-shadow: 1px 1px 0 var(--gs-color-text);
 }
 
 .primary-button:disabled {
@@ -401,16 +405,17 @@ onMounted(() => {
   display: flex;
   align-items: center;
   padding: 27px 30px;
-  border: 1px solid #121212;
-  border-left: 5px solid #E60012;
+  border: 1px solid var(--gs-color-border);
+  border-left: 5px solid var(--gs-color-secondary);
   border-radius: 2px;
-  background-color: #FFFFFF;
-  background-image: radial-gradient(#D8D8D8 0.8px, transparent 0.8px);
+  background-color: var(--gs-color-surface-raised);
+  background-image: radial-gradient(var(--gs-color-border) 0.8px, transparent 0.8px);
   background-size: 8px 8px;
+  box-shadow: 6px 6px 0 rgba(42, 43, 46, 0.16);
 }
 
 .intro-label {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.5px;
@@ -418,14 +423,14 @@ onMounted(() => {
 
 .intro-panel h2 {
   margin-top: 8px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 22px;
   font-weight: 800;
 }
 
 .intro-panel p {
   margin-top: 6px;
-  color: #555555;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
@@ -434,7 +439,7 @@ onMounted(() => {
   right: 55px;
   top: 50%;
   transform: translateY(-50%) rotate(-8deg);
-  color: #E60012;
+  color: var(--gs-color-secondary);
   font-size: 105px;
   font-weight: 900;
   opacity: .15;
@@ -449,15 +454,16 @@ onMounted(() => {
 
 .summary-card {
   padding: 19px 21px;
-  border: 1px solid #121212;
-  border-top: 3px solid #121212;
+  border: 1px solid var(--gs-color-border);
+  border-top: 3px solid var(--gs-color-secondary);
   border-radius: 2px;
-  background: #FFFFFF;
+  background: var(--gs-color-surface-raised);
+  box-shadow: 5px 5px 0 rgba(42, 43, 46, 0.16);
 }
 
 .summary-label {
   display: block;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .9px;
@@ -466,7 +472,7 @@ onMounted(() => {
 .summary-card strong {
   display: block;
   margin-top: 12px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 26px;
   font-weight: 800;
 }
@@ -474,16 +480,17 @@ onMounted(() => {
 .summary-description {
   display: block;
   margin-top: 4px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
 .genre-panel {
   margin-top: 25px;
   overflow: hidden;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #FFFFFF;
+  background: var(--gs-color-surface-raised);
+  box-shadow: 6px 6px 0 rgba(42, 43, 46, 0.18);
 }
 
 .panel-heading {
@@ -492,12 +499,12 @@ onMounted(() => {
   justify-content: space-between;
   gap: 18px;
   padding: 20px 22px;
-  border-bottom: 1px solid #121212;
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .panel-heading h2 {
   margin-top: 5px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 17px;
   font-weight: 800;
 }
@@ -508,21 +515,21 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #FFFFFF;
+  background: var(--gs-color-surface-raised);
 }
 
 .search-box:focus-within {
-  border-color: #E60012;
-  box-shadow: inset 0 0 0 1px #E60012;
+  border-color: var(--gs-color-focus);
+  box-shadow: inset 0 0 0 1px var(--gs-color-focus);
 }
 
 .search-box svg {
   width: 15px;
   height: 15px;
   flex-shrink: 0;
-  color: #555555;
+  color: var(--gs-color-text-muted);
 }
 
 .search-box input {
@@ -530,16 +537,16 @@ onMounted(() => {
   min-width: 0;
   outline: none;
   background: transparent;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
 }
 
 .search-box input::placeholder {
-  color: #888888;
+  color: var(--gs-color-text-muted);
 }
 
 .search-box button {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 10px;
   font-weight: 700;
 }
@@ -555,12 +562,13 @@ table {
 }
 
 thead {
-  background: #121212;
+  background: var(--gs-color-surface-muted);
+  box-shadow: inset 0 -3px 0 var(--gs-color-accent);
 }
 
 th {
   padding: 14px 16px;
-  color: #FFFFFF;
+  color: var(--gs-color-text);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .8px;
@@ -569,8 +577,8 @@ th {
 
 td {
   padding: 15px 16px;
-  border-top: 1px solid #D8D8D8;
-  color: #333333;
+  border-top: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text);
   font-size: 11px;
 }
 
@@ -579,7 +587,7 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background: #F0EEE6;
+  background: var(--gs-color-surface-muted);
 }
 
 .id-column {
@@ -587,7 +595,7 @@ tbody tr:hover {
 }
 
 .id-cell {
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-family: monospace;
 }
 
@@ -599,7 +607,7 @@ tbody tr:hover {
 }
 
 .genre-name strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
 }
 
@@ -608,23 +616,23 @@ tbody tr:hover {
   height: 30px;
   display: grid;
   place-items: center;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #F5F4EE;
-  color: #E60012;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-admin-accent-text);
   font-size: 12px;
   font-weight: 900;
 }
 
 .slug-cell {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-family: monospace;
 }
 
 .description-cell {
   max-width: 260px;
   overflow: hidden;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -632,10 +640,10 @@ tbody tr:hover {
 .game-count {
   display: inline-block;
   padding: 5px 8px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #F5F4EE;
-  color: #121212;
+  background: var(--gs-color-secondary);
+  color: var(--gs-color-primary);
   font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
@@ -653,7 +661,7 @@ tbody tr:hover {
 .edit-button,
 .delete-button {
   padding: 6px 10px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
   font-size: 10px;
   font-weight: 800;
@@ -662,23 +670,23 @@ tbody tr:hover {
 
 .edit-button {
   margin-right: 6px;
-  background: #FFFFFF;
-  color: #121212;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
 }
 
 .edit-button:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-primary);
+  color: var(--gs-color-text-on-accent);
 }
 
 .delete-button {
-  background: #F5DADB;
-  color: #E60012;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
 }
 
 .delete-button:hover {
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-accent-hover);
+  color: var(--gs-color-text-on-accent);
 }
 
 .empty-state {
@@ -688,7 +696,7 @@ tbody tr:hover {
 
 .empty-symbol {
   margin-bottom: 10px;
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 34px;
   font-weight: 900;
 }
@@ -699,19 +707,19 @@ tbody tr:hover {
 }
 
 .empty-state strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 13px;
 }
 
 .empty-state span {
   margin-top: 5px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
-.empty-state button {
+.empty-state button:not(.comic-btn) {
   margin-top: 15px;
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 11px;
   font-weight: 800;
 }
@@ -722,17 +730,17 @@ tbody tr:hover {
   justify-content: space-between;
   gap: 12px;
   padding: 13px 20px;
-  border-top: 1px solid #D8D8D8;
-  color: #666666;
+  border-top: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
-.panel-footer button {
-  color: #E60012;
+.panel-footer button:not(.comic-btn) {
+  color: var(--gs-admin-accent-text);
   font-weight: 800;
 }
 
-.panel-footer button:disabled {
+.panel-footer button:not(.comic-btn):disabled {
   opacity: .5;
 }
 
@@ -742,8 +750,8 @@ tbody tr:hover {
   gap: 12px;
   margin-top: 25px;
   padding: 16px 2px;
-  border-top: 1px solid #121212;
-  color: #777777;
+  border-top: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text-muted);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .8px;
@@ -757,7 +765,7 @@ tbody tr:hover {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: rgb(18 18 18 / 72%);
+  background: rgb(42 43 46 / 72%);
   backdrop-filter: blur(4px);
 }
 
@@ -765,9 +773,10 @@ tbody tr:hover {
   width: 100%;
   max-width: 490px;
   padding: 25px;
-  border: 2px solid #121212;
+  border: 2px solid var(--gs-color-text);
+  box-shadow: 8px 8px 0 rgba(42, 43, 46, 0.22);
   border-radius: 2px;
-  background: #F5F4EE;
+  background: var(--gs-color-surface-raised);
 }
 
 .modal-heading {
@@ -777,18 +786,18 @@ tbody tr:hover {
   gap: 15px;
   margin-bottom: 24px;
   padding-bottom: 17px;
-  border-bottom: 1px solid #121212;
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .modal-heading h2 {
   margin-top: 6px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 19px;
   font-weight: 800;
 }
 
 .close-button {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 25px;
   line-height: 1;
 }
@@ -800,37 +809,37 @@ tbody tr:hover {
 .form-field label {
   display: block;
   margin-bottom: 7px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 700;
 }
 
 .form-field label span {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
 }
 
 .form-field input,
 .form-field textarea {
   width: 100%;
   padding: 11px 12px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
   outline: none;
-  background: #FFFFFF;
-  color: #121212;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 11px;
   transition: border-color .2s, box-shadow .2s;
 }
 
 .form-field input:focus,
 .form-field textarea:focus {
-  border-color: #E60012;
-  box-shadow: inset 0 0 0 1px #E60012;
+  border-color: var(--gs-color-focus);
+  box-shadow: inset 0 0 0 1px var(--gs-color-focus);
 }
 
 .form-field input::placeholder,
 .form-field textarea::placeholder {
-  color: #888888;
+  color: var(--gs-color-text-muted);
 }
 
 .form-field textarea {
@@ -840,7 +849,7 @@ tbody tr:hover {
 .form-field small {
   display: block;
   margin-top: 6px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -850,21 +859,21 @@ tbody tr:hover {
   gap: 9px;
   margin-top: 24px;
   padding-top: 17px;
-  border-top: 1px solid #D8D8D8;
+  border-top: 1px solid var(--gs-color-border);
 }
 
 .cancel-button {
   padding: 10px 16px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #FFFFFF;
-  color: #121212;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 700;
 }
 
 .cancel-button:hover {
-  background: #E8E6DE;
+  background: var(--gs-color-surface-muted);
 }
 
 @media (max-width: 900px) {

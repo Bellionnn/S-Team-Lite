@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="admin-page">
     <AdminSidebar />
 
@@ -9,12 +9,9 @@
           <h1>{{ t('admin.gameOrders') }}</h1>
           <p>{{ t('adminOrders.description') }}</p>
         </div>
-        <button
-          @click="fetchOrders"
-          class="refresh-button px-5 py-3 rounded-lg border-2 border-[#121212] shadow-[3px_3px_0_#121212] bg-[#E60012] hover:bg-[#C90010] text-[#121212] text-sm font-bold transition"
-        >
+        <ComicButton variant="primary" @click="fetchOrders">
           ↻ {{ t('adminOrders.refresh') }}
-        </button>
+        </ComicButton>
       </header>
 
       <section class="page-content">
@@ -44,6 +41,9 @@
             <option value="pending">{{ t('gameOrders.tabPending') }}</option>
             <option value="paid">{{ t('gameOrders.tabPaid') }}</option>
             <option value="cancelled">{{ t('gameOrders.tabCancelled') }}</option>
+            <option value="failed">{{ t('status.failed') }}</option>
+            <option value="refunded">{{ t('status.refunded') }}</option>
+            <option value="expired">{{ t('status.expired') }}</option>
             </select>
           </div>
 
@@ -80,13 +80,22 @@
                     </span>
                   </td>
                   <td>
-                    <button
-                      v-if="order.status !== 'paid' && order.status !== 'cancelled'"
-                      class="action-button"
+                    <ComicButton
+                      v-if="order.payment_proof"
+                      variant="cream"
+                      size="sm"
+                      @click="openProof(order)"
+                    >
+                    {{ t('payment.viewProof') }}
+                    </ComicButton>
+                    <ComicButton
+                      v-if="order.status === 'pending'"
+                      variant="primary"
+                      size="sm"
                       @click="openUpdate(order)"
                     >
                     {{ t('adminOrders.update') }}
-                    </button>
+                    </ComicButton>
                     <span v-else class="muted">—</span>
                   </td>
                 </tr>
@@ -111,18 +120,88 @@
           <option value="pending">{{ t('gameOrders.tabPending') }}</option>
           <option value="paid">{{ t('adminOrders.addToLibrary') }}</option>
           <option value="cancelled">{{ t('gameOrders.tabCancelled') }}</option>
+          <option value="failed">{{ t('status.failed') }}</option>
         </select>
 
         <p class="warning" v-if="newStatus === 'paid'">
           {{ t('adminOrders.verify') }}
         </p>
 
+        <template v-if="newStatus === 'failed'">
+          <label for="order-reason">{{ t('payment.rejectReason') }}</label>
+          <textarea id="order-reason" v-model="statusReason" rows="3" required />
+        </template>
+
         <div class="modal-actions">
-          <button class="cancel-button" @click="activeOrder = null">{{ t('profile.cancel') }}</button>
-          <button class="save-button" :disabled="saving" @click="saveStatus">
+          <ComicButton variant="cream" @click="activeOrder = null">{{ t('profile.cancel') }}</ComicButton>
+          <ComicButton variant="primary" :disabled="saving" @click="saveStatus">
             {{ saving ? t('common.saving') : t('adminOrders.save') }}
-          </button>
+          </ComicButton>
         </div>
+      </section>
+    </div>
+
+    <div v-if="proofOrder" class="modal-overlay" @click.self="closeProof">
+      <section class="modal proof-modal" role="dialog" aria-modal="true" :aria-label="t('payment.proofTitle')">
+        <div class="proof-head">
+          <h2>{{ t('payment.proofTitle') }}</h2>
+          <ComicButton variant="cream" size="sm" @click="closeProof">{{ t('profile.cancel') }}</ComicButton>
+        </div>
+
+        <p v-if="proofLoading" class="empty">{{ t('genres.loading') }}</p>
+
+        <template v-else-if="proofMeta">
+          <dl class="proof-meta">
+            <div><dt>{{ t('gameCheckout.invoice') }}</dt><dd>{{ proofMeta.invoice_number }} (#{{ proofMeta.transaction_id }})</dd></div>
+            <div><dt>{{ t('admin.customer') }}</dt><dd>{{ proofMeta.user_name }} · {{ proofMeta.user_email }}</dd></div>
+            <div><dt>{{ t('admin.games') }}</dt><dd>{{ proofMeta.game_name }}</dd></div>
+            <div><dt>{{ t('gameCheckout.total') }}</dt><dd>{{ rupiah(proofMeta.total_amount) }}</dd></div>
+            <div><dt>{{ t('orders.payment') }}</dt><dd>{{ paymentLabel(proofMeta.payment_method) }}</dd></div>
+            <div><dt>{{ t('gameCheckout.status') }}</dt><dd>{{ statusLabel(proofMeta.status) }}</dd></div>
+            <div><dt>{{ t('payment.filename') }}</dt><dd>{{ proofMeta.filename }}.{{ proofMeta.extension }}</dd></div>
+            <div><dt>{{ t('payment.filesize') }}</dt><dd>{{ proofFileSizeLabel(proofMeta.size_bytes) }}</dd></div>
+            <div><dt>{{ t('payment.uploadedAt') }}</dt><dd>{{ proofUploadedLabel }}</dd></div>
+          </dl>
+
+          <div class="proof-toolbar">
+            <ComicButton variant="cream" size="sm" @click="proofZoom = Math.max(0.5, proofZoom - 0.25)">{{ t('payment.zoomOut') }}</ComicButton>
+            <span>{{ Math.round(proofZoom * 100) }}%</span>
+            <ComicButton variant="cream" size="sm" @click="proofZoom = Math.min(3, proofZoom + 0.25)">{{ t('payment.zoomIn') }}</ComicButton>
+            <ComicButton variant="ghost" size="sm" @click="proofZoom = 1">{{ t('payment.zoomReset') }}</ComicButton>
+          </div>
+
+          <div class="proof-stage">
+            <img
+              v-if="proofImageUrl"
+              :src="proofImageUrl"
+              :alt="t('payment.proofTitle')"
+              class="proof-image"
+              :style="{ transform: `scale(${proofZoom})` }"
+            />
+          </div>
+
+          <template v-if="proofOrder.status === 'pending'">
+            <label for="proof-reject-reason">{{ t('payment.rejectReason') }}</label>
+            <textarea id="proof-reject-reason" v-model="proofRejectReason" rows="3" />
+            <p class="warning" v-if="proofConfirm === 'approve'">{{ t('adminOrders.verify') }}</p>
+            <div class="modal-actions">
+              <template v-if="!proofConfirm">
+                <ComicButton variant="primary" :disabled="proofActing" @click="proofConfirm = 'approve'">{{ t('payment.approve') }}</ComicButton>
+                <ComicButton variant="cream" :disabled="proofActing" @click="proofConfirm = 'reject'">{{ t('payment.reject') }}</ComicButton>
+              </template>
+              <template v-else>
+                <ComicButton variant="cream" :disabled="proofActing" @click="proofConfirm = null">{{ t('profile.cancel') }}</ComicButton>
+                <ComicButton
+                  variant="primary"
+                  :disabled="proofActing"
+                  @click="decideProof(proofConfirm === 'approve' ? 'paid' : 'failed')"
+                >
+                  {{ t('payment.confirm') }}
+                </ComicButton>
+              </template>
+            </div>
+          </template>
+        </template>
       </section>
     </div>
   </div>
@@ -132,6 +211,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useFormat } from '~/composables/useFormat'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
@@ -141,9 +221,12 @@ const { t } = useLanguage()
 
 const statusLabel = (status: string) => {
   switch (status) {
-    case 'pending': return t('gameOrders.tabPending')
-    case 'paid': return t('gameOrders.tabPaid')
-    case 'cancelled': return t('gameOrders.tabCancelled')
+    case 'pending': return t('status.pending')
+    case 'paid': return t('status.paid')
+    case 'cancelled': return t('status.cancelled')
+    case 'failed': return t('status.failed')
+    case 'refunded': return t('status.refunded')
+    case 'expired': return t('status.expired')
     default: return status
   }
 }
@@ -184,16 +267,23 @@ const fetchOrders = async () => {
 const openUpdate = (order: any) => {
   activeOrder.value = order
   newStatus.value = order.status
+  statusReason.value = ''
 }
+
+const statusReason = ref('')
 
 const saveStatus = async () => {
   if (!activeOrder.value || saving.value) return
+  if (newStatus.value === 'failed' && !statusReason.value.trim()) {
+    toast.error(t('payment.rejectReason'), t('common.error'))
+    return
+  }
 
   saving.value = true
   try {
     await apiFetch(`/admin/game-orders/${activeOrder.value.id}/status`, {
       method: 'PUT',
-      body: { status: newStatus.value }
+      body: { status: newStatus.value, reason: statusReason.value.trim() }
     })
 
     activeOrder.value = null
@@ -203,6 +293,77 @@ const saveStatus = async () => {
     toast.error(err.data?.message || t('adminOrders.updateError'), t('common.error'))
   } finally {
     saving.value = false
+  }
+}
+
+// Stage J — payment proof viewer (metadata + zoom + approve/reject beralasan)
+const proofOrder = ref<any>(null)
+const proofMeta = ref<any>(null)
+const proofImageUrl = ref('')
+const proofLoading = ref(false)
+const proofZoom = ref(1)
+const proofRejectReason = ref('')
+const proofConfirm = ref<'approve' | 'reject' | null>(null)
+const proofActing = ref(false)
+
+const closeProof = () => {
+  if (proofImageUrl.value) URL.revokeObjectURL(proofImageUrl.value)
+  proofImageUrl.value = ''
+  proofOrder.value = null
+  proofMeta.value = null
+  proofZoom.value = 1
+  proofRejectReason.value = ''
+  proofConfirm.value = null
+}
+
+const openProof = async (order: any) => {
+  proofOrder.value = order
+  proofMeta.value = null
+  proofZoom.value = 1
+  proofRejectReason.value = ''
+  proofConfirm.value = null
+  proofLoading.value = true
+  try {
+    const [metaRes, blob] = await Promise.all([
+      apiFetch<any>(`/admin/game-orders/${order.id}/payment-proof/meta`),
+      apiFetch<any>(`/admin/game-orders/${order.id}/payment-proof`, { responseType: 'blob' } as any)
+    ])
+    proofMeta.value = metaRes?.data || null
+    if (proofImageUrl.value) URL.revokeObjectURL(proofImageUrl.value)
+    proofImageUrl.value = URL.createObjectURL(blob as unknown as Blob)
+  } catch (err: any) {
+    toast.error(err?.data?.message || t('common.loadFailed'), t('payment.proofTitle'))
+    closeProof()
+  } finally {
+    proofLoading.value = false
+  }
+}
+
+const proofFileSizeLabel = (bytes: number) =>
+  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+
+const { formatDate } = useFormat()
+const proofUploadedLabel = computed(() => proofMeta.value?.uploaded_at ? formatDate(proofMeta.value.uploaded_at) : '-')
+
+const decideProof = async (decision: 'paid' | 'failed') => {
+  if (!proofOrder.value || proofActing.value) return
+  if (decision === 'failed' && !proofRejectReason.value.trim()) {
+    toast.error(t('payment.rejectReason'), t('common.error'))
+    return
+  }
+  proofActing.value = true
+  try {
+    await apiFetch(`/admin/game-orders/${proofOrder.value.id}/status`, {
+      method: 'PUT',
+      body: { status: decision, reason: proofRejectReason.value.trim() }
+    })
+    toast.success(t('adminOrders.updated'), t('payment.proofTitle'))
+    closeProof()
+    await fetchOrders()
+  } catch (err: any) {
+    toast.error(err?.data?.message || t('adminOrders.updateError'), t('common.error'))
+  } finally {
+    proofActing.value = false
   }
 }
 
@@ -217,10 +378,13 @@ onMounted(() => {
 
 <style scoped>
 .admin-page {
+  --gs-admin-accent-text: var(--gs-color-accent);
   display: flex;
   min-height: 100vh;
-  background: #F5F4EE;
-  color: #121212;
+  background-color: var(--gs-color-background);
+  background-image: radial-gradient(rgba(42, 43, 46, 0.06) 1.1px, transparent 1.5px);
+  background-size: 11px 11px;
+  color: var(--gs-color-text);
 }
 
 .admin-main {
@@ -235,13 +399,13 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  background: #FFFFFF;
-  border-bottom: 4px solid #121212;
-  box-shadow: 0 5px 0 #DC143C;
+  background: var(--gs-color-surface-raised);
+  border-bottom: 4px solid var(--gs-color-secondary);
+  box-shadow: 0 5px 0 var(--gs-color-accent);
 }
 
 .header-eyebrow {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.7px;
@@ -249,7 +413,7 @@ onMounted(() => {
 
 .page-header h1 {
   margin-top: 5px;
-  color: #121212 !important;
+  color: var(--gs-color-text) !important;
   font-family: Impact, "Arial Black", sans-serif !important;
   font-size: 23px !important;
   font-weight: normal !important;
@@ -260,13 +424,13 @@ onMounted(() => {
 
 .page-header p {
   margin-top: 3px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
 .panel-heading p {
   font-size: 12px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   margin: 6px 0 0;
   line-height: 1.6;
 }
@@ -275,9 +439,9 @@ onMounted(() => {
 .action-button,
 .save-button {
   padding: 10px 15px;
-  background: #E60012;
-  border: 1px solid #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-accent);
+  border: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text-on-accent);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
@@ -286,7 +450,7 @@ onMounted(() => {
 
 .action-button:hover,
 .save-button:hover:not(:disabled) {
-  background: #C90010;
+  background: var(--gs-color-accent-hover);
   transform: translateY(-1px);
 }
 
@@ -298,7 +462,7 @@ onMounted(() => {
 .refresh-button:hover:not(:disabled) {
   filter: brightness(0.98);
   transform: translateY(-3px);
-  box-shadow: 3px 4px 0 #121212;
+  box-shadow: 3px 4px 0 var(--gs-color-text);
 }
 
 .refresh-button:active:not(:disabled) {
@@ -327,8 +491,9 @@ onMounted(() => {
 
 .stat-card,
 .orders-panel {
-  background: #FFFFFF;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-border);
+  box-shadow: 6px 6px 0 rgba(42, 43, 46, 0.16);
 }
 
 .stat-card {
@@ -348,21 +513,21 @@ onMounted(() => {
   right: 0;
   width: 42px;
   height: 42px;
-  background: radial-gradient(#D8D8D8 1px, transparent 1px);
+  background: radial-gradient(var(--gs-color-border) 1px, transparent 1px);
   background-size: 5px 5px;
   opacity: .7;
 }
 
 .stat-card span {
   font-size: 11px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-weight: 700;
 }
 
 .stat-card strong {
   font-size: 27px;
   line-height: 1.2;
-  color: #121212;
+  color: var(--gs-color-text);
 }
 
 .panel-heading {
@@ -371,22 +536,22 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  border-bottom: 1px solid #D8D8D8;
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .panel-heading h2 {
   font-size: 16px;
   margin: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   text-transform: uppercase;
 }
 
 .panel-heading select,
 .modal select {
   min-width: 150px;
-  background: #FFFFFF;
-  color: #121212;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
+  border: 1px solid var(--gs-color-border);
   padding: 10px 12px;
   font-size: 12px;
 }
@@ -406,12 +571,13 @@ table {
 }
 
 thead {
-  background: #121212;
+  background: var(--gs-color-surface-muted);
+  box-shadow: inset 0 -3px 0 var(--gs-color-accent);
 }
 
 th {
   padding: 14px 15px;
-  color: #FFFFFF;
+  color: var(--gs-color-text);
   font-size: 9px;
   text-transform: uppercase;
   letter-spacing: .7px;
@@ -420,8 +586,8 @@ th {
 
 td {
   padding: 16px 15px;
-  border-top: 1px solid #D8D8D8;
-  color: #333333;
+  border-top: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text);
   vertical-align: middle;
   line-height: 1.5;
 }
@@ -431,12 +597,12 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background: #F5F4EE;
+  background: var(--gs-color-surface-muted);
 }
 
 .invoice {
   display: block;
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-family: monospace;
   font-weight: 800;
   overflow-wrap: anywhere;
@@ -445,13 +611,13 @@ tbody tr:hover {
 td small {
   display: block;
   margin-top: 4px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
 .game-item {
   margin: 4px 0;
-  color: #121212;
+  color: var(--gs-color-text);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -462,7 +628,7 @@ td small {
 }
 
 .amount {
-  color: #121212;
+  color: var(--gs-color-text);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -478,18 +644,35 @@ td small {
 }
 
 .status-pending {
-  background: #FFF2D5;
-  color: #8A5A00;
+  background: color-mix(in srgb, var(--gs-color-warning) 18%, var(--gs-color-surface-raised));
+  color: var(--gs-color-text);
 }
 
 .status-paid {
-  background: #E4F3E8;
-  color: #176B35;
+  background: var(--gs-color-primary);
+  color: var(--gs-color-text-on-accent);
 }
 
 .status-cancelled {
-  background: #F9E1E2;
-  color: #B00020;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-danger);
+}
+
+.status-failed {
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+}
+
+.status-refunded {
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-primary);
+  border-color: var(--gs-color-primary);
+}
+
+.status-expired {
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text-muted);
+  border-style: dashed;
 }
 
 .action-button {
@@ -497,20 +680,20 @@ td small {
 }
 
 .muted {
-  color: #777777;
+  color: var(--gs-color-text-muted);
 }
 
 .empty {
   text-align: center;
   padding: 42px 20px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
 }
 
 .modal-overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(18, 18, 18, .72);
+  background: rgba(42, 43, 46, .72);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -521,9 +704,10 @@ td small {
   width: 100%;
   max-width: 430px;
   padding: 25px;
-  background: #FFFFFF;
-  border: 2px solid #121212;
-  border-top: 5px solid #E60012;
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-text);
+  border-top: 5px solid var(--gs-color-secondary);
+  box-shadow: 8px 8px 0 rgba(42, 43, 46, 0.22);
   position: relative;
   max-height: calc(100vh - 40px);
   overflow-y: auto;
@@ -537,7 +721,7 @@ td small {
   width: 48px;
   height: 48px;
   pointer-events: none;
-  background: radial-gradient(#D8D8D8 1px, transparent 1px);
+  background: radial-gradient(var(--gs-color-border) 1px, transparent 1px);
   background-size: 5px 5px;
   opacity: .6;
 }
@@ -545,7 +729,7 @@ td small {
 .modal h2 {
   font-size: 19px;
   margin: 0 0 10px;
-  color: #121212;
+  color: var(--gs-color-text);
   text-transform: uppercase;
 }
 
@@ -567,9 +751,9 @@ td small {
 .warning {
   margin: 14px 0 0 !important;
   padding: 11px 12px;
-  background: #FFF2D5;
-  border-left: 3px solid #E5B52B;
-  color: #765000;
+  background: color-mix(in srgb, var(--gs-color-warning) 14%, var(--gs-color-surface-raised));
+  border-left: 3px solid var(--gs-color-warning);
+  color: var(--gs-color-text);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -581,21 +765,21 @@ td small {
   gap: 10px;
   margin-top: 25px;
   padding-top: 17px;
-  border-top: 1px solid #D8D8D8;
+  border-top: 1px solid var(--gs-color-border);
 }
 
 .cancel-button {
   padding: 10px 15px;
-  border: 1px solid #121212;
-  background: #F5F4EE;
-  color: #121212;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
   cursor: pointer;
   font-size: 11px;
   font-weight: 700;
 }
 
 .cancel-button:hover {
-  background: #D8D8D8;
+  background: var(--gs-color-surface-muted);
 }
 
 .save-button:disabled {
@@ -662,4 +846,77 @@ td small {
     width: 100%;
   }
 }
+
+/* Stage J — payment proof viewer */
+.proof-modal {
+  width: min(880px, 100%);
+  max-height: 94vh;
+  overflow-y: auto;
+}
+
+.proof-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.proof-head h2 {
+  margin: 0;
+}
+
+.proof-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 18px;
+  margin: 0 0 16px;
+}
+
+.proof-meta dt {
+  color: var(--gs-color-text-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.proof-meta dd {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.proof-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.proof-stage {
+  overflow: auto;
+  max-height: 52vh;
+  padding: 14px;
+  border: 1.5px solid var(--gs-color-border);
+  border-radius: var(--gs-radius-btn);
+  background: var(--gs-color-surface);
+  text-align: center;
+}
+
+.proof-image {
+  max-width: 100%;
+  height: auto;
+  transition: transform 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proof-image {
+    transition: none;
+  }
+}
 </style>
+

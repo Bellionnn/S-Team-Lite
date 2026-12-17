@@ -41,6 +41,9 @@
             <span class="sidebar-game-name">
               {{ item.game?.name || t('library.unknownGame') }}
             </span>
+            <span v-if="isDemoItem(item)" class="sidebar-demo-tag">
+              {{ t('library.demoBadge') }}
+            </span>
           </button>
 
           <p v-if="filteredSidebarGames.length === 0" class="sidebar-empty">
@@ -78,43 +81,109 @@
           <div class="empty-icon">🎮</div>
           <h2>{{ t('library.emptyTitle') }}</h2>
           <p>{{ t('library.emptyDescription') }}</p>
-          <NuxtLink to="/games" class="browse-button">
+          <ComicButton to="/games" variant="primary">
             {{ t('browseGames') }}
-          </NuxtLink>
+          </ComicButton>
         </div>
 
         <div v-else-if="filteredGames.length === 0" class="library-message">
           {{ t('library.noMatch') }}
         </div>
 
-        <div v-else class="library-grid">
-          <NuxtLink
-            v-for="item in filteredGames"
-            :key="item.id"
-            :to="item.game?.slug ? `/games/${item.game.slug}` : '/games'"
-            class="library-game-card"
-            :class="{ selected: selectedGameId === item.id }"
-            @click="selectedGameId = item.id"
-          >
-            <div class="library-cover">
-              <img
-                v-if="item.game?.cover_image_url || item.game?.header_image_url"
-                :src="item.game?.cover_image_url || item.game?.header_image_url"
-                :alt="item.game?.name || t('library.gameCover')"
-                loading="lazy"
-              />
-              <div v-else class="cover-placeholder">🎮</div>
+        <div v-else class="library-sections">
+          <section v-if="filteredFullGames.length" class="library-section">
+            <h2 class="library-section-title">
+              {{ t('library.fullGamesTitle') }}
+              <span>({{ filteredFullGames.length }})</span>
+            </h2>
 
-              <div class="cover-overlay">
-                <span>{{ t('library.viewDetails') }}</span>
-              </div>
-            </div>
+            <div class="library-grid">
+              <NuxtLink
+                v-for="item in filteredFullGames"
+                :key="item.id"
+                :to="item.game?.slug ? `/games/${item.game.slug}` : '/games'"
+                class="library-game-card"
+                :class="{ selected: selectedGameId === item.id }"
+                @click="selectedGameId = item.id"
+              >
+                <div class="library-cover">
+                  <img
+                    v-if="item.game?.cover_image_url || item.game?.header_image_url"
+                    :src="item.game?.cover_image_url || item.game?.header_image_url"
+                    :alt="item.game?.name || t('library.gameCover')"
+                    loading="lazy"
+                  />
+                  <div v-else class="cover-placeholder">🎮</div>
 
-            <div class="library-game-info">
-              <h2>{{ item.game?.name || t('library.unknownGame') }}</h2>
-              <span>{{ item.game?.developer || t('library.unknownDeveloper') }}</span>
+                  <div class="cover-overlay">
+                    <span>{{ t('library.viewDetails') }}</span>
+                  </div>
+                </div>
+
+                <div class="library-game-info">
+                  <h2>{{ item.game?.name || t('library.unknownGame') }}</h2>
+                  <span>{{ item.game?.developer || t('library.unknownDeveloper') }}</span>
+                </div>
+              </NuxtLink>
             </div>
-          </NuxtLink>
+          </section>
+
+          <section v-if="filteredDemoGames.length" class="library-section">
+            <h2 class="library-section-title">
+              {{ t('library.demosTitle') }}
+              <span>({{ filteredDemoGames.length }})</span>
+            </h2>
+
+            <div class="library-grid">
+              <article
+                v-for="item in filteredDemoGames"
+                :key="item.id"
+                class="library-game-card library-demo-card"
+                :class="{ selected: selectedGameId === item.id }"
+              >
+                <NuxtLink
+                  :to="item.game?.slug ? `/games/${item.game.slug}` : '/games'"
+                  class="library-game-link"
+                  @click="selectedGameId = item.id"
+                >
+                  <div class="library-cover">
+                    <img
+                      v-if="item.game?.cover_image_url || item.game?.header_image_url"
+                      :src="item.game?.cover_image_url || item.game?.header_image_url"
+                      :alt="item.game?.name || t('library.gameCover')"
+                      loading="lazy"
+                    />
+                    <div v-else class="cover-placeholder">🎮</div>
+
+                    <span class="demo-cover-label">
+                      {{ t('library.demoBadge') }}
+                    </span>
+
+                    <div class="cover-overlay">
+                      <span>{{ t('library.viewDetails') }}</span>
+                    </div>
+                  </div>
+
+                  <div class="library-game-info">
+                    <h2>{{ item.game?.name || t('library.unknownGame') }}</h2>
+                    <span>{{ item.game?.developer || t('library.unknownDeveloper') }}</span>
+                    <span class="demo-main-game">
+                      {{ t('library.mainGameLabel').replace('{name}', item.game?.base_game?.name || t('library.unknownGame')) }}
+                    </span>
+                  </div>
+                </NuxtLink>
+
+                <button
+                  type="button"
+                  class="remove-demo-button"
+                  :disabled="removingDemoId === item.game?.id"
+                  @click="removeDemo(item)"
+                >
+                  {{ removingDemoId === item.game?.id ? t('library.removingDemo') : t('library.removeDemo') }}
+                </button>
+              </article>
+            </div>
+          </section>
         </div>
       </main>
     </div>
@@ -124,13 +193,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
 const { t } = useLanguage()
+const toast = useToast()
 
 // Menyimpan daftar game yang dimiliki pengguna.
 const games = ref<any[]>([])
+
+// Menandai Demo yang sedang dihapus dari Library.
+const removingDemoId = ref<number | null>(null)
 
 // Menandai proses pengambilan data Library.
 const loading = ref(false)
@@ -177,6 +251,39 @@ const filteredGames = computed(() => {
   )
 })
 
+// Menentukan apakah item Library merupakan Demo.
+const isDemoItem = (item: any) => item?.game?.content_type === 'demo'
+
+// Memisahkan tampilan game penuh dan Demo.
+const filteredFullGames = computed(() =>
+  filteredGames.value.filter(item => !isDemoItem(item))
+)
+
+const filteredDemoGames = computed(() =>
+  filteredGames.value.filter(item => isDemoItem(item))
+)
+
+// Menghapus hanya Demo dari Library tanpa menghapus kepemilikan game utama.
+const removeDemo = async (item: any) => {
+  const demoID = item?.game?.id
+  if (!demoID || removingDemoId.value) return
+  if (!confirm(t('library.removeDemoConfirm'))) return
+
+  removingDemoId.value = demoID
+  try {
+    await apiFetch(`/game-library/demos/${demoID}`, { method: 'DELETE' })
+    games.value = games.value.filter(entry => entry.id !== item.id)
+    if (selectedGameId.value === item.id) {
+      selectedGameId.value = null
+    }
+    toast.success(t('library.demoRemoved'))
+  } catch (err: any) {
+    toast.error(err?.data?.message || t('library.demoRemoveError'))
+  } finally {
+    removingDemoId.value = null
+  }
+}
+
 // Mengambil koleksi game milik pengguna yang sedang login.
 const fetchLibrary = async () => {
   if (!authStore.isAuthenticated) {
@@ -205,15 +312,15 @@ onMounted(() => {
 <style scoped>
 .library-page {
   min-height: 100vh;
-  background: var(--manga-paper, #F5F4EE);
-  color: var(--manga-ink, #121212);
+  background: var(--gs-color-background);
+  color: var(--gs-color-text);
 }
 
 .library-layout {
   display: grid;
   grid-template-columns: 225px minmax(0, 1fr);
   min-height: calc(100vh - 60px);
-  background: var(--manga-paper, #F5F4EE);
+  background: var(--gs-color-background);
 }
 
 .library-sidebar {
@@ -223,8 +330,8 @@ onMounted(() => {
   height: calc(100vh - 60px);
   flex-direction: column;
   overflow: hidden;
-  background: #fff;
-  border-right: 1px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border-right: 1px solid var(--gs-color-text);
 }
 
 .library-home {
@@ -233,17 +340,17 @@ onMounted(() => {
   gap: 9px;
   margin: 8px 7px 12px;
   padding: 10px;
-  background: #121212;
-  color: #fff;
+  background: var(--gs-color-text);
+  color: var(--gs-color-text-on-accent);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
-  border-left: 4px solid #E60012;
+  border-left: 4px solid var(--gs-color-accent);
   transition: background .2s ease;
 }
 
 .library-home:hover {
-  background: #E60012;
+  background: var(--gs-color-accent);
 }
 
 .library-home span {
@@ -254,15 +361,15 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   padding: 9px 12px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 1px;
-  border-bottom: 1px solid #D8D8D8;
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .sidebar-count {
-  color: #E60012;
+  color: var(--gs-color-accent);
 }
 
 .sidebar-search {
@@ -271,9 +378,9 @@ onMounted(() => {
   gap: 8px;
   margin: 9px 8px;
   padding: 8px 9px;
-  background: #F5F4EE;
-  border: 1px solid #121212;
-  color: #121212;
+  background: var(--gs-color-surface);
+  border: 1px solid var(--gs-color-text);
+  color: var(--gs-color-text);
 }
 
 .sidebar-search span {
@@ -285,12 +392,12 @@ onMounted(() => {
   min-width: 0;
   outline: none;
   background: transparent;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 12px;
 }
 
 .sidebar-search input::placeholder {
-  color: #777;
+  color: var(--gs-color-text-muted);
 }
 
 .sidebar-list {
@@ -304,7 +411,7 @@ onMounted(() => {
 }
 
 .sidebar-list::-webkit-scrollbar-thumb {
-  background: #121212;
+  background: var(--gs-color-text);
 }
 
 .sidebar-game {
@@ -316,7 +423,7 @@ onMounted(() => {
   border: 0;
   border-left: 3px solid transparent;
   background: transparent;
-  color: #333;
+  color: var(--gs-color-text);
   text-align: left;
   cursor: pointer;
   transition: background .2s ease, color .2s ease;
@@ -324,9 +431,9 @@ onMounted(() => {
 
 .sidebar-game:hover,
 .sidebar-game.active {
-  border-left-color: #E60012;
-  background: #D8D8D8;
-  color: #121212;
+  border-left-color: var(--gs-color-accent);
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
 }
 
 .sidebar-game img,
@@ -340,8 +447,8 @@ onMounted(() => {
 .sidebar-placeholder {
   display: grid;
   place-items: center;
-  background: #F5F4EE;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface);
+  border: 1px solid var(--gs-color-text);
   font-size: 12px;
 }
 
@@ -353,16 +460,26 @@ onMounted(() => {
   white-space: nowrap;
 }
 
+.sidebar-demo-tag {
+  flex-shrink: 0;
+  padding: 1px 4px;
+  border: 1px solid var(--gs-color-accent);
+  color: var(--gs-color-accent);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .4px;
+}
+
 .sidebar-empty {
   padding: 12px;
-  color: #777;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .library-main {
   min-width: 0;
   padding: 20px 24px 40px;
-  background: var(--manga-paper, #F5F4EE);
+  background: var(--gs-color-background);
 }
 
 .library-toolbar {
@@ -373,14 +490,14 @@ onMounted(() => {
   gap: 22px;
   margin-bottom: 20px;
   padding-bottom: 12px;
-  border-bottom: 2px solid #121212;
+  border-bottom: 2px solid var(--gs-color-text);
 }
 
 .library-toolbar-title {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 14px;
 }
 
@@ -393,7 +510,7 @@ onMounted(() => {
 }
 
 .library-toolbar-title > span {
-  color: #E60012;
+  color: var(--gs-color-accent);
   font-size: 12px;
   font-weight: 800;
 }
@@ -410,7 +527,7 @@ onMounted(() => {
 }
 
 .library-sort label {
-  color: #555;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .6px;
@@ -418,18 +535,42 @@ onMounted(() => {
 
 .library-sort select {
   padding: 6px 9px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-text);
   border-radius: 0;
   outline: none;
-  background: #fff;
-  color: #121212;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 11px;
   cursor: pointer;
 }
 
 .library-sort select:focus {
-  outline: 2px solid #E60012;
+  outline: 2px solid var(--gs-color-accent);
   outline-offset: 2px;
+}
+
+.library-sections {
+  display: grid;
+  gap: 30px;
+}
+
+.library-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 14px;
+  color: var(--gs-color-text);
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+
+.library-section-title span {
+  color: var(--gs-color-accent);
+  font-family: inherit;
+  font-size: 12px;
 }
 
 .library-grid {
@@ -446,14 +587,20 @@ onMounted(() => {
   text-decoration: none;
 }
 
+.library-game-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
 .library-cover {
   position: relative;
   overflow: hidden;
   width: 100%;
   aspect-ratio: 2 / 3;
-  background: #D8D8D8;
-  border: 1px solid #121212;
-  box-shadow: 3px 3px 0 #121212;
+  background: var(--gs-color-surface-muted);
+  border: 1px solid var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
 }
 
 .library-cover img {
@@ -470,10 +617,23 @@ onMounted(() => {
   width: 100%;
   height: 100%;
   place-items: center;
-  background-color: #D8D8D8;
-  background-image: radial-gradient(#aaa 1px, transparent 1px);
+  background-color: var(--gs-color-surface-muted);
+  background-image: radial-gradient(rgba(42, 43, 46, 0.3) 1px, transparent 1px);
   background-size: 6px 6px;
   font-size: 35px;
+}
+
+.demo-cover-label {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  padding: 3px 6px;
+  background: var(--gs-color-text);
+  color: var(--gs-color-text-on-accent);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .5px;
 }
 
 .cover-overlay {
@@ -482,15 +642,15 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #121212a8;
+  background: color-mix(in srgb, var(--gs-color-text) 66%, transparent);
   opacity: 0;
   transition: opacity .2s ease;
 }
 
 .cover-overlay span {
   padding: 9px 12px;
-  background: #E60012;
-  color: #fff;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 12px;
   letter-spacing: .7px;
@@ -507,7 +667,7 @@ onMounted(() => {
 }
 
 .library-game-card.selected .library-cover {
-  outline: 2px solid #E60012;
+  outline: 2px solid var(--gs-color-accent);
   outline-offset: 3px;
 }
 
@@ -517,7 +677,7 @@ onMounted(() => {
 
 .library-game-info h2 {
   overflow: hidden;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 800;
   text-overflow: ellipsis;
@@ -528,19 +688,47 @@ onMounted(() => {
   display: block;
   overflow: hidden;
   margin-top: 4px;
-  color: #666;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.library-game-info .demo-main-game {
+  color: var(--gs-color-accent);
+  font-weight: 700;
+}
+
+.remove-demo-button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+
+.remove-demo-button:hover:not(:disabled) {
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+}
+
+.remove-demo-button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
 .library-game-card:hover .library-game-info h2 {
-  color: #E60012;
+  color: var(--gs-color-accent);
 }
 
 .library-message {
   padding: 70px 20px;
-  color: #555;
+  color: var(--gs-color-text-muted);
   text-align: center;
   font-size: 13px;
   font-weight: 600;
@@ -553,9 +741,9 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 25px;
-  background: #fff;
-  border: 1px solid #121212;
-  box-shadow: 4px 4px 0 #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
+  box-shadow: 4px 4px 0 var(--gs-color-text);
   text-align: center;
 }
 
@@ -566,7 +754,7 @@ onMounted(() => {
 }
 
 .library-empty h2 {
-  color: #121212;
+  color: var(--gs-color-text);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 24px;
   font-weight: 400;
@@ -576,15 +764,15 @@ onMounted(() => {
 .library-empty p {
   max-width: 420px;
   margin-top: 9px;
-  color: #666;
+  color: var(--gs-color-text-muted);
   font-size: 13px;
 }
 
 .browse-button {
   margin-top: 22px;
   padding: 11px 23px;
-  background: #E60012;
-  color: #fff;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 13px;
   letter-spacing: .4px;
@@ -594,7 +782,7 @@ onMounted(() => {
 }
 
 .browse-button:hover {
-  background: #121212;
+  background: var(--gs-color-text);
 }
 
 @media (max-width: 1250px) {
@@ -625,7 +813,7 @@ onMounted(() => {
     height: auto;
     max-height: 230px;
     border-right: 0;
-    border-bottom: 1px solid #121212;
+    border-bottom: 1px solid var(--gs-color-text);
   }
 
   .sidebar-list {

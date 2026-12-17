@@ -1,11 +1,11 @@
 <template>
-  <div class="min-h-screen flex flex-col justify-between font-sans">
+  <div class='gs-light min-h-screen flex flex-col justify-between font-sans'>
     <NuxtPage />
     <TheToast />
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang='ts'>
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
 

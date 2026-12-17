@@ -1,12 +1,12 @@
 
 <template>
-  <div class="min-h-screen bg-[#f4f0e8] text-[#171717]" style="background-image: radial-gradient(circle, rgba(18, 18, 18, 0.24) 1.6px, transparent 1.9px); background-size: 12px 12px; background-attachment: fixed;">
+  <div class="min-h-screen bg-[var(--gs-color-background)] text-[var(--gs-color-text)]" style="background-image: radial-gradient(circle, rgba(242,234,217,0.10) 1.6px, transparent 1.9px); background-size: 12px 12px; background-attachment: fixed;">
     <TheHeader />
 
     <main class="mx-auto w-[calc(100%-40px)] max-w-[1200px] pb-16 pt-7">
       <!-- Catalog title -->
       <div class="mb-6">
-        <h1 class="break-words text-2xl font-black text-[#171717]">
+        <h1 class="break-words text-2xl font-black text-[var(--gs-color-text)]">
           {{ catalogTitle }}
         </h1>
       </div>
@@ -17,10 +17,10 @@
         <aside ref="filterPanel" tabindex="-1" class="order-2 min-w-0 space-y-1">
 <!-- 1. Narrow by Price -->
           <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
+            <summary class="block w-full cursor-pointer list-none border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-2 text-[11px] font-black uppercase leading-4 text-[var(--gs-color-text-on-accent)] shadow-[3px_3px_0_var(--gs-color-accent)] transition-all duration-200 hover:bg-[var(--gs-color-accent-hover)] hover:-translate-y-0.5">
               {{ t('narrowByPrice') }}
             </summary>
-            <div class="space-y-3 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
+            <div class="space-y-3 border-x-2 border-b-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-3 text-xs font-semibold text-[var(--gs-color-text-muted)]">
               <div>
                 <div class="mb-2 flex justify-between font-black">
                   <span>{{ t('anyPrice') }}</span>
@@ -32,10 +32,10 @@
                   min="0"
                   max="1000000"
                   step="10000"
-                  class="w-full cursor-pointer accent-[#c62828]"
+                  class="w-full cursor-pointer accent-[var(--gs-color-accent)]"
                   @change="filters.minPrice = ''; filters.maxPrice = sidebarSelections.maxPrice === 1000000 ? '' : String(sidebarSelections.maxPrice); filters.pricePreset = ''; applyFilters()"
                 />
-                <div class="mt-1 flex justify-between text-[10px] text-[#777]">
+                <div class="mt-1 flex justify-between text-[10px] text-[var(--gs-color-text-muted)]">
                   <span>{{ t('free') }}</span>
                   <span>Rp1.000.000+</span>
                 </div>
@@ -43,7 +43,7 @@
 
               <select
                 v-model="filters.pricePreset"
-                class="w-full border-2 border-[#171717] bg-white px-2 py-1.5 text-xs font-bold text-[#171717] outline-none focus:border-[#c62828]"
+                class="w-full border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface-raised)] px-2 py-1.5 text-xs font-bold text-[var(--gs-color-text)] outline-none focus:border-[var(--gs-color-accent)]"
                 @change="applyPricePreset"
               >
                 <option value="">{{ t('allPrices') }}</option>
@@ -56,27 +56,27 @@
               </select>
 
               <label class="flex cursor-pointer items-center gap-2">
-                  <input type="checkbox" v-model="filters.onSale" class="accent-[#c62828]" @change="applyFilters" />
+                  <input type="checkbox" v-model="filters.onSale" class="accent-[var(--gs-color-accent)]" @change="applyFilters" />
                   <span>{{ t('discountsEvents') }}</span>
               </label>
               <label class="flex cursor-pointer items-center gap-2">
-                  <input :checked="filters.priceType === 'paid'" type="checkbox" class="accent-[#c62828]" @change="togglePaid" />
+                  <input :checked="filters.priceType === 'paid'" type="checkbox" class="accent-[var(--gs-color-accent)]" @change="togglePaid" />
                 <span>{{ t('hideFreeItems') }}</span>
               </label>
             </div>
 </details>
 <!-- Rating Filter -->
           <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
+            <summary class="block w-full cursor-pointer list-none border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-2 text-[11px] font-black uppercase leading-4 text-[var(--gs-color-text-on-accent)] shadow-[3px_3px_0_var(--gs-color-accent)] transition-all duration-200 hover:bg-[var(--gs-color-accent-hover)] hover:-translate-y-0.5">
               {{ t('catalog.ratingFilter') }}
             </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
+            <div class="space-y-2 border-x-2 border-b-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-3 text-xs font-semibold text-[var(--gs-color-text-muted)]">
               <label v-for="rating in [4.5, 4.0, 3.5, 3.0, 2.5, 2.0]" :key="rating" class="flex cursor-pointer items-center gap-2">
                 <input
                   type="radio"
                   :value="String(rating)"
                   v-model="filters.minRating"
-                  class="accent-[#c62828]"
+                  class="accent-[var(--gs-color-accent)]"
                   @change="applyFilters"
                 />
                 <span>{{ rating }}+ {{ t('catalog.stars') }}</span>
@@ -86,7 +86,7 @@
                   type="radio"
                   value=""
                   v-model="filters.minRating"
-                  class="accent-[#c62828]"
+                  class="accent-[var(--gs-color-accent)]"
                   @change="applyFilters"
                 />
                 <span>{{ t('catalog.anyRating') }}</span>
@@ -95,17 +95,17 @@
 </details>
 <!-- 3. Narrow by Genre -->
            <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
+            <summary class="block w-full cursor-pointer list-none border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-2 text-[11px] font-black uppercase leading-4 text-[var(--gs-color-text-on-accent)] shadow-[3px_3px_0_var(--gs-color-accent)] transition-all duration-200 hover:bg-[var(--gs-color-accent-hover)] hover:-translate-y-0.5">
               {{ t('narrowByGenre') }}
             </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3">
+            <div class="space-y-2 border-x-2 border-b-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-3">
               <input
                 v-model="sidebarSelections.tagSearch"
                 type="search"
                 :placeholder="t('searchMoreGenres')"
-                class="w-full border-2 border-[#171717] bg-white px-2 py-1.5 text-xs outline-none focus:border-[#c62828]"
+                class="w-full border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface-raised)] px-2 py-1.5 text-xs outline-none focus:border-[var(--gs-color-accent)]"
               />
-              <div class="max-h-64 space-y-2 overflow-y-auto pr-1 text-xs font-semibold text-[#333]">
+              <div class="max-h-64 space-y-2 overflow-y-auto pr-1 text-xs font-semibold text-[var(--gs-color-text-muted)]">
                 <label
                   v-for="genre in genres"
                   v-show="genre.name.toLowerCase().includes(sidebarSelections.tagSearch.toLowerCase()) || optionLabel(genre.slug).toLowerCase().includes(sidebarSelections.tagSearch.toLowerCase())"
@@ -116,7 +116,7 @@
                     type="radio"
                     :value="genre.slug"
                     v-model="filters.genre"
-                    class="accent-[#c62828]"
+                    class="accent-[var(--gs-color-accent)]"
                     @change="applyFilters"
                   />
                   <span>{{ genre.name }}</span>
@@ -126,7 +126,7 @@
                     type="radio"
                     value=""
                     v-model="filters.genre"
-                    class="accent-[#c62828]"
+                    class="accent-[var(--gs-color-accent)]"
                     @change="applyFilters"
                   />
                   <span>{{ t('catalog.allGenres') }}</span>
@@ -136,17 +136,17 @@
           </details>
 <!-- 4. Narrow by Tag -->
           <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
+            <summary class="block w-full cursor-pointer list-none border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-2 text-[11px] font-black uppercase leading-4 text-[var(--gs-color-text-on-accent)] shadow-[3px_3px_0_var(--gs-color-accent)] transition-all duration-200 hover:bg-[var(--gs-color-accent-hover)] hover:-translate-y-0.5">
               {{ t('narrowByTag') }}
             </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3">
+            <div class="space-y-2 border-x-2 border-b-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-3">
               <input
                 v-model="sidebarSelections.tagSearch"
                 type="search"
                 :placeholder="t('searchMoreTags')"
-                class="w-full border-2 border-[#171717] bg-white px-2 py-1.5 text-xs outline-none focus:border-[#c62828]"
+                class="w-full border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface-raised)] px-2 py-1.5 text-xs outline-none focus:border-[var(--gs-color-accent)]"
               />
-              <div class="max-h-64 space-y-2 overflow-y-auto pr-1 text-xs font-semibold text-[#333]">
+              <div class="max-h-64 space-y-2 overflow-y-auto pr-1 text-xs font-semibold text-[var(--gs-color-text-muted)]">
                 <label
                   v-for="tag in tags"
                   v-show="tag.name.toLowerCase().includes(sidebarSelections.tagSearch.toLowerCase()) || optionLabel(tag.slug).toLowerCase().includes(sidebarSelections.tagSearch.toLowerCase())"
@@ -157,7 +157,7 @@
                     type="radio"
                     :value="tag.slug"
                     v-model="filters.tag"
-                    class="accent-[#c62828]"
+                    class="accent-[var(--gs-color-accent)]"
                     @change="applyFilters"
                   />
                   <span>{{ tag.name }}</span>
@@ -167,7 +167,7 @@
                     type="radio"
                     value=""
                     v-model="filters.tag"
-                    class="accent-[#c62828]"
+                    class="accent-[var(--gs-color-accent)]"
                     @change="applyFilters"
                   />
                   <span>{{ t('catalog.allTags') }}</span>
@@ -175,244 +175,12 @@
               </div>
             </div>
            </details>
-           <!-- Non-functional filters (Coming Soon) -->
-           <div v-if="false" class="space-y-1">
-           <!-- 5. Show selected types -->
-           <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              {{ t('showSelectedTypes') }}
-            </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
-              <label
-                v-for="type in ['Games', 'Software', 'Downloadable Content', 'Demos', 'Soundtracks', 'Playtests', 'Videos', 'Mods', 'Hardware']"
-                :key="type"
-                class="flex cursor-pointer items-center gap-2"
-              >
-                <input
-                  v-model="sidebarSelections.types"
-                  type="checkbox"
-                  :value="type"
-                  class="accent-[#c62828]"
-                />
-                <span>{{ optionLabel(type) }}</span>
-              </label>
-            </div>
-          </details>
-<!-- 6. Narrow by number of players -->
-          <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              {{ t('narrowByPlayers') }}
-            </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
-              <label
-                v-for="player in ['Single-player', 'Multi-player', 'PvP', 'Online PvP', 'LAN PvP', 'Shared/Split Screen PvP', 'Co-op', 'Online Co-op', 'LAN Co-op', 'Shared/Split Screen Co-op', 'Shared/Split Screen', 'Cross-Platform Multiplayer']"
-                :key="player"
-                class="flex cursor-pointer items-center gap-2"
-              >
-                <input
-                  v-model="sidebarSelections.players"
-                  type="checkbox"
-                  :value="player"
-                  class="accent-[#c62828]"
-                />
-                <span>{{ optionLabel(player) }}</span>
-              </label>
-            </div>
-          </details>
-<!-- 7. Narrow by feature -->
-          <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              {{ t('narrowByFeature') }}
-            </summary>
-            <div class="max-h-80 space-y-2 overflow-y-auto border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
-              <label
-                v-for="feature in ['Additional High-Quality Audio', 'Steam Achievements', 'Tracked Controller Support', 'Steam Trading Cards', 'Steam Workshop', 'SteamVR Collectibles', 'Steam Cloud', 'Includes Source SDK', 'Remote Play on Phone/Tablet/TV/Together', 'HDR available', 'Family Sharing', 'Steam Timeline']"
-                :key="feature"
-                class="flex cursor-pointer items-start gap-2"
-              >
-                <input
-                  v-model="sidebarSelections.features"
-                  type="checkbox"
-                  :value="feature"
-                  class="mt-0.5 accent-[#c62828]"
-                />
-                <span>{{ optionLabel(feature) }}</span>
-              </label>
-            </div>
-          </details>
-<!-- 8. Narrow by Controller Support -->
-          <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              {{ t('narrowByController') }}
-            </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
-              <label
-                v-for="controller in ['Gamepad Preferred', 'Full Controller Support', 'Xbox Controller Support', 'DualShock Controller Support', 'DualSense Controller Support', 'Steam Input API Support']"
-                :key="controller"
-                class="flex cursor-pointer items-start gap-2"
-              >
-                <input
-                  v-model="sidebarSelections.controller"
-                  type="checkbox"
-                  :value="controller"
-                  class="mt-0.5 accent-[#c62828]"
-                />
-                <span>{{ optionLabel(controller) }}</span>
-              </label>
-            </div>
-          </details>
-<!-- 9. Narrow by accessibility feature -->
-          <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              {{ t('narrowByAccessibility') }}
-            </summary>
-            <div class="max-h-96 space-y-3 overflow-y-auto border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
-              <div>
-                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">{{ t('catalog.accessibility.gameplay') }}</h3>
-                <label v-for="item in ['Adjustable Difficulty', 'Save Anytime']" :key="item" class="mb-2 flex cursor-pointer items-start gap-2">
-                  <input v-model="sidebarSelections.accessibility" type="checkbox" :value="item" class="mt-0.5 accent-[#c62828]" />
-                  <span>{{ optionLabel(item) }}</span>
-                </label>
-              </div>
-              <div>
-                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">{{ t('catalog.accessibility.visual') }}</h3>
-                <label v-for="item in ['Adjustable Text Size', 'Subtitle Options', 'Captions', 'Color Alternatives', 'Camera Comfort', 'Playable without Vision', 'Contrast Controls']" :key="item" class="mb-2 flex cursor-pointer items-start gap-2">
-                  <input v-model="sidebarSelections.accessibility" type="checkbox" :value="item" class="mt-0.5 accent-[#c62828]" />
-                  <span>{{ optionLabel(item) }}</span>
-                </label>
-              </div>
-              <div>
-                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">{{ t('catalog.accessibility.audio') }}</h3>
-                <label v-for="item in ['Custom Volume Controls', 'Stereo Sound', 'Surround Sound', 'Narrated Game Menus']" :key="item" class="mb-2 flex cursor-pointer items-start gap-2">
-                  <input v-model="sidebarSelections.accessibility" type="checkbox" :value="item" class="mt-0.5 accent-[#c62828]" />
-                  <span>{{ optionLabel(item) }}</span>
-                </label>
-              </div>
-              <div>
-                <h3 class="mb-2 border-b border-[#ddd5c8] pb-1 font-black text-[#c62828]">{{ t('catalog.accessibility.input') }}</h3>
-                <label v-for="item in ['Playable without Timed Input', 'Keyboard Only Option', 'Mouse Only Option', 'Touch Only Option', 'Chat Speech-to-text', 'Chat Text-to-speech', 'Playable at Your Own Pace']" :key="item" class="mb-2 flex cursor-pointer items-start gap-2">
-                  <input v-model="sidebarSelections.accessibility" type="checkbox" :value="item" class="mt-0.5 accent-[#c62828]" />
-                  <span>{{ optionLabel(item) }}</span>
-                </label>
-              </div>
-            </div>
-          </details>
-<!-- 10. Narrow by Deck Compatibility -->
-          <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              {{ t('narrowByDeck') }}
-            </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
-              <label
-                v-for="status in ['Verified', 'Playable']"
-                :key="status"
-                class="flex cursor-pointer items-center gap-2"
-              >
-                <input
-                  v-model="sidebarSelections.deck"
-                  type="checkbox"
-                  :value="status"
-                  class="accent-[#c62828]"
-                />
-                <span>{{ optionLabel(status) }}</span>
-              </label>
-              <NuxtLink to="/deck-compatibility" class="inline-block border-b border-[#c62828] font-black text-[#c62828] hover:text-[#171717]">{{ t('learnMore') }}</NuxtLink>
-            </div>
-          </details>
-<!-- 11. Narrow by VR Support -->
-          <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              {{ t('narrowByVR') }}
-            </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
-              <label
-                v-for="support in ['VR Only', 'VR Supported']"
-                :key="support"
-                class="flex cursor-pointer items-center gap-2"
-              >
-                <input
-                  v-model="sidebarSelections.vr"
-                  type="checkbox"
-                  :value="support"
-                  class="accent-[#c62828]"
-                />
-                <span>{{ optionLabel(support) }}</span>
-              </label>
-            </div>
-           </details>
-           </div>
-           <!-- 12. Narrow by Platform -->
-           <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              {{ t('narrowByOS') }}
-            </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3 text-xs font-semibold text-[#333]">
-              <label
-                v-for="platform in platforms"
-                :key="platform"
-                class="flex cursor-pointer items-center gap-2"
-              >
-                <input
-                  type="radio"
-                  :value="platform"
-                  v-model="filters.platform"
-                  class="accent-[#c62828]"
-                  @change="applyFilters"
-                />
-                <span>{{ platformLabel(platform) }}</span>
-              </label>
-              <label class="flex cursor-pointer items-center gap-2">
-                <input
-                  type="radio"
-                  value=""
-                  v-model="filters.platform"
-                  class="accent-[#c62828]"
-                  @change="applyFilters"
-                />
-                <span>{{ t('catalog.allPlatforms') }}</span>
-              </label>
-            </div>
-           </details>
-           <!-- Non-functional filters (Coming Soon) -->
-           <div v-if="false" class="space-y-1">
-           <!-- 13. Show selected languages -->
-           <details class="sidebar-accordion group" open>
-            <summary class="block w-full cursor-pointer list-none border-2 border-[#171717] bg-[#c62828] px-2 py-2 text-[11px] font-black uppercase leading-4 text-white shadow-[3px_3px_0_#171717] transition-colors duration-200 hover:bg-[#a91f28]">
-              {{ t('showSelectedLanguages') }}
-            </summary>
-            <div class="space-y-2 border-x-2 border-b-2 border-[#171717] bg-[#fffdf8] px-2 py-3">
-              <input
-                v-model="sidebarSelections.languageSearch"
-                type="search"
-                :placeholder="t('searchMoreLanguages')"
-                class="w-full border-2 border-[#171717] bg-white px-2 py-1.5 text-xs outline-none focus:border-[#c62828]"
-              />
-              <div class="max-h-64 space-y-2 overflow-y-auto pr-1 text-xs font-semibold text-[#333]">
-                <label
-                  v-for="language in ['English', 'Simplified Chinese', 'Traditional Chinese', 'Japanese', 'Korean', 'Thai', 'Arabic', 'Indonesian', 'Malay', 'Bulgarian', 'Czech', 'Danish', 'German', 'Spanish - Spain', 'Spanish - Latin America', 'Greek']"
-                  v-show="language.toLowerCase().includes(sidebarSelections.languageSearch.toLowerCase()) || optionLabel(language).toLowerCase().includes(sidebarSelections.languageSearch.toLowerCase())"
-                  :key="language"
-                  class="flex cursor-pointer items-center gap-2"
-                >
-                  <input
-                    v-model="sidebarSelections.languages"
-                    type="checkbox"
-                    :value="language"
-                    class="accent-[#c62828]"
-                  />
-                  <span>{{ optionLabel(language) }}</span>
-                </label>
-              </div>
-              <NuxtLink to="/language-preferences" class="inline-block border-b border-[#c62828] text-xs font-black text-[#c62828] hover:text-[#171717]">{{ t('manageLanguagePreferences') }}</NuxtLink>
-            </div>
-            </details>
-           </div>
-          </aside>
+           </aside>
 
         <!-- Game catalog -->
         <section class="order-1 min-w-0">
       <!-- Search and sorting -->
-      <div class="mb-3 store-game-search-bar flex items-center gap-2 border-2 border-[#171717] bg-[#e8dfd1] p-2 shadow-[4px_4px_0_#171717]">
+      <div class="mb-3 store-game-search-bar flex items-center gap-2 border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] p-2 shadow-[4px_4px_0_var(--gs-color-accent)]">
         <form
           class="flex min-w-0 flex-1 items-center gap-1.5"
           @submit.prevent="applyFilters"
@@ -421,26 +189,23 @@
             v-model="searchInput"
             type="search"
             :placeholder="t('catalog.searchPlaceholder')"
-            class="w-[34%] min-w-0 flex-none border-2 border-[#171717] bg-white px-2 py-1.5 text-xs font-semibold text-[#171717] outline-none placeholder:text-[#888] focus:border-[#c62828]"
+            class="w-[34%] min-w-0 flex-none border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface-raised)] px-2 py-1.5 text-xs font-semibold text-[var(--gs-color-text)] outline-none placeholder:text-[var(--gs-color-text-muted)] focus:border-[var(--gs-color-accent)]"
           />
 
-          <button
-            type="submit"
-            class="border-2 border-[#171717] bg-[#c62828] px-4 py-1.5 text-[10px] font-black uppercase text-white shadow-[2px_2px_0_#171717] transition hover:translate-x-[2px] hover:translate-y-[2px] hover:bg-[#171717] hover:shadow-none"
-          >
+          <ComicButton type="submit" variant="primary" size="sm">
             {{ t('catalog.search') }}
-          </button>
+          </ComicButton>
         </form>
 
         <div class="flex flex-none items-center gap-1.5">
-          <label for="game-sort" class="whitespace-nowrap text-[10px] font-black uppercase text-[#171717]">
+          <label for="game-sort" class="whitespace-nowrap text-[10px] font-black uppercase text-[var(--gs-color-text)]">
             {{ t('catalog.sortBy') }}
           </label>
 
 <select
             id="game-sort"
             v-model="filters.sort"
-            class="border-2 border-[#171717] bg-white px-2 py-1.5 text-[10px] font-bold text-[#171717] outline-none focus:border-[#c62828]"
+            class="border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface-raised)] px-2 py-1.5 text-[10px] font-bold text-[var(--gs-color-text)] outline-none focus:border-[var(--gs-color-accent)]"
             @change="applyFilters"
           >
             <option value="latest">{{ t('header.newReleases') }}</option>
@@ -455,8 +220,8 @@
 
       <!-- Search results information -->
       <div class="mb-5 flex items-stretch gap-1.5">
-        <div class="flex min-w-0 flex-1 items-center border-2 border-[#171717] bg-[#fffdf8] px-3 py-2 shadow-[3px_3px_0_#171717]">
-          <p class="text-[13px] font-semibold leading-5 text-[#333]">
+        <div class="flex min-w-0 flex-1 items-center border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-3 py-2 shadow-[3px_3px_0_var(--gs-color-accent)]">
+          <p class="text-[13px] font-semibold leading-5 text-[var(--gs-color-text-muted)]">
               <span aria-live="polite">{{ loading ? t('genres.loading') : errorMessage ? '—' : t('catalog.resultsSummary').replace('{count}', formatNumber(pagination.total)) }}</span>
           </p>
         </div>
@@ -466,7 +231,7 @@
             :aria-label="t('catalog.searchSettings')"
             @click="filterPanel?.focus()"
           :title="t('catalog.searchSettings')"
-          class="flex w-12 shrink-0 self-stretch items-center justify-center border-2 border-[#171717] bg-[#e8dfd1] text-[#171717] shadow-[3px_3px_0_#171717] transition hover:bg-[#c62828] hover:text-white"
+          class="flex w-12 shrink-0 self-stretch items-center justify-center border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] text-[var(--gs-color-text)] shadow-[3px_3px_0_var(--gs-color-accent)] transition hover:bg-[var(--gs-color-accent-hover)] hover:text-[var(--gs-color-text-on-accent)]"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5">
             <circle cx="12" cy="12" r="3" />
@@ -480,60 +245,56 @@
           v-if="filters.genre || filters.tag || filters.priceType || filters.minPrice || filters.maxPrice || filters.minRating || filters.onSale || filters.platform || route.query.q"
             class="mb-4 flex flex-wrap items-center gap-2 text-xs"
           >
-        <span class="font-bold text-[#555]">{{ t('catalog.activeFilters') }}</span>
+        <span class="font-bold text-[var(--gs-color-text-muted)]">{{ t('catalog.activeFilters') }}</span>
         <span v-if="route.query.q" class="break-all">{{ route.query.q }}</span>
         <span v-if="filters.minPrice">≥ {{ formatRupiah(Number(filters.minPrice)) }}</span>
         <span v-if="filters.maxPrice">≤ {{ formatRupiah(Number(filters.maxPrice)) }}</span>
 
             <span
               v-if="filters.genre"
-              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+              class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
             >
               {{ genres.find(g => g.slug === filters.genre)?.name || filters.genre }}
             </span>
 
             <span
               v-if="filters.tag"
-              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+              class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
             >
               {{ tags.find(t => t.slug === filters.tag)?.name || filters.tag }}
             </span>
 
             <span
               v-if="filters.priceType"
-              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+              class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
             >
               {{ filters.priceType === 'free' ? t('catalog.freeGames') : t('paidGames') }}
             </span>
 
             <span
               v-if="filters.onSale"
-              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+              class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
             >
               {{ t('catalog.onSale') }}
             </span>
 
             <span
               v-if="filters.minRating"
-              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+              class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
             >
               {{ filters.minRating }}+ {{ t('catalog.stars') }}
             </span>
 
             <span
               v-if="filters.platform"
-              class="border border-[#171717] bg-[#f3d7d7] px-2 py-1 font-bold text-[#9f1717] shadow-[2px_2px_0_#171717]"
+              class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
             >
               {{ platformLabel(filters.platform) }}
             </span>
 
-            <button
-              type="button"
-              class="font-bold text-[#9f1717] underline hover:text-[#171717]"
-              @click="resetFilters"
-            >
+            <ComicButton variant="ghost" size="sm" @click="resetFilters">
               {{ t('catalog.clearAll') }}
-            </button>
+            </ComicButton>
           </div>
 
           <!-- Loading -->
@@ -544,12 +305,12 @@
             <div
               v-for="n in 8"
               :key="n"
-              class="animate-pulse flex gap-3 border-2 border-[#171717] bg-[#fffdf8] p-3"
+              class="animate-pulse flex gap-3 border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] p-3"
             >
-              <div class="aspect-video w-1/3 max-w-[184px] bg-stone-200"></div>
+              <div class="aspect-video w-1/3 max-w-[184px] bg-[var(--gs-color-surface-muted)]"></div>
               <div class="flex-1 space-y-2 p-3">
-                <div class="h-3 rounded bg-stone-200"></div>
-                <div class="h-2 w-2/3 rounded bg-stone-200"></div>
+                <div class="h-3 rounded bg-[var(--gs-color-surface-muted)]"></div>
+                <div class="h-2 w-2/3 rounded bg-[var(--gs-color-surface-muted)]"></div>
               </div>
             </div>
           </div>
@@ -559,17 +320,17 @@
             v-else-if="errorMessage"
             class="gs-error text-center" role="alert"
           >
-            <p class="font-bold text-red-700">
+            <p class="font-bold text-[var(--gs-color-accent)]">
               {{ t('catalog.failedToLoad') }}
             </p>
 
-            <p class="mt-2 text-sm font-semibold text-[#666]">
+            <p class="mt-2 text-sm font-semibold text-[var(--gs-color-text-muted)]">
               {{ errorMessage }}
             </p>
 
             <button
               type="button"
-              class="mt-5 bg-[#c62828] px-5 py-2 text-sm font-bold text-white hover:bg-[#171717]"
+              class="mt-5 bg-[var(--gs-color-accent)] px-5 py-2 text-sm font-bold text-[var(--gs-color-text-on-accent)] hover:bg-[var(--gs-color-accent-hover)]"
               @click="loadGames"
             >
               {{ t('catalog.tryAgain') }}
@@ -584,10 +345,10 @@
             <div v-for="game in games" :key="game.id" class="relative min-w-0">
             <NuxtLink
               :to="`/games/${game.slug}`"
-              class="group relative z-0 flex min-w-0 flex-col gap-3 overflow-visible border-2 border-[#171717] bg-[#fffdf8] p-3 shadow-[3px_3px_0_#171717] transition-all duration-200 hover:z-50 hover:-translate-x-1 hover:-translate-y-1 hover:bg-[#f3e8df] hover:shadow-[7px_7px_0_#c62828] sm:flex-row sm:items-center sm:gap-4" @mouseenter="startGameHover(game)" @mouseleave="stopGameHover"
+              class="group relative z-0 flex min-w-0 flex-col gap-3 overflow-visible border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] p-3 shadow-[3px_3px_0_var(--gs-color-accent)] transition-all duration-200 hover:z-50 hover:-translate-x-1 hover:-translate-y-1 hover:bg-[var(--gs-color-surface)] hover:shadow-[7px_7px_0_var(--gs-color-accent)] sm:flex-row sm:items-center sm:gap-4" @mouseenter="startGameHover(game)" @mouseleave="stopGameHover"
             >
               <!-- Game image -->
-              <div class="relative aspect-video w-full shrink-0 overflow-hidden border-2 border-[#171717] bg-[#e8dfd1] sm:w-[184px]">
+              <div class="relative aspect-video w-full shrink-0 overflow-hidden border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] sm:w-[184px]">
                 <img
                   v-if="game.cover_image_url"
                   :src="game.cover_image_url"
@@ -597,14 +358,14 @@
                 />
                 <div
                   v-else
-                  class="flex h-full items-center justify-center bg-[#e8dfd1] px-3 text-center text-sm font-black text-[#171717]"
+                  class="flex h-full items-center justify-center bg-[var(--gs-color-surface)] px-3 text-center text-sm font-black text-[var(--gs-color-text)]"
                 >
                   {{ game.name }}
                 </div>
 
                 <span
                   v-if="!game.is_free && game.discount_price > 0 && game.discount_price < game.price"
-                  class="absolute right-1.5 top-1.5 border-2 border-[#171717] bg-[#c62828] px-2 py-1 text-xs font-black text-white shadow-[2px_2px_0_#171717]"
+                  class="absolute right-1.5 top-1.5 border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-1 text-xs font-black text-[var(--gs-color-text-on-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
                 >
                   -{{ calcDiscountPercent(game.price, game.discount_price) }}%
                 </span>
@@ -613,20 +374,20 @@
               <!-- Game hover popup -->
               <div
                 v-if="hoveredGameId === game.id"
-                class="absolute left-[calc(100%+12px)] top-0 z-[100] hidden w-[240px] lg:block border-2 border-[#171717] bg-[#fffdf8] p-3 text-[#171717] shadow-[5px_5px_0_#c62828]"
+                class="absolute left-[calc(100%+12px)] top-0 z-[100] hidden w-[240px] lg:block border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] p-3 text-[var(--gs-color-text)] shadow-[5px_5px_0_var(--gs-color-accent)]"
               >
-                <span class="absolute right-full top-8 h-0 w-0 border-y-[11px] border-y-transparent border-r-[12px] border-r-[#171717]"></span>
-                <span class="absolute right-full top-[33px] h-0 w-0 border-y-[8px] border-y-transparent border-r-[9px] border-r-[#fffdf8]"></span>
-                <h3 class="text-base font-black leading-tight text-[#171717]">
+                <span class="absolute right-full top-8 h-0 w-0 border-y-[11px] border-y-transparent border-r-[12px] border-r-[var(--gs-color-border)]"></span>
+                <span class="absolute right-full top-[33px] h-0 w-0 border-y-[8px] border-y-transparent border-r-[9px] border-r-[var(--gs-color-surface)]"></span>
+                <h3 class="text-base font-black leading-tight text-[var(--gs-color-text)]">
                   {{ game.name }}
                 </h3>
 
-                <p class="mt-1 text-[11px] font-semibold text-[#666]">
+                <p class="mt-1 text-[11px] font-semibold text-[var(--gs-color-text-muted)]">
                   {{ t('catalog.releaseDateLabel') }}
                   {{ game.release_date ? formatReleaseDate(game.release_date) : t('catalog.comingSoon') }}
                 </p>
 
-                <div class="mt-3 aspect-video w-full overflow-hidden border-2 border-[#171717] bg-[#e8dfd1]">
+                <div class="mt-3 aspect-video w-full overflow-hidden border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)]">
                   <img
                     v-if="getActiveScreenshot(game)"
                     :key="getActiveScreenshot(game)?.id"
@@ -636,34 +397,34 @@
                   />
                   <div
                     v-else
-                    class="flex h-full items-center justify-center px-4 text-center text-xs text-[#526779]"
+                    class="flex h-full items-center justify-center px-4 text-center text-xs text-[var(--gs-color-text-muted)]"
                   >
                     {{ t('catalog.noScreenshots') }}
                   </div>
                 </div>
 
-                <div class="mt-3 border-2 border-[#171717] bg-[#f3e8df] px-3 py-2">
-                  <p class="text-[11px] font-semibold text-[#526779]">
+                <div class="mt-3 border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-3 py-2">
+                  <p class="text-[11px] font-semibold text-[var(--gs-color-text-muted)]">
                     {{ t('userReviews') }}:
                   </p>
 
                   <p
                     v-if="game.rating_count > 0"
-                    class="mt-1 text-sm font-black text-[#28733b]"
+                    class="mt-1 text-sm font-black text-[var(--gs-color-accent)]"
                   >
                     {{ formatRating(game.rating_average, game.rating_count) }}
-                    <span class="font-normal text-[#526779]">
+                    <span class="font-normal text-[var(--gs-color-text-muted)]">
                     ({{ formatNumber(game.rating_count) }} {{ t('reviews') }})
                     </span>
                   </p>
 
-                  <p v-else class="mt-1 text-sm font-semibold text-[#526779]">
+                  <p v-else class="mt-1 text-sm font-semibold text-[var(--gs-color-text-muted)]">
                     {{ t('noUserReviews') }}
                   </p>
                 </div>
 
                 <div class="mt-3">
-                  <p class="mb-2 text-[11px] font-semibold text-[#526779]">
+                  <p class="mb-2 text-[11px] font-semibold text-[var(--gs-color-text-muted)]">
                     {{ t('catalog.userTagsLabel') }}
                   </p>
 
@@ -671,13 +432,13 @@
                     <span
                       v-for="tag in game.tags"
                       :key="tag.id"
-                      class="border border-[#171717] bg-[#e8dfd1] px-2 py-1 text-[11px] font-bold text-[#171717]"
+                      class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 text-[11px] font-bold text-[var(--gs-color-text)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
                     >
                       {{ tag.name }}
                     </span>
                   </div>
 
-                  <p v-else class="text-[11px] text-[#526779]">
+                  <p v-else class="text-[11px] text-[var(--gs-color-text-muted)]">
                     {{ t('noTags') }}
                   </p>
                 </div>
@@ -686,7 +447,7 @@
               <!-- Game details -->
               <div class="flex min-w-0 flex-1 flex-col justify-between gap-4">
                 <div class="min-w-0">
-                  <h3 class="line-clamp-1 text-base font-black text-[#171717] group-hover:text-[#c62828]">
+                  <h3 class="line-clamp-1 text-base font-black text-[var(--gs-color-text)] group-hover:text-[var(--gs-color-accent)]">
                     {{ game.name }}
                   </h3>
 
@@ -694,7 +455,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-end gap-2">
-                  <div class="min-w-0 flex-auto flex flex-wrap items-center gap-3 text-xs font-semibold text-[#666]">
+                  <div class="min-w-0 flex-auto flex flex-wrap items-center gap-3 text-xs font-semibold text-[var(--gs-color-text-muted)]">
                     <div class="flex flex-wrap items-center gap-2">
                       <span
                         v-for="platform in (game.platforms || [])"
@@ -726,14 +487,14 @@
                       v-else-if="game.discount_price > 0 && game.discount_price < game.price"
                       class="flex items-center gap-2"
                     >
-                      <span class="border border-[#171717] bg-[#c62828] px-2 py-1.5 text-xs font-black text-white shadow-[2px_2px_0_#171717]">
+                      <span class="border border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-1.5 text-xs font-black text-[var(--gs-color-text-on-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]">
                         -{{ calcDiscountPercent(game.price, game.discount_price) }}%
                       </span>
                       <span class="flex flex-col items-end">
-                        <del class="text-[11px] font-semibold text-[#888]">
+                        <del class="text-[11px] font-semibold text-[var(--gs-color-text-muted)]">
                           {{ formatRupiah(game.price) }}
                         </del>
-                        <strong class="text-sm font-black text-[#171717]">
+                        <strong class="text-sm font-black text-[var(--gs-color-text)]">
                           {{ formatRupiah(game.discount_price) }}
                         </strong>
                       </span>
@@ -741,7 +502,7 @@
 
                     <span
                       v-else
-                      class="text-sm font-black text-[#171717]"
+                      class="text-sm font-black text-[var(--gs-color-text)]"
                     >
                       {{ formatRupiah(game.price) }}
                     </span>
@@ -749,10 +510,10 @@
                 </div>
               </div>
               </NuxtLink>
-              <div v-if="game.is_owned" class="absolute top-4 right-4 z-[51] bg-[#28733b] px-2 py-1 text-xs font-black text-white border-2 border-black shadow-[2px_2px_0_black]">
+              <div v-if="game.is_owned" class="absolute top-4 right-4 z-[51] bg-[var(--gs-color-accent)] px-2 py-1 text-xs font-black text-[var(--gs-color-text-on-accent)] border-2 border-[var(--gs-color-text)] shadow-[2px_2px_0_var(--gs-color-text)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]">
                 {{ t('owned') }}
               </div>
-              <button type="button" class="absolute top-4 left-4 z-[51] h-9 w-9 border-2 border-black bg-white text-xl text-red-700"
+              <button type="button" class="absolute top-4 left-4 z-[51] h-9 w-9 border-2 border-[var(--gs-color-text)] bg-[var(--gs-color-surface-raised)] text-xl text-[var(--gs-color-accent)] transition-transform duration-200 hover:-translate-y-0.5"
                :disabled="wishlistStore.isLoading || wishlistStore.pending"
                :aria-label="`${wishlistStore.isInWishlist(game.id) ? t('gameDetail.onWishlist') : t('gameDetail.addToWishlist')} · ${game.name}`"
                :aria-pressed="wishlistStore.isInWishlist(game.id)" @click.stop.prevent="wishlistStore.toggleWishlist(game)">
@@ -763,10 +524,10 @@
           <!-- Empty -->
           <div
             v-else
-            class="border-2 border-[#171717] bg-[#fffdf8] px-5 py-16 text-center shadow-[4px_4px_0_#171717]"
+            class="border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-5 py-16 text-center shadow-[4px_4px_0_var(--gs-color-accent)]"
           >
             <svg
-              class="mx-auto mb-4 h-12 w-12 text-[#c62828]"
+              class="mx-auto mb-4 h-12 w-12 text-[var(--gs-color-accent)]"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -776,26 +537,22 @@
               <path d="m20 20-4-4" />
             </svg>
 
-            <h3 class="text-lg font-black text-[#171717]">
+            <h3 class="text-lg font-black text-[var(--gs-color-text)]">
               {{ t('catalog.noGamesFound') }}
             </h3>
 
-            <p class="mt-2 text-sm font-semibold text-[#666]">
+            <p class="mt-2 text-sm font-semibold text-[var(--gs-color-text-muted)]">
               {{ t('catalog.noGamesHint') }}
             </p>
 
-            <button
-              type="button"
-              class="mt-5 border-2 border-[#171717] bg-[#c62828] px-4 py-2 text-sm font-black text-white shadow-[3px_3px_0_#171717] hover:bg-[#171717] hover:shadow-none"
-              @click="resetFilters"
-            >
+            <ComicButton variant="primary" class="mt-5" @click="resetFilters">
               {{ t('catalog.clearFilters') }}
-            </button>
+            </ComicButton>
           </div>
           <nav v-if="!loading && !errorMessage && pagination.totalPages > 1" class="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm">
-            <button class="border-2 border-black bg-white px-3 py-2" :disabled="pagination.page <= 1" @click="changePage(pagination.page - 1)">{{ t('adminGames.previous') }}</button>
+            <ComicButton variant="cream" size="sm" :disabled="pagination.page <= 1" @click="changePage(pagination.page - 1)">{{ t('adminGames.previous') }}</ComicButton>
             {{ t('adminGames.page').replace('{page}', formatNumber(pagination.page)).replace('{total}', formatNumber(pagination.totalPages)) }}
-            <button class="border-2 border-black bg-white px-3 py-2" :disabled="pagination.page >= pagination.totalPages" @click="changePage(pagination.page + 1)">{{ t('adminGames.next') }}</button>
+            <ComicButton variant="primary" size="sm" :disabled="pagination.page >= pagination.totalPages" @click="changePage(pagination.page + 1)">{{ t('adminGames.next') }}</ComicButton>
           </nav>
 
         </section>
@@ -815,15 +572,22 @@
 
 /* Tampilan label game gratis, disamakan dengan homepage */
 .catalog-free-price {
+  border-radius: var(--gs-radius-chip, var(--gs-radius-btn));
   display: inline-flex;
   align-items: center;
   width: fit-content;
   padding: 4px 6px;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 600;
 }
+/* Keadaan terpilih filter sidebar (visual saja, tanpa mengubah filter/event) */
+.sidebar-accordion label:has(> input:checked) {
+  color: var(--gs-color-accent);
+  font-weight: 800;
+}
+
 /* Animasi buka-tutup accordion sidebar */
 .sidebar-accordion {
   interpolate-size: allow-keywords;
@@ -867,6 +631,7 @@
 </style>
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 interface Genre {
   id: number

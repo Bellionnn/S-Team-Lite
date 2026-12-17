@@ -1,22 +1,22 @@
-<template>
-  <div class="min-h-screen bg-[#f4f5f8] flex flex-col justify-between">
+﻿<template>
+  <div class="min-h-screen bg-gs-background flex flex-col justify-between">
     <TheHeader />
 
     <main class="w-full px-4 sm:px-6 lg:px-10 py-8 flex-1 space-y-6">
       <!-- Breadcrumb -->
-      <nav class="flex items-center space-x-2 text-xs text-gray-500">
-        <NuxtLink to="/" class="hover:text-[#233a95]">{{ t('footer.home') }}</NuxtLink>
+      <nav class="flex items-center space-x-2 text-xs text-gs-text-muted">
+        <NuxtLink to="/" class="hover:text-gs-accent">{{ t('footer.home') }}</NuxtLink>
         <span>/</span>
-        <NuxtLink to="/cart" class="hover:text-[#233a95]">{{ t('checkout.breadcrumbCart') }}</NuxtLink>
+        <NuxtLink to="/cart" class="hover:text-gs-accent">{{ t('checkout.breadcrumbCart') }}</NuxtLink>
         <span>/</span>
-        <span class="text-gray-900 font-medium">{{ t('checkout.breadcrumbCheckout') }}</span>
+        <span class="text-gs-text font-medium">{{ t('checkout.breadcrumbCheckout') }}</span>
       </nav>
 
       <!-- 1. Delivery & Shipping Address -->
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-        <div class="h-1 bg-[#233a95]"></div>
+      <div class="bg-gs-surface-raised rounded-none shadow-gs-card border border-gs-border overflow-hidden">
+        <div class="h-1 bg-gs-accent"></div>
         <div class="p-6">
-          <div class="flex items-center gap-2 text-[#233a95] font-extrabold text-sm mb-4">
+          <div class="flex items-center gap-2 text-gs-accent font-extrabold text-sm mb-4">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
@@ -26,39 +26,39 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div>
-              <label class="block text-gray-700 font-bold mb-1">{{ t('checkout.recipientName') }}</label>
+              <label class="block text-gs-text font-bold mb-1">{{ t('checkout.recipientName') }}</label>
               <input
                 v-model="customerName"
                 type="text"
                 :placeholder="t('checkout.recipientNamePlaceholder')"
-                class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
+                class="w-full px-3.5 py-2 border border-gs-border rounded bg-gs-surface-raised focus:outline-none focus:border-gs-accent"
               />
             </div>
             <div>
-              <label class="block text-gray-700 font-bold mb-1">{{ t('checkout.phone') }}</label>
+              <label class="block text-gs-text font-bold mb-1">{{ t('checkout.phone') }}</label>
               <input
                 v-model="customerPhone"
                 type="text"
                 :placeholder="t('checkout.phonePlaceholder')"
-                class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
+                class="w-full px-3.5 py-2 border border-gs-border rounded bg-gs-surface-raised focus:outline-none focus:border-gs-accent"
               />
             </div>
             <div class="md:col-span-2">
-              <label class="block text-gray-700 font-bold mb-1">{{ t('checkout.address') }}</label>
+              <label class="block text-gs-text font-bold mb-1">{{ t('checkout.address') }}</label>
               <textarea
                 v-model="shippingAddress"
                 rows="2"
                 :placeholder="t('checkout.addressPlaceholder')"
-                class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
+                class="w-full px-3.5 py-2 border border-gs-border rounded bg-gs-surface-raised focus:outline-none focus:border-gs-accent"
               ></textarea>
             </div>
             <div class="md:col-span-2">
-              <label class="block text-gray-700 font-bold mb-1">{{ t('checkout.notes') }}</label>
+              <label class="block text-gs-text font-bold mb-1">{{ t('checkout.notes') }}</label>
               <input
                 v-model="notes"
                 type="text"
                 :placeholder="t('checkout.notesPlaceholder')"
-                class="w-full px-3.5 py-2 border border-gray-300 rounded focus:outline-none focus:border-[#233a95]"
+                class="w-full px-3.5 py-2 border border-gs-border rounded bg-gs-surface-raised focus:outline-none focus:border-gs-accent"
               />
             </div>
           </div>
@@ -66,17 +66,17 @@
       </div>
 
       <!-- 2. Products Ordered Summary -->
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <h2 class="font-extrabold text-gray-900 text-sm mb-4 uppercase tracking-wider">{{ t('checkout.reviewItems') }}</h2>
+      <div class="bg-gs-surface-raised rounded-none shadow-gs-card border border-gs-border p-6">
+        <h2 class="font-extrabold text-gs-text text-sm mb-4 uppercase tracking-wider">{{ t('checkout.reviewItems') }}</h2>
 
-        <div class="divide-y divide-gray-100 text-xs">
+        <div class="divide-y divide-gs-border text-xs">
           <div
             v-for="item in cartStore.items"
             :key="item.id"
             class="py-3 flex items-center justify-between gap-4"
           >
             <div class="flex items-center gap-3">
-              <div class="w-14 h-14 rounded border border-gray-200 bg-white p-1 flex-shrink-0 flex items-center justify-center">
+              <div class="w-14 h-14 rounded border border-gs-border bg-gs-surface-raised p-1 flex-shrink-0 flex items-center justify-center">
                 <img
                   :src="item.product.image_url"
                   :alt="item.product.name"
@@ -85,12 +85,12 @@
                 />
               </div>
               <div>
-                <p class="font-bold text-gray-800 text-sm">{{ item.product.name }}</p>
-                <p class="text-gray-400 text-[11px]">{{ t('checkout.qty') }} {{ item.quantity }} x {{ formatRupiah(item.product.discount_price > 0 ? item.product.discount_price : item.product.price) }}</p>
+                <p class="font-bold text-gs-text text-sm">{{ item.product.name }}</p>
+                <p class="text-gs-text-muted text-[11px]">{{ t('checkout.qty') }} {{ item.quantity }} x {{ formatRupiah(item.product.discount_price > 0 ? item.product.discount_price : item.product.price) }}</p>
               </div>
             </div>
 
-            <div class="font-extrabold text-gray-900 text-sm">
+            <div class="font-extrabold text-gs-text text-sm">
               {{ formatRupiah((item.product.discount_price > 0 ? item.product.discount_price : item.product.price) * item.quantity) }}
             </div>
           </div>
@@ -100,51 +100,51 @@
       <!-- 3. Shipping Courier & Payment Methods -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- Courier -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h3 class="font-extrabold text-gray-900 text-xs uppercase tracking-wider mb-4">{{ t('checkout.chooseCourier') }}</h3>
+        <div class="bg-gs-surface-raised rounded-none shadow-gs-card border border-gs-border p-6">
+          <h3 class="font-extrabold text-gs-text text-xs uppercase tracking-wider mb-4">{{ t('checkout.chooseCourier') }}</h3>
           <div class="space-y-3 text-xs">
             <label
               v-for="c in courierOptions"
               :key="c.id"
-              class="flex items-center justify-between p-3 border rounded-lg cursor-pointer hover:bg-blue-50/40 transition"
-              :class="selectedCourier === c.name ? 'border-[#233a95] bg-blue-50/30' : 'border-gray-200'"
+              class="flex items-center justify-between p-3 border rounded-none cursor-pointer hover:bg-gs-background/40 transition"
+              :class="selectedCourier === c.name ? 'border-gs-accent bg-gs-surface/30' : 'border-gs-border'"
             >
               <div class="flex items-center gap-3">
                 <input
                   type="radio"
                   v-model="selectedCourier"
                   :value="c.name"
-                  class="text-[#233a95] focus:ring-[#233a95]"
+                  class="text-gs-accent focus:ring-gs-accent"
                 />
                 <div>
-                  <span class="font-bold text-gray-800 block">{{ c.label }}</span>
-                  <span class="text-gray-400 text-[11px]">{{ t('checkout.estDelivery') }} {{ c.eta }}</span>
+                  <span class="font-bold text-gs-text block">{{ c.label }}</span>
+                  <span class="text-gs-text-muted text-[11px]">{{ t('checkout.estDelivery') }} {{ c.eta }}</span>
                 </div>
               </div>
-              <span class="font-bold text-[#233a95]">{{ formatRupiah(c.cost) }}</span>
+              <span class="font-bold text-gs-accent">{{ formatRupiah(c.cost) }}</span>
             </label>
           </div>
         </div>
 
         <!-- Payment Method -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <h3 class="font-extrabold text-gray-900 text-xs uppercase tracking-wider mb-4">{{ t('checkout.choosePayment') }}</h3>
+        <div class="bg-gs-surface-raised rounded-none shadow-gs-card border border-gs-border p-6">
+          <h3 class="font-extrabold text-gs-text text-xs uppercase tracking-wider mb-4">{{ t('checkout.choosePayment') }}</h3>
           <div class="space-y-3 text-xs">
             <label
               v-for="p in paymentMethods"
               :key="p.id"
-              class="flex items-start gap-3 p-3 border rounded-lg cursor-pointer hover:bg-blue-50/40 transition"
-              :class="selectedPayment === p.name ? 'border-[#233a95] bg-blue-50/30' : 'border-gray-200'"
+              class="flex items-start gap-3 p-3 border rounded-none cursor-pointer hover:bg-gs-background/40 transition"
+              :class="selectedPayment === p.name ? 'border-gs-accent bg-gs-surface/30' : 'border-gs-border'"
             >
               <input
                 type="radio"
                 v-model="selectedPayment"
                 :value="p.name"
-                class="mt-1 text-[#233a95] focus:ring-[#233a95]"
+                class="mt-1 text-gs-accent focus:ring-gs-accent"
               />
               <div>
-                <span class="font-bold text-gray-800 block">{{ p.label }}</span>
-                <span class="text-gray-400 text-[11px]">{{ p.desc }}</span>
+                <span class="font-bold text-gs-text block">{{ p.label }}</span>
+                <span class="text-gs-text-muted text-[11px]">{{ p.desc }}</span>
               </div>
             </label>
           </div>
@@ -152,42 +152,38 @@
       </div>
 
       <!-- 4. Summary & Submit Order -->
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <div class="flex flex-col items-end space-y-2 text-xs text-gray-600 border-b border-gray-100 pb-4">
+      <div class="bg-gs-surface-raised rounded-none shadow-gs-card border border-gs-border p-6">
+        <div class="flex flex-col items-end space-y-2 text-xs text-gs-text-muted border-b border-gs-border pb-4">
           <div class="flex justify-between w-80">
             <span>{{ t('checkout.itemsSubtotal') }}</span>
-            <span class="font-bold text-gray-800">{{ formatRupiah(cartStore.totalAmount) }}</span>
+            <span class="font-bold text-gs-text">{{ formatRupiah(cartStore.totalAmount) }}</span>
           </div>
           <div class="flex justify-between w-80">
             <span>{{ t('checkout.shippingCost') }}</span>
-            <span class="font-bold text-gray-800">{{ formatRupiah(shippingCost) }}</span>
+            <span class="font-bold text-gs-text">{{ formatRupiah(shippingCost) }}</span>
           </div>
           <div class="flex justify-between w-80">
             <span>{{ t('checkout.serviceFee') }}</span>
-            <span class="font-bold text-gray-800">{{ formatRupiah(1000) }}</span>
+            <span class="font-bold text-gs-text">{{ formatRupiah(1000) }}</span>
           </div>
-          <div class="flex justify-between w-80 pt-2 text-base text-gray-900 font-bold border-t border-gray-100">
+          <div class="flex justify-between w-80 pt-2 text-base text-gs-text font-bold border-t border-gs-border">
             <span>{{ t('orders.totalPayment') }}</span>
-            <span class="text-2xl font-black text-[#233a95]">{{ formatRupiah(grandTotal) }}</span>
+            <span class="text-2xl font-black text-gs-accent">{{ formatRupiah(grandTotal) }}</span>
           </div>
         </div>
 
         <div class="flex flex-col sm:flex-row items-center justify-between pt-5 gap-4">
-          <p class="text-[11px] text-gray-500">
+          <p class="text-[11px] text-gs-text-muted">
             {{ t('checkout.agreement') }}
           </p>
 
-          <button
-            @click="submitOrder"
-            :disabled="processingOrder"
-            class="bg-[#fcbe00] hover:bg-[#e0a800] text-gray-950 px-10 py-3.5 rounded-sm font-black text-xs uppercase tracking-wider shadow-md transition disabled:opacity-50 flex items-center gap-2"
-          >
+          <ComicButton variant="primary" @click="submitOrder" :disabled="processingOrder">
             <span v-if="processingOrder">{{ t('checkout.processing') }}</span>
             <span v-else>{{ t('checkout.placeOrder') }}</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
             </svg>
-          </button>
+          </ComicButton>
         </div>
       </div>
     </main>
@@ -202,6 +198,7 @@ import { useCartStore } from '~/stores/cart'
 import { useFormat } from '~/composables/useFormat'
 import { useApi } from '~/composables/useApi'
 import { useToast } from '~/composables/useToast'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 const authStore = useAuthStore()
 const cartStore = useCartStore()
@@ -317,3 +314,4 @@ const submitOrder = async () => {
   }
 }
 </script>
+

@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+﻿import { defineStore } from 'pinia'
 
 export interface User {
   id: number
@@ -169,7 +169,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  const logout = (redirectTo = '/login') => {
+  const logout = (redirectTo = '/') => {
     token.value = null
     user.value = null
 

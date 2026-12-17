@@ -30,7 +30,7 @@ withDefaults(defineProps<{
   gap: 8px;
   min-height: 40px;
   padding: 9px 20px;
-  border: 1.5px solid #121212;
+  border: 1.5px solid var(--gs-color-border);
   clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
   font-family: Impact, "Arial Black", sans-serif;
   letter-spacing: 0.04em;
@@ -39,30 +39,30 @@ withDefaults(defineProps<{
 }
 
 .manga-button--primary {
-  color: #FFFFFF;
-  background: #E60012;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
 }
 
 .manga-button--primary:hover:not(:disabled) {
-  background: #B9000E;
+  background: var(--gs-color-accent-hover);
 }
 
 .manga-button--secondary {
-  color: #121212;
-  background: #FFFFFF;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
 }
 
 .manga-button--secondary:hover:not(:disabled) {
-  background: #E8E8E8;
+  background: var(--gs-color-surface-muted);
 }
 
 .manga-button--dark {
-  color: #FFFFFF;
-  background: #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-primary);
 }
 
 .manga-button--dark:hover:not(:disabled) {
-  background: #333333;
+  background: var(--gs-color-primary-hover);
 }
 
 .manga-button:disabled {

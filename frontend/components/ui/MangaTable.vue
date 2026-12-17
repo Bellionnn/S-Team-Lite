@@ -18,8 +18,8 @@
 .manga-table-wrapper {
   width: 100%;
   overflow-x: auto;
-  background: #FFFFFF;
-  border: 1.5px solid #121212;
+  background: var(--gs-color-surface);
+  border: 1.5px solid var(--gs-color-border);
 }
 
 .manga-table {
@@ -32,9 +32,9 @@
 
 .manga-table :deep(th) {
   padding: 13px 15px;
-  color: #FFFFFF;
-  background: #121212;
-  border-right: 1px solid #555555;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-primary);
+  border-right: 1px solid var(--gs-color-border);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 13px;
   font-weight: normal;
@@ -44,8 +44,8 @@
 
 .manga-table :deep(td) {
   padding: 12px 15px;
-  color: #222222;
-  border-bottom: 1px solid #D0D0D0;
+  color: var(--gs-color-text);
+  border-bottom: 1px solid var(--gs-color-border);
   vertical-align: middle;
 }
 
@@ -54,8 +54,8 @@
 }
 
 .manga-table :deep(tbody tr:hover) {
-  background-color: #F0F0EA;
-  background-image: radial-gradient(#C8C8C8 0.65px, transparent 0.65px);
+  background-color: var(--gs-color-surface-raised);
+  background-image: radial-gradient(var(--gs-color-text-muted) 0.65px, transparent 0.65px);
   background-size: 5px 5px;
 }
 

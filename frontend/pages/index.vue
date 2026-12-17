@@ -1,4 +1,4 @@
-
+﻿
 <template>
   <div class="steam-home">
     <TheHeader />
@@ -43,17 +43,18 @@
                 :src="featuredGames[previousIndex].header_image_url || featuredGames[previousIndex].cover_image_url"
                 :alt="featuredGames[previousIndex].name"
               />
-              <span class="preview-arrow">‹</span>
+              <span class="preview-arrow">&lsaquo;</span>
             </button>
 
             <!-- MAIN FEATURE -->
             <Transition name="featured-fade">
-              <div
+              <HalftoneCard
                 :key="selectedGame.id"
                 class="featured-card"
                 @mouseenter="isFeaturedHovered = true"
                 @mouseleave="isFeaturedHovered = false"
               >
+              <template #media>
               <NuxtLink
                 :to="`/games/${selectedGame.slug}`"
                 class="featured-cover"
@@ -65,6 +66,7 @@
                 />
                 <div v-else class="no-image">{{ selectedGame.name }}</div>
               </NuxtLink>
+              </template>
 
               <div class="featured-details">
                 <NuxtLink
@@ -83,6 +85,12 @@
                   </span>
                 </div>
 
+                <div v-if="selectedGame.genres?.length" class="ds-featured-genres">
+                  <ComicBadge v-for="genre in selectedGame.genres.slice(0, 3)" :key="genre.id" variant="cream">
+                    {{ genre.name }}
+                  </ComicBadge>
+                </div>
+
                 <div class="feature-media">
                   <img
                     v-for="(image, index) in featureImages"
@@ -96,7 +104,7 @@
                 </div>
 
                 <div class="feature-ranking">
-                  <span>↗</span>
+                  <span>&nearr;</span>
                   <div>
                     <strong>{{ t('featuredGame') }}</strong>
                     <p>{{ t('discoverStore') }}</p>
@@ -104,30 +112,29 @@
                 </div>
 
                 <div class="feature-price">
-                  <span v-if="selectedGame.is_free" class="free-label home-free-price">
-                    {{ t('freeToPlay') }}
-                  </span>
+                  <div class="ds-price-block">
+                    <ComicBadge v-if="selectedGame.is_free" variant="black">
+                      {{ t('freeToPlay') }}
+                    </ComicBadge>
 
-                  <template v-else-if="hasDiscount(selectedGame)">
-                    <span class="discount-badge">
-                      -{{ discountPercent(selectedGame) }}%
-                    </span>
-                    <div class="price-stack">
-                      <span class="old-price">
-                        {{ formatRupiah(selectedGame.price) }}
+                    <template v-else-if="hasDiscount(selectedGame)">
+                      <ComicBadge variant="primary">
+                        -{{ discountPercent(selectedGame) }}%
+                      </ComicBadge>
+                      <span class="ds-price-stack">
+                        <del>{{ formatRupiah(selectedGame.price) }}</del>
+                        <strong>{{ formatRupiah(selectedGame.discount_price) }}</strong>
                       </span>
-                      <strong>
-                        {{ formatRupiah(selectedGame.discount_price) }}
-                      </strong>
-                    </div>
-                  </template>
+                    </template>
 
-                  <strong v-else class="home-regular-price">
-                    {{ formatRupiah(selectedGame.price) }}
-                  </strong>
+                    <strong v-else class="ds-regular-price">
+                      {{ formatRupiah(selectedGame.price) }}
+                    </strong>
+                  </div>
+                  <ComicButton variant="primary" size="sm" :to="`/games/${selectedGame.slug}`">{{ t('gameDetail.addToCart') }}</ComicButton>
                 </div>
               </div>
-              </div>
+              </HalftoneCard>
             </Transition>
 
             <div class="featured-info-bubble" :class="{ 'is-visible': isFeaturedHovered }">
@@ -139,12 +146,12 @@
               <div class="info-reviews">
                 <strong>{{ t('userReviews') }}</strong>
                 <span v-if="Number(selectedGame.rating_count) > 0">
-                  {{ formatRating(selectedGame.rating_average, selectedGame.rating_count) }} · {{ formatNumber(selectedGame.rating_count) }} {{ t('reviews') }}
+                  {{ formatRating(selectedGame.rating_average, selectedGame.rating_count) }} Â· {{ formatNumber(selectedGame.rating_count) }} {{ t('reviews') }}
                 </span>
                 <span v-else>{{ t('noUserReviews') }}</span>
               </div>
               <div class="info-tags">
-                <span v-for="tag in selectedGame.tags || []" :key="tag.id">{{ tag.name }}</span>
+                <ComicBadge v-for="tag in selectedGame.tags || []" :key="tag.id" variant="ghost">{{ tag.name }}</ComicBadge>
                 <span v-if='!selectedGame.tags?.length'>{{ t('noTags') }}</span>
               </div>
             </div>
@@ -160,7 +167,7 @@
                 :src="featuredGames[nextIndex].header_image_url || featuredGames[nextIndex].cover_image_url"
                 :alt="featuredGames[nextIndex].name"
               />
-              <span class="preview-arrow">›</span>
+              <span class="preview-arrow">&rsaquo;</span>
             </button>
           </div>
 
@@ -179,7 +186,7 @@
         <div v-else class="empty-featured">
           <h2>{{ t('noFeatured') }}</h2>
           <p>{{ t('publishedAppear') }}</p>
-          <NuxtLink to='/games'>{{ t('browseGames') }}</NuxtLink>
+          <ComicButton variant="primary" size="sm" to="/games">{{ t('browseGames') }}</ComicButton>
         </div>
       </section>
 
@@ -187,37 +194,45 @@
       <section id="discounts" class="store-section">
         <div class="section-heading">
           <h2>{{ t('discountsTitle') }}</h2>
-          <NuxtLink to='/games'>{{ t('exploreStore') }}</NuxtLink>
+          <ComicButton variant="primary" size="sm" to="/games">{{ t('exploreStore') }}</ComicButton>
         </div>
 
         <div v-if="specialOffers.length" class="home-carousel-block">
   <div class="home-carousel-shell">
-    <button type="button" class="home-carousel-arrow" :aria-label="t('previousDiscounts')" @click="discountsIndex = (discountsIndex - 1 + specialOffers.length) % specialOffers.length">‹</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('previousDiscounts')" @click="discountsIndex = (discountsIndex - 1 + specialOffers.length) % specialOffers.length">&lsaquo;</button>
     <div class="discounts-layout home-carousel-track">
-      <NuxtLink
+      <HalftoneCard
         v-for="(game, index) in visibleCarouselItems(specialOffers, discountsIndex, 5)"
         :key="game.id"
-        :to="`/games/${game.slug}`"
-        class="discount-card"
+        class="ds-game-card discount-card"
         :class="`discount-card-${index + 1}`"
       >
-        <div class="discount-image">
-          <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
-          <div v-else class="no-image">{{ game.name }}</div>
-          <span class="deal-label">{{ index === 2 ? t('todaysDeal') : t('specialDeal') }}</span>
+        <template #media>
+          <NuxtLink :to="`/games/${game.slug}`" class="ds-card-media-link" :aria-label="game.name">
+            <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
+            <div v-else class="no-image">{{ game.name }}</div>
+          </NuxtLink>
+          <ComicBadge class="ds-card-badge ds-card-badge--deal" variant="primary">{{ index === 2 ? t('todaysDeal') : t('specialDeal') }}</ComicBadge>
+          <ComicBadge v-if="hasDiscount(game)" class="ds-card-badge" variant="cream">-{{ discountPercent(game) }}%</ComicBadge>
+        </template>
+        <NuxtLink :to="`/games/${game.slug}`" class="ds-card-title">{{ game.name }}</NuxtLink>
+        <div v-if="game.genres?.length" class="ds-card-genres">
+          <ComicBadge v-for="genre in game.genres.slice(0, 2)" :key="genre.id" variant="cream">{{ genre.name }}</ComicBadge>
         </div>
-        <div class="discount-info">
-          <div class="home-price-row discount-price-row">
-            <span class="home-discount">-{{ discountPercent(game) }}%</span>
-            <div class="home-price-bar">
-              <del>{{ formatRupiah(game.price) }}</del>
-              <strong>{{ formatRupiah(game.discount_price) }}</strong>
+        <template #footer>
+          <div class="ds-card-footer">
+            <div class="ds-price-block">
+              <span class="ds-price-stack">
+                <del>{{ formatRupiah(game.price) }}</del>
+                <strong>{{ formatRupiah(game.discount_price) }}</strong>
+              </span>
             </div>
+            <ComicButton class="ds-card-cta" variant="primary" size="sm" :to="`/games/${game.slug}`">{{ t('gameDetail.addToCart') }}</ComicButton>
           </div>
-        </div>
-      </NuxtLink>
+        </template>
+      </HalftoneCard>
     </div>
-    <button type="button" class="home-carousel-arrow" :aria-label="t('nextDiscounts')" @click="discountsIndex = (discountsIndex + 1) % specialOffers.length">›</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('nextDiscounts')" @click="discountsIndex = (discountsIndex + 1) % specialOffers.length">&rsaquo;</button>
   </div>
   <div v-if="specialOffers.length > 5" class="home-carousel-dots">
     <button v-for="(_, dotIndex) in specialOffers" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: discountsIndex === dotIndex }" :aria-label="`${t('discountsTitle')} ${dotIndex + 1}`" @click="discountsIndex = dotIndex"></button>
@@ -235,29 +250,43 @@
         </div>
 
         <div v-if="recommendedFranchise.length" class="franchise-grid">
-          <NuxtLink
+          <HalftoneCard
             v-for="game in recommendedFranchise"
             :key="game.id"
-            :to="`/games/${game.slug}`"
-            class="franchise-card"
+            class="ds-game-card franchise-card"
           >
-            <div class="franchise-image">
-              <img
-                v-if="game.header_image_url || game.cover_image_url"
-                :src="game.header_image_url || game.cover_image_url"
-                :alt="game.name"
-                loading="lazy"
-              />
-              <div v-else class="no-image">{{ game.name }}</div>
+            <template #media>
+              <NuxtLink :to="`/games/${game.slug}`" class="ds-card-media-link" :aria-label="game.name">
+                <img
+                  v-if="game.header_image_url || game.cover_image_url"
+                  :src="game.header_image_url || game.cover_image_url"
+                  :alt="game.name"
+                  loading="lazy"
+                />
+                <div v-else class="no-image">{{ game.name }}</div>
+              </NuxtLink>
+              <ComicBadge v-if="hasDiscount(game)" class="ds-card-badge" variant="primary">-{{ discountPercent(game) }}%</ComicBadge>
+              <ComicBadge v-else-if="game.is_free" class="ds-card-badge" variant="black">{{ t('freeToPlay') }}</ComicBadge>
+            </template>
+            <NuxtLink :to="`/games/${game.slug}`" class="ds-card-title">{{ game.name }}</NuxtLink>
+            <p class="ds-card-meta">{{ game.developer || game.publisher || '[GS] Game Store Game' }}</p>
+            <div v-if="game.genres?.length" class="ds-card-genres">
+              <ComicBadge v-for="genre in game.genres.slice(0, 2)" :key="genre.id" variant="cream">{{ genre.name }}</ComicBadge>
             </div>
-            <div class="franchise-info">
-              <h3>{{ game.name }}</h3>
-              <p>{{ game.developer || game.publisher || '[GS] Game Store Game' }}</p>
-              <strong>
-                {{ game.is_free ? t('free') : formatRupiah(hasDiscount(game) ? game.discount_price : game.price) }}
-              </strong>
-            </div>
-          </NuxtLink>
+            <template #footer>
+              <div class="ds-card-footer">
+                <div class="ds-price-block">
+                  <strong v-if="game.is_free" class="ds-free-price">{{ t('freeToPlay') }}</strong>
+                  <span v-else-if="hasDiscount(game)" class="ds-price-stack">
+                    <del>{{ formatRupiah(game.price) }}</del>
+                    <strong>{{ formatRupiah(game.discount_price) }}</strong>
+                  </span>
+                  <strong v-else class="ds-regular-price">{{ formatRupiah(game.price) }}</strong>
+                </div>
+                <ComicButton class="ds-card-cta" variant="primary" size="sm" :to="`/games/${game.slug}`">{{ t('gameDetail.addToCart') }}</ComicButton>
+              </div>
+            </template>
+          </HalftoneCard>
         </div>
 
         <div v-else class="empty-section">
@@ -272,7 +301,9 @@
     <h2>{{ t('calendarTitle') }}</h2>
     <span>{{ t('calendarDescription') }}</span>
   </div>
-  <NuxtLink v-if="calendarAllGames.length" to="/games" class="calendar-explore-button">{{ t('exploreMore') }}</NuxtLink>
+  <div v-if="calendarAllGames.length" class="budget-filter-controls">
+    <ComicButton variant="primary" size="sm" to="/games?sort=latest">{{ t('viewAll') }}</ComicButton>
+  </div>
 </div>
 
   <div v-if="calendarAllGames.length" class="calendar-board">
@@ -281,17 +312,17 @@
       <button
         type="button"
         class="calendar-nav-arrow"
-        :disabled="calendarPage === 0"
+        :disabled="calendarPage <= 0"
         :aria-label="t('previousDates')"
-        @click="calendarPage = 0"
-      >‹</button>
+        @click="calendarPage = Math.max(0, calendarPage - 1)"
+      >&lsaquo;</button>
       <div class="calendar-panels-scroll">
         <div class="calendar-panels">
         <article
           v-for="panel in calendarVisiblePanels"
           :key="panel.key"
           class="calendar-panel"
-          :class="calendarPage === 0 ? 'calendar-panel-released' : 'calendar-panel-upcoming'"
+          :class="panel.isPast ? 'calendar-panel-released' : 'calendar-panel-upcoming'"
         >
           <div class="calendar-panel-date">
             <strong>{{ formatCalendarPanelDate(panel.date, 'weekday') }} {{ formatCalendarPanelDate(panel.date, 'date') }}</strong>
@@ -306,10 +337,11 @@
               :title="game.name"
             >
               <img
-                v-if="game.header_image_url || game.cover_image_url"
+                v-if="(game.header_image_url || game.cover_image_url) && !calendarImageFailures.has(game.id)"
                 :src="game.header_image_url || game.cover_image_url"
                 :alt="game.name"
                 loading="lazy"
+                @error="handleCalendarImageError(game.id)"
               />
               <span v-else>{{ game.name }}</span>
             </NuxtLink>
@@ -328,28 +360,25 @@
       <button
         type="button"
         class="calendar-nav-arrow"
-        :disabled="calendarPage === 1"
+        :disabled="calendarPage >= calendarMaxPage"
         :aria-label="t('nextDates')"
-        @click="calendarPage = 1"
-      >›</button>
+        @click="calendarPage = Math.min(calendarMaxPage, calendarPage + 1)"
+      >&rsaquo;</button>
     </div>
 
     <div class="calendar-navigation">
 
       <div class="calendar-pagination">
         <button
+          v-for="pageNumber in calendarMaxPage + 1"
+          :key="pageNumber - 1"
           type="button"
           class="calendar-page-capsule"
-          :class="{ 'is-active': calendarPage === 0 }"
-          :aria-label="t('recentlyReleasedDates')"
-          @click="calendarPage = 0"
-        ></button>
-        <button
-          type="button"
-          class="calendar-page-capsule"
-          :class="{ 'is-active': calendarPage === 1 }"
-          :aria-label="t('upcomingReleaseDates')"
-          @click="calendarPage = 1"
+          :class="{ 'is-active': calendarPage === pageNumber - 1 }"
+          :aria-label="pageNumber === 1
+            ? t('recentlyReleasedDates')
+            : `${t('upcomingReleaseDates')} ${pageNumber - 1}`"
+          @click="calendarPage = pageNumber - 1"
         ></button>
       </div></div>
   </div>
@@ -364,7 +393,7 @@
       <section v-if="authStore.isAuthenticated" class="store-section steam-recommendations-section">
         <div class="section-heading">
           <h2>{{ t('recommendedBasedTitle') }}</h2>
-          <NuxtLink to="/games" class="recommendation-explore-button">{{ t('customizeExploreTags') }}</NuxtLink>
+          <ComicButton variant="ghost" size="sm" to="/games">{{ t('customizeExploreTags') }}</ComicButton>
         </div>
 
         <div class="recommendation-carousel">
@@ -375,37 +404,48 @@
             :aria-label="t('previousRecommendations')"
             @click="previousRecommendation"
           >
-            ‹
+            &lsaquo;
           </button>
 
           <div class="recommendation-track">
-            <NuxtLink
+            <HalftoneCard
               v-for="game in recommendationVisibleGames"
               :key="game.id"
-              :to="`/games/${game.slug}`"
-              class="recommendation-feature-card"
+              class="ds-game-card recommendation-feature-card"
             >
-              <div class="recommendation-feature-image">
-                <img
-                  v-if="game.header_image_url || game.cover_image_url"
-                  :src="game.header_image_url || game.cover_image_url"
-                  :alt="game.name"
-                  loading="lazy"
-                />
-                <div v-else class="no-image">{{ game.name }}</div>
+              <template #media>
+                <NuxtLink :to="`/games/${game.slug}`" class="ds-card-media-link" :aria-label="game.name">
+                  <img
+                    v-if="game.header_image_url || game.cover_image_url"
+                    :src="game.header_image_url || game.cover_image_url"
+                    :alt="game.name"
+                    loading="lazy"
+                  />
+                  <div v-else class="no-image">{{ game.name }}</div>
+                </NuxtLink>
+                <ComicBadge v-if="hasDiscount(game)" class="ds-card-badge" variant="primary">-{{ discountPercent(game) }}%</ComicBadge>
+                <ComicBadge v-else-if="game.is_free" class="ds-card-badge" variant="black">{{ t('freeToPlay') }}</ComicBadge>
+              </template>
+              <NuxtLink :to="`/games/${game.slug}`" class="ds-card-title">{{ game.name }}</NuxtLink>
+              <div v-if="game.genres?.length" class="ds-card-genres">
+                <ComicBadge v-for="genre in game.genres.slice(0, 2)" :key="genre.id" variant="cream">{{ genre.name }}</ComicBadge>
               </div>
-              <div class="recommendation-feature-price">
-                <span v-if="game.is_free" class="home-free-price">{{ t('freeToPlay') }}</span>
-                <div v-else-if="hasDiscount(game)" class="home-price-row">
-                  <span class="home-discount">-{{ discountPercent(game) }}%</span>
-                  <div class="home-price-bar">
-                    <del>{{ formatRupiah(game.price) }}</del>
-                    <strong>{{ formatRupiah(game.discount_price) }}</strong>
+              <template #footer>
+                <div class="ds-card-footer">
+                  <div class="ds-price-block">
+                    <strong v-if="game.is_free" class="ds-free-price">{{ t('freeToPlay') }}</strong>
+                    <template v-else-if="hasDiscount(game)">
+                      <span class="ds-price-stack">
+                        <del>{{ formatRupiah(game.price) }}</del>
+                        <strong>{{ formatRupiah(game.discount_price) }}</strong>
+                      </span>
+                    </template>
+                    <strong v-else class="ds-regular-price">{{ formatRupiah(game.price) }}</strong>
                   </div>
+                  <ComicButton class="ds-card-cta" variant="primary" size="sm" :to="`/games/${game.slug}`">{{ t('gameDetail.addToCart') }}</ComicButton>
                 </div>
-                <strong v-else class="home-regular-price">{{ formatRupiah(game.price) }}</strong>
-              </div>
-            </NuxtLink>
+              </template>
+            </HalftoneCard>
           </div>
 
           <button
@@ -415,7 +455,7 @@
             :aria-label="t('nextRecommendations')"
             @click="nextRecommendation"
           >
-            ›
+            &rsaquo;
           </button>
         </div>
 
@@ -441,31 +481,39 @@
 
         <div v-if="becauseYouPlayedGames.length" class="home-carousel-block">
   <div class="home-carousel-shell">
-    <button type="button" class="home-carousel-arrow" :aria-label="t('previousGames')" @click="becausePlayedIndex = (becausePlayedIndex - 1 + becauseYouPlayedGames.length) % becauseYouPlayedGames.length">‹</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('previousGames')" @click="becausePlayedIndex = (becausePlayedIndex - 1 + becauseYouPlayedGames.length) % becauseYouPlayedGames.length">&lsaquo;</button>
     <div class="because-played-grid home-carousel-track because-played-track">
-      <NuxtLink v-for="game in visibleCarouselItems(becauseYouPlayedGames, becausePlayedIndex, 4)" :key="game.id" :to="`/games/${game.slug}`" class="because-played-card">
-        <div class="because-played-image">
-          <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
-          <div v-else class="no-image">{{ game.name }}</div>
+      <HalftoneCard v-for="game in visibleCarouselItems(becauseYouPlayedGames, becausePlayedIndex, 4)" :key="game.id" class="ds-game-card because-played-card">
+        <template #media>
+          <NuxtLink :to="`/games/${game.slug}`" class="ds-card-media-link" :aria-label="game.name">
+            <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
+            <div v-else class="no-image">{{ game.name }}</div>
+          </NuxtLink>
+          <ComicBadge v-if="hasDiscount(game)" class="ds-card-badge" variant="primary">-{{ discountPercent(game) }}%</ComicBadge>
+          <ComicBadge v-else-if="game.is_free" class="ds-card-badge" variant="black">{{ t('freeToPlay') }}</ComicBadge>
+        </template>
+        <NuxtLink :to="`/games/${game.slug}`" class="ds-card-title">{{ game.name }}</NuxtLink>
+        <div class="ds-card-genres">
+          <ComicBadge v-for="genre in (game.genres || []).slice(0, 5)" :key="genre.id" variant="cream">{{ genre.name }}</ComicBadge>
         </div>
-        <div class="because-played-tags">
-          <span v-for="genre in (game.genres || []).slice(0, 5)" :key="genre.id">{{ genre.name }}</span>
-          <span v-if="game.is_free">{{ t('freeToPlay') }}</span>
-        </div>
-        <div class="because-played-footer">
-          <span v-if="game.is_free" class="home-free-price">{{ t('freeToPlay') }}</span>
-          <div v-else-if="hasDiscount(game)" class="home-price-row">
-            <span class="home-discount">-{{ discountPercent(game) }}%</span>
-            <div class="home-price-bar">
-              <del>{{ formatRupiah(game.price) }}</del>
-              <strong>{{ formatRupiah(game.discount_price) }}</strong>
+        <template #footer>
+          <div class="ds-card-footer">
+            <div class="ds-price-block">
+              <strong v-if="game.is_free" class="ds-free-price">{{ t('freeToPlay') }}</strong>
+              <template v-else-if="hasDiscount(game)">
+                <span class="ds-price-stack">
+                  <del>{{ formatRupiah(game.price) }}</del>
+                  <strong>{{ formatRupiah(game.discount_price) }}</strong>
+                </span>
+              </template>
+              <strong v-else class="ds-regular-price">{{ formatRupiah(game.price) }}</strong>
             </div>
+            <ComicButton class="ds-card-cta" variant="primary" size="sm" :to="`/games/${game.slug}`">{{ t('gameDetail.addToCart') }}</ComicButton>
           </div>
-          <strong v-else class="home-regular-price">{{ formatRupiah(game.price) }}</strong>
-        </div>
-      </NuxtLink>
+        </template>
+      </HalftoneCard>
     </div>
-    <button type="button" class="home-carousel-arrow" :aria-label="t('nextGames')" @click="becausePlayedIndex = (becausePlayedIndex + 1) % becauseYouPlayedGames.length">›</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('nextGames')" @click="becausePlayedIndex = (becausePlayedIndex + 1) % becauseYouPlayedGames.length">&rsaquo;</button>
   </div>
   <div v-if="becauseYouPlayedGames.length > 4" class="home-carousel-dots">
     <button v-for="(_, dotIndex) in becauseYouPlayedGames" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: becausePlayedIndex === dotIndex }" :aria-label="`${t('goToGame')} ${dotIndex + 1}`" @click="becausePlayedIndex = dotIndex"></button>
@@ -480,7 +528,7 @@
           <span>{{ t('discoveryQueueTitle') }}</span>
           <p>{{ t('discoveryQueueDescription') }}</p>
         </div>
-          <div class="discovery-queue-action">{{ authStore.isAuthenticated ? t('exploreGames') + ' →' : t('discoverySignIn') }}</div>
+          <div class="discovery-queue-action">{{ authStore.isAuthenticated ? t('exploreGames') + ' â†’' : t('discoverySignIn') }}</div>
       </NuxtLink>
 
       <div class="recommendation-tag-sections">
@@ -496,51 +544,59 @@
 
           <div class="recommendation-tag-content">
             <div class="recommendation-tag-grid">
-            <NuxtLink
+            <HalftoneCard
               v-for="game in tagSection.games.slice(0, 4)"
               :key="game.id"
-              :to="`/games/${game.slug}`"
-              class="recommendation-tag-card"
+              class="ds-game-card recommendation-tag-card"
             >
-              <div class="recommendation-tag-image">
-                <img
-                  v-if="game.header_image_url || game.cover_image_url"
-                  :src="game.header_image_url || game.cover_image_url"
-                  :alt="game.name"
-                  loading="lazy"
-                />
-                <div v-else class="no-image"></div>
-              </div>
-              <div class="recommendation-tag-info">
-                
-                
-                <span v-if="game.is_free" class="recommendation-tag-free">{{ t('freeToPlay') }}</span>
-                <div v-else-if="hasDiscount(game)" class="recommendation-tag-price-row">
-                  <span class="recommendation-tag-discount">-{{ discountPercent(game) }}%</span>
-                  <div class="recommendation-tag-price-bar">
-                    <del>{{ formatRupiah(game.price) }}</del>
-                    <strong>{{ formatRupiah(game.discount_price) }}</strong>
+              <template #media>
+                <NuxtLink :to="`/games/${game.slug}`" class="ds-card-media-link" :aria-label="game.name">
+                  <img
+                    v-if="game.header_image_url || game.cover_image_url"
+                    :src="game.header_image_url || game.cover_image_url"
+                    :alt="game.name"
+                    loading="lazy"
+                  />
+                  <div v-else class="no-image"></div>
+                </NuxtLink>
+                <ComicBadge v-if="hasDiscount(game)" class="ds-card-badge" variant="primary">-{{ discountPercent(game) }}%</ComicBadge>
+                <ComicBadge v-else-if="game.is_free" class="ds-card-badge" variant="black">{{ t('freeToPlay') }}</ComicBadge>
+              </template>
+              <NuxtLink :to="`/games/${game.slug}`" class="ds-card-title">{{ game.name }}</NuxtLink>
+              <template #footer>
+                <div class="ds-card-footer">
+                  <div class="ds-price-block">
+                    <strong v-if="game.is_free" class="ds-free-price">{{ t('freeToPlay') }}</strong>
+                    <template v-else-if="hasDiscount(game)">
+                      <span class="ds-price-stack">
+                        <del>{{ formatRupiah(game.price) }}</del>
+                        <strong>{{ formatRupiah(game.discount_price) }}</strong>
+                      </span>
+                    </template>
+                    <strong v-else class="ds-regular-price">{{ formatRupiah(game.price) }}</strong>
                   </div>
+                  <ComicButton class="ds-card-cta" variant="primary" size="sm" :to="`/games/${game.slug}`">{{ t('gameDetail.addToCart') }}</ComicButton>
                 </div>
-                <strong v-else class="recommendation-tag-regular">{{ formatRupiah(game.price) }}</strong>
-              </div>
-            </NuxtLink>
+              </template>
+            </HalftoneCard>
             </div>
           </div>
 
-          <NuxtLink
+          <ComicButton
+            class="ds-see-more"
+            variant="primary"
+            size="sm"
             :to="`/games?genre=${tagSection.slug}`"
-            class="recommendation-tag-see-more"
           >
             {{ t('seeMore') }}
-          </NuxtLink>
+          </ComicButton>
         </section>
       </div>
 <!-- POPULAR NEW RELEASES -->
       <section class="store-section popular-new-releases-section">
         <div class="steam-section-heading">
           <h2>{{ t('popularNewReleases') }}</h2>
-          <NuxtLink to="/games">{{ t('browseAll') }}</NuxtLink>
+          <ComicButton variant="primary" size="sm" to="/games">{{ t('browseAll') }}</ComicButton>
         </div>
 
         <div class="catalog-tabs">
@@ -560,7 +616,8 @@
             <NuxtLink
               v-for="game in catalogGames.slice(0, 10)"
               :key="game.id"
-              :to="`/games/${game.slug}`"`r`n              class="catalog-game-row"
+              :to="`/games/${game.slug}`"
+              class="catalog-game-row"
               :class="{ active: selectedCatalogGame?.id === game.id }"
               @mouseenter="selectCatalogGame(game)"
               @focus="selectCatalogGame(game)"
@@ -580,15 +637,15 @@
                 <small v-if="game.release_date">{{ t('released') }} {{ formatReleaseDate(game.release_date, 'month') }}</small>
               </div>
               <div class="catalog-row-price">
-                <span v-if="game.is_free" class="home-free-price">{{ t('freeToPlay') }}</span>
-                <div v-else-if="hasDiscount(game)" class="home-price-row">
-                  <span class="home-discount">-{{ discountPercent(game) }}%</span>
-                  <div class="home-price-bar">
+                <ComicBadge v-if="game.is_free" variant="black">{{ t('freeToPlay') }}</ComicBadge>
+                <template v-else-if="hasDiscount(game)">
+                  <ComicBadge variant="primary">-{{ discountPercent(game) }}%</ComicBadge>
+                  <span class="ds-price-stack">
                     <del>{{ formatRupiah(game.price) }}</del>
                     <strong>{{ formatRupiah(game.discount_price) }}</strong>
-                  </div>
-                </div>
-                <strong v-else class="home-regular-price">{{ formatRupiah(game.price) }}</strong>
+                  </span>
+                </template>
+                <strong v-else class="ds-regular-price">{{ formatRupiah(game.price) }}</strong>
               </div>
             </NuxtLink>
 
@@ -597,51 +654,64 @@
             </div>
           </div>
 
-          <aside v-if="selectedCatalogGame" class="catalog-detail-panel">
-            <NuxtLink :to="`/games/${selectedCatalogGame.slug}`" class="catalog-detail-link">
-              <h3>{{ selectedCatalogGame.name }}</h3>
-              <p>{{ t('overallUserReviews') }}</p>
-              <strong class="catalog-rating">
-              {{ formatRating(selectedCatalogGame.rating_average, selectedCatalogGame.rating_count) }}
-                <span v-if="selectedCatalogGame.rating_count">({{ formatNumber(selectedCatalogGame.rating_count) }} {{ t('reviews') }})</span>
-              </strong>
-              <div class="catalog-genre-tags">
-                <span v-for="genre in selectedCatalogGame.genres?.slice(0, 5)" :key="genre.id">
-                  {{ genre.name }}
-                </span>
-              </div>
-              <img
-                v-if="selectedCatalogGame.header_image_url || selectedCatalogGame.cover_image_url"
-                class="catalog-detail-image"
-                :src="selectedCatalogGame.header_image_url || selectedCatalogGame.cover_image_url"
-                :alt="selectedCatalogGame.name"
-                loading="lazy"
-              />
-              <div v-if="selectedCatalogGame.media?.length" class="catalog-detail-media">
+          <HalftoneCard v-if="selectedCatalogGame" class="catalog-detail-panel">
+            <template #media>
+              <NuxtLink :to="`/games/${selectedCatalogGame.slug}`" class="ds-card-media-link" :aria-label="selectedCatalogGame.name">
                 <img
-                  v-for="(media, index) in selectedCatalogGame.media.slice(0, 3)"
-                  :key="index"
-                  :src="media.url || media.image_url || media.media_url"
-                  :alt="`${selectedCatalogGame.name} screenshot ${index + 1}`"
+                  v-if="selectedCatalogGame.header_image_url || selectedCatalogGame.cover_image_url"
+                  :src="selectedCatalogGame.header_image_url || selectedCatalogGame.cover_image_url"
+                  :alt="selectedCatalogGame.name"
                   loading="lazy"
                 />
+                <span v-else class="ds-card-title">{{ selectedCatalogGame.name }}</span>
+              </NuxtLink>
+              <ComicBadge v-if="hasDiscount(selectedCatalogGame)" class="ds-card-badge" variant="primary">-{{ discountPercent(selectedCatalogGame) }}%</ComicBadge>
+              <ComicBadge v-else-if="selectedCatalogGame.is_free" class="ds-card-badge" variant="black">{{ t('freeToPlay') }}</ComicBadge>
+            </template>
+            <NuxtLink :to="`/games/${selectedCatalogGame.slug}`" class="ds-card-title">{{ selectedCatalogGame.name }}</NuxtLink>
+            <p class="ds-card-meta">{{ t('overallUserReviews') }}</p>
+            <strong class="catalog-rating">
+            {{ formatRating(selectedCatalogGame.rating_average, selectedCatalogGame.rating_count) }}
+              <span v-if="selectedCatalogGame.rating_count">({{ formatNumber(selectedCatalogGame.rating_count) }} {{ t('reviews') }})</span>
+            </strong>
+            <div v-if="selectedCatalogGame.genres?.length" class="ds-card-genres">
+              <ComicBadge v-for="genre in selectedCatalogGame.genres.slice(0, 5)" :key="genre.id" variant="cream">
+                {{ genre.name }}
+              </ComicBadge>
+            </div>
+            <div v-if="selectedCatalogGame.media?.length" class="catalog-detail-media">
+              <img
+                v-for="(media, index) in selectedCatalogGame.media.slice(0, 3)"
+                :key="index"
+                :src="media.url || media.image_url || media.media_url"
+                :alt="`${selectedCatalogGame.name} screenshot ${index + 1}`"
+                loading="lazy"
+              />
+            </div>
+            <p class="catalog-detail-description">
+              {{ selectedCatalogGame.name }} - {{ t('availableOnGameStore') }}
+            </p>
+            <template #footer>
+              <div class="ds-card-footer">
+                <div class="ds-price-block">
+                  <strong v-if="selectedCatalogGame.is_free" class="ds-free-price">{{ t('freeToPlay') }}</strong>
+                  <span v-else-if="hasDiscount(selectedCatalogGame)" class="ds-price-stack">
+                    <del>{{ formatRupiah(selectedCatalogGame.price) }}</del>
+                    <strong>{{ formatRupiah(selectedCatalogGame.discount_price) }}</strong>
+                  </span>
+                  <strong v-else class="ds-regular-price">{{ formatRupiah(selectedCatalogGame.price) }}</strong>
+                </div>
+                <ComicButton class="ds-card-cta" variant="primary" size="sm" :to="`/games/${selectedCatalogGame.slug}`">{{ t('gameDetail.addToCart') }}</ComicButton>
               </div>
-              <p class="catalog-detail-description">
-                {{ selectedCatalogGame.name }} - {{ t('availableOnGameStore') }}
-              </p>
-              <div class="catalog-detail-bottom">
-                <span v-if="selectedCatalogGame.is_free">{{ t('freeToPlay') }}</span>
-                <strong v-else>{{ formatRupiah(hasDiscount(selectedCatalogGame) ? selectedCatalogGame.discount_price : selectedCatalogGame.price) }}</strong>
-              </div>
-            </NuxtLink>
-          </aside>
+            </template>
+          </HalftoneCard>
         </div>
 
         <div class="popular-new-releases-see-more">
           <span>{{ t('seeMoreLabel') }}</span>
-          <NuxtLink to="/games?sort=latest">{{ t('popularNewReleases') }}</NuxtLink>
+          <ComicButton variant="ghost" size="sm" to="/games?sort=latest">{{ t('popularNewReleases') }}</ComicButton>
           <span>{{ t('or') }}</span>
-          <NuxtLink to="/games">{{ t('allNewReleases') }}</NuxtLink>
+          <ComicButton variant="primary" size="sm" to="/games">{{ t('allNewReleases') }}</ComicButton>
         </div>
       </section>
 
@@ -649,17 +719,19 @@
       <section class="store-section browse-category-section">
         <div class="steam-section-heading">
           <h2>{{ t('browseByCategory') }}</h2>
-          <NuxtLink to="/games">{{ t('viewAll') }}</NuxtLink>
+          <div class="budget-filter-controls">
+            <ComicButton variant="primary" size="sm" to="/games">{{ t('viewAll') }}</ComicButton>
+          </div>
         </div>
         <div class="home-carousel-block">
   <div class="home-carousel-shell">
-    <button type="button" class="home-carousel-arrow" :aria-label="t('previousCategories')" @click="categoryIndex = (categoryIndex - 1 + storeCategories.length) % storeCategories.length">‹</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('previousCategories')" @click="categoryIndex = (categoryIndex - 1 + storeCategories.length) % storeCategories.length">&lsaquo;</button>
     <div class="category-card-grid home-carousel-track">
       <NuxtLink v-for="category in visibleCarouselItems(storeCategories, categoryIndex, 5)" :key="category.slug" :to="`/games?genre=${category.slug}`" class="store-category-card" :style="{ backgroundImage: category.image ? `linear-gradient(0deg, rgba(5,15,25,.75), rgba(5,15,25,.12)), url('${category.image}')` : '' }">
-        <span>{{ category.name }}</span>
+        <ComicBadge variant="cream">{{ category.name }}</ComicBadge>
       </NuxtLink>
     </div>
-    <button type="button" class="home-carousel-arrow" :aria-label="t('nextCategories')" @click="categoryIndex = (categoryIndex + 1) % storeCategories.length">›</button>
+    <button type="button" class="home-carousel-arrow" :aria-label="t('nextCategories')" @click="categoryIndex = (categoryIndex + 1) % storeCategories.length">&rsaquo;</button>
   </div>
   <div v-if="storeCategories.length > 5" class="home-carousel-dots">
     <button v-for="(_, dotIndex) in storeCategories" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: categoryIndex === dotIndex }" :aria-label="t('goToCategory').replace('{number}', String(dotIndex + 1))" @click="categoryIndex = dotIndex"></button>
@@ -677,10 +749,11 @@
         </div>
         <div class="home-carousel-block">
           <div class="home-carousel-shell">
-            <button type="button" class="home-carousel-arrow" :aria-label="t('previousDevelopers')" @click="developerIndex = (developerIndex - 1 + developerSpotlights.length) % developerSpotlights.length">‹</button>
+            <button type="button" class="home-carousel-arrow" :aria-label="t('previousDevelopers')" @click="developerIndex = (developerIndex - 1 + developerSpotlights.length) % developerSpotlights.length">&lsaquo;</button>
             <div class="developer-spotlight-grid home-carousel-track">
-              <article v-for="studio in visibleCarouselItems(developerSpotlights, developerIndex, 5)" :key="studio.name" class="developer-spotlight-card">
-  <NuxtLink :to="`/games/${studio.games[0].slug}`" class="developer-game-image">
+              <HalftoneCard v-for="studio in visibleCarouselItems(developerSpotlights, developerIndex, 5)" :key="studio.name" class="ds-game-card developer-spotlight-card">
+  <template #media>
+  <NuxtLink :to="`/games/${studio.games[0].slug}`" class="developer-game-image ds-card-media-link">
     <img
       v-if="studio.games[0].header_image_url || studio.games[0].cover_image_url"
       :src="studio.games[0].header_image_url || studio.games[0].cover_image_url"
@@ -689,6 +762,9 @@
     />
     <span v-else class="developer-game-placeholder">{{ studio.games[0].name }}</span>
   </NuxtLink>
+  <ComicBadge v-if="hasDiscount(studio.games[0])" class="ds-card-badge" variant="primary">-{{ discountPercent(studio.games[0]) }}%</ComicBadge>
+  <ComicBadge v-else-if="studio.games[0].is_free" class="ds-card-badge" variant="black">{{ t('freeToPlay') }}</ComicBadge>
+  </template>
 
   <div class="developer-card-info">
     <div class="developer-avatar" aria-hidden="true">
@@ -697,25 +773,26 @@
 
     <strong class="developer-card-name">{{ studio.name }}</strong>
 
-    <button type="button" @click="toggleFollowStudio(studio.name)">
+    <ComicButton variant="cream" size="sm" @click="toggleFollowStudio(studio.name)">
       {{ followedStudios.includes(studio.name) ? t('following') : t('follow') }}
-    </button>
+    </ComicButton>
   </div>
 
-  <div class="developer-game-price">
-  <span v-if="studio.games[0].is_free" class="home-free-price">{{ t('free') }}</span>
-  <div v-else-if="hasDiscount(studio.games[0])" class="home-price-row">
-    <span class="home-discount">-{{ discountPercent(studio.games[0]) }}%</span>
-    <div class="home-price-bar">
-      <del>{{ formatRupiah(studio.games[0].price) }}</del>
-      <strong>{{ formatRupiah(studio.games[0].discount_price) }}</strong>
+  <template #footer>
+  <div class="ds-card-footer">
+    <div class="ds-price-block ds-price-block--end">
+      <strong v-if="studio.games[0].is_free" class="ds-free-price">{{ t('free') }}</strong>
+      <span v-else-if="hasDiscount(studio.games[0])" class="ds-price-stack">
+        <del>{{ formatRupiah(studio.games[0].price) }}</del>
+        <strong>{{ formatRupiah(studio.games[0].discount_price) }}</strong>
+      </span>
+      <strong v-else class="ds-regular-price">{{ formatRupiah(studio.games[0].price) }}</strong>
     </div>
   </div>
-  <strong v-else class="home-regular-price">{{ formatRupiah(studio.games[0].price) }}</strong>
-</div>
-</article>
+  </template>
+</HalftoneCard>
             </div>
-            <button type="button" class="home-carousel-arrow" :aria-label="t('nextDevelopers')" @click="developerIndex = (developerIndex + 1) % developerSpotlights.length">›</button>
+            <button type="button" class="home-carousel-arrow" :aria-label="t('nextDevelopers')" @click="developerIndex = (developerIndex + 1) % developerSpotlights.length">&rsaquo;</button>
           </div>
           <div v-if="developerSpotlights.length > 5" class="home-carousel-dots">
             <button v-for="(_, dotIndex) in developerSpotlights" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: developerIndex === dotIndex }" :aria-label="t('goToDeveloper').replace('{number}', String(dotIndex + 1))" @click="developerIndex = dotIndex"></button>
@@ -726,14 +803,14 @@
       <section v-if="authStore.isAuthenticated" id="community-reviews" class="store-section community-recommends-section">
         <div class="steam-section-heading">
           <h2>{{ t('communityRecommendsTitle') }}</h2>
-          <NuxtLink to="/games?sort=popular">{{ t('exploreMoreGames') }}</NuxtLink>
+          <ComicButton variant="primary" size="sm" to="/games?sort=popular">{{ t('exploreMoreGames') }}</ComicButton>
         </div>
 
-        <div v-if="communityGames.length" class="community-featured-review">
+        <HalftoneCard v-if="communityGames.length" class="community-featured-review">
   <div class="community-game-switcher">
-    <button type="button" @click="previousCommunityGame" :aria-label="t('previousGame')">‹</button>
+    <button type="button" @click="previousCommunityGame" :aria-label="t('previousGame')">&lsaquo;</button>
 <span>{{ t('gameOf').replace('{current}', formatNumber(communityIndex + 1)).replace('{total}', formatNumber(communityGames.length)) }}</span>
-    <button type="button" @click="nextCommunityGame" :aria-label="t('nextGame')">›</button>
+    <button type="button" @click="nextCommunityGame" :aria-label="t('nextGame')">&rsaquo;</button>
   </div>
 
   <div class="community-review-layout">
@@ -759,18 +836,19 @@
           {{
             communityReviewExpanded || communityCurrentReview.review_text.length <= 220
               ? communityCurrentReview.review_text
-              : `${communityCurrentReview.review_text.slice(0, 220)}…`
+              : `${communityCurrentReview.review_text.slice(0, 220)}â€¦`
           }}
         </p>
 
-        <button
+        <ComicButton
           v-if="communityCurrentReview.review_text.length > 220"
-          type="button"
+          variant="ghost"
+          size="sm"
           class="community-read-review"
           @click="communityReviewExpanded = !communityReviewExpanded"
         >
           {{ communityReviewExpanded ? t('showLess') : t('readEntireReview') }}
-        </button>
+        </ComicButton>
 
         <div class="community-reviewer">
           <img
@@ -787,9 +865,9 @@
         </div>
 
         <div v-if="communityReviews.length > 1" class="community-review-navigation">
-          <button type="button" :aria-label="t('previousReview')" @click="moveCommunityReview(-1)">‹</button>
+          <button type="button" :aria-label="t('previousReview')" @click="moveCommunityReview(-1)">&lsaquo;</button>
           <span>{{ communityReviewIndex + 1 }} / {{ communityReviews.length }} {{ t('reviewCount') }}</span>
-          <button type="button" :aria-label="t('nextReview')" @click="moveCommunityReview(1)">›</button>
+          <button type="button" :aria-label="t('nextReview')" @click="moveCommunityReview(1)">&rsaquo;</button>
         </div>
       </div>
 
@@ -798,13 +876,19 @@
         <p v-else>{{ t('noReviewsForGame') }}</p>
       </div>
 
-      <div class="community-featured-price">
-        <span v-if="communityFeaturedGame.is_free">{{ t('freeToPlay') }}</span>
-        <template v-else-if="hasDiscount(communityFeaturedGame)">
-          <del>{{ formatRupiah(communityFeaturedGame.price) }}</del>
-          <strong>{{ formatRupiah(communityFeaturedGame.discount_price) }}</strong>
-        </template>
-        <strong v-else>{{ formatRupiah(communityFeaturedGame.price) }}</strong>
+      <div class="ds-community-price-row">
+        <div class="ds-price-block">
+          <ComicBadge v-if="communityFeaturedGame.is_free" variant="black">{{ t('freeToPlay') }}</ComicBadge>
+          <template v-else-if="hasDiscount(communityFeaturedGame)">
+            <ComicBadge variant="primary">-{{ discountPercent(communityFeaturedGame) }}%</ComicBadge>
+            <span class="ds-price-stack">
+              <del>{{ formatRupiah(communityFeaturedGame.price) }}</del>
+              <strong>{{ formatRupiah(communityFeaturedGame.discount_price) }}</strong>
+            </span>
+          </template>
+          <strong v-else class="ds-regular-price">{{ formatRupiah(communityFeaturedGame.price) }}</strong>
+        </div>
+        <ComicButton variant="primary" size="sm" :to="`/games/${communityFeaturedGame.slug}`">{{ t('gameDetail.addToCart') }}</ComicButton>
       </div>
     </div>
   </div>
@@ -818,42 +902,179 @@
       @click="selectCommunityGame(index)"
     ></button>
   </div>
-</div>
+</HalftoneCard>
 <div v-else class="empty-section">{{ t('noCommunityRecommendations') }}</div>
       </section>
+      <!-- GAME EVENTS -->
+      <section v-if="homepageEvents.length" class="store-section game-events-section py-8">
+        <div class="steam-section-heading mb-6">
+          <h2>{{ t('gameEvents.title') }}</h2>
+          <div class="budget-filter-controls">
+            <ComicButton variant="primary" size="sm" to="/game-events">{{ t('common.viewAll') }}</ComicButton>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <HalftoneCard
+            v-for="event in homepageEvents.slice(0, 8)"
+            :key="event.id"
+            class="event-card flex flex-col h-full"
+          >
+            <template #media>
+              <div class="relative aspect-[16/9] overflow-hidden bg-[#161618]">
+                <NuxtLink :to="`/game-events/${event.slug}`" class="block h-full" :aria-label="event.title">
+                  <img
+                    v-if="event.banner_image_url"
+                    :src="event.banner_image_url"
+                    :alt="event.title"
+                    class="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                  <span v-else class="absolute inset-0 flex items-center justify-center bg-[#161618] text-[var(--gs-color-text-muted)] text-xs">
+                    {{ t('gameEvents.noBanner') }}
+                  </span>
+                </NuxtLink>
+                <ComicBadge
+                  v-if="isEventActive(event)"
+                  variant="primary"
+                  class="absolute left-3 top-3 shadow"
+                >
+                  {{ t('gameEvents.active') }}
+                </ComicBadge>
+                <ComicBadge
+                  v-else-if="isEventUpcoming(event)"
+                  variant="cream"
+                  class="absolute left-3 top-3 shadow text-[10px]"
+                >
+                  {{ t('gameEvents.upcoming') }}
+                </ComicBadge>
+              </div>
+            </template>
+            <NuxtLink :to="`/game-events/${event.slug}`" class="ds-card-title line-clamp-1">{{ event.title }}</NuxtLink>
+            <template #footer>
+              <div class="ds-card-footer">
+                <div class="ds-price-block">
+                  <span class="text-[10px] text-[var(--gs-color-text-muted)] uppercase tracking-wider">
+                    {{ t('gameEvents.period') }}
+                  </span>
+                  <span class="text-sm font-semibold text-[var(--gs-color-text)] block">
+                    {{ formatEventDate(event.start_date) }} &ndash; {{ formatEventDate(event.end_date) }}
+                  </span>
+                </div>
+                <ComicButton variant="primary" size="sm" class="w-full" :to="`/game-events/${event.slug}`">
+                  {{ t('gameEvents.viewGame') }}
+                </ComicButton>
+              </div>
+            </template>
+          </HalftoneCard>
+        </div>
+      </section>
+
+      <!-- SEASONAL SALES -->
+      <section v-if="homepageSales.length" class="store-section seasonal-sales-section py-8">
+        <div class="steam-section-heading mb-6">
+          <h2>{{ t('seasonalSales.title') }}</h2>
+          <div class="budget-filter-controls">
+            <ComicButton variant="primary" size="sm" to="/seasonal-sales">{{ t('common.viewAll') }}</ComicButton>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <HalftoneCard
+            v-for="sale in homepageSales.slice(0, 8)"
+            :key="sale.id"
+            class="sale-card flex flex-col h-full"
+          >
+            <template #media>
+              <div class="relative aspect-[16/9] overflow-hidden bg-[#161618]">
+                <NuxtLink :to="`/seasonal-sales/${sale.slug}`" class="block h-full" :aria-label="sale.name">
+                  <img
+                    v-if="sale.banner_image_url"
+                    :src="sale.banner_image_url"
+                    :alt="sale.name"
+                    class="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                  <span v-else class="absolute inset-0 flex items-center justify-center bg-[#161618] text-[var(--gs-color-text-muted)] text-xs">
+                    {{ t('seasonalSales.noBanner') }}
+                  </span>
+                </NuxtLink>
+                <ComicBadge
+                  v-if="sale.discount_type === 'percentage'"
+                  variant="primary"
+                  class="absolute left-3 top-3 shadow"
+                >
+                  -{{ saleDiscountPercent(sale) }}%
+                </ComicBadge>
+                <ComicBadge
+                  v-if="isSaleActive(sale)"
+                  variant="cream"
+                  class="absolute left-3 top-12 shadow text-[10px]"
+                >
+                  {{ t('seasonalSales.active') }}
+                </ComicBadge>
+              </div>
+            </template>
+            <NuxtLink :to="`/seasonal-sales/${sale.slug}`" class="ds-card-title line-clamp-1">{{ sale.name }}</NuxtLink>
+            <template #footer>
+              <div class="ds-card-footer">
+                <div class="ds-price-block">
+                  <span class="text-[10px] text-[var(--gs-color-text-muted)] uppercase tracking-wider">
+                    {{ t('seasonalSales.period') }}
+                  </span>
+                  <span class="text-sm font-semibold text-[var(--gs-color-text)] block">
+                    {{ formatEventDate(sale.starts_at) }} &ndash; {{ formatEventDate(sale.ends_at) }}
+                  </span>
+                </div>
+                <ComicButton variant="primary" size="sm" class="w-full" :to="`/seasonal-sales/${sale.slug}`">
+                  {{ t('seasonalSales.viewGame') }}
+                </ComicButton>
+              </div>
+            </template>
+          </HalftoneCard>
+        </div>
+      </section>
+
       <!-- GAMES UNDER RP 90.000 -->
       <section v-if="budgetGames.length" class="store-section budget-games-section">
   <div class="steam-section-heading">
     <h2>{{ t('under90k') }}</h2>
     <div class="budget-filter-controls">
       <span>{{ t('seeMoreLabel') }}</span>
-      <NuxtLink to="/games?max_price=90000">{{ t('under90k') }}</NuxtLink>
-      <NuxtLink to="/games?max_price=45000">{{ t('under45k') }}</NuxtLink>
+      <ComicButton variant="primary" size="sm" to="/games?max_price=90000">{{ t('under90k') }}</ComicButton>
+      <ComicButton variant="ghost" size="sm" to="/games?max_price=45000">{{ t('under45k') }}</ComicButton>
     </div>
   </div>
   <div class="home-carousel-block">
     <div class="home-carousel-shell">
-      <button type="button" class="home-carousel-arrow" :aria-label="t('previousBudgetGames')" @click="budgetIndex = (budgetIndex - 1 + budgetGames.length) % budgetGames.length">‹</button>
+      <button type="button" class="home-carousel-arrow" :aria-label="t('previousBudgetGames')" @click="budgetIndex = (budgetIndex - 1 + budgetGames.length) % budgetGames.length">&lsaquo;</button>
       <div class="budget-games-row home-carousel-track">
-        <NuxtLink v-for="game in visibleCarouselItems(budgetGames, budgetIndex, 5)" :key="game.id" :to="`/games/${game.slug}`" class="budget-game-card">
-          <div class="budget-game-image">
-            <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
-            <span v-else>{{ game.name }}</span>
-          </div>
-          <div class="budget-game-info">
-            
-            <div v-if="hasDiscount(game)" class="home-price-row">
-              <span class="home-discount">-{{ discountPercent(game) }}%</span>
-              <div class="home-price-bar">
-                <del>{{ formatRupiah(game.price) }}</del>
-                <strong>{{ formatRupiah(game.discount_price) }}</strong>
+        <HalftoneCard v-for="game in visibleCarouselItems(budgetGames, budgetIndex, 5)" :key="game.id" class="ds-game-card budget-game-card">
+          <template #media>
+            <NuxtLink :to="`/games/${game.slug}`" class="ds-card-media-link" :aria-label="game.name">
+              <img v-if="game.header_image_url || game.cover_image_url" :src="game.header_image_url || game.cover_image_url" :alt="game.name" loading="lazy" />
+              <span v-else class="ds-card-title">{{ game.name }}</span>
+            </NuxtLink>
+            <ComicBadge v-if="hasDiscount(game)" class="ds-card-badge" variant="primary">-{{ discountPercent(game) }}%</ComicBadge>
+            <ComicBadge v-else-if="game.is_free" class="ds-card-badge" variant="black">{{ t('freeToPlay') }}</ComicBadge>
+          </template>
+          <NuxtLink :to="`/games/${game.slug}`" class="ds-card-title">{{ game.name }}</NuxtLink>
+          <template #footer>
+            <div class="ds-card-footer">
+              <div class="ds-price-block">
+                <strong v-if="game.is_free" class="ds-free-price">{{ t('freeToPlay') }}</strong>
+                <template v-else-if="hasDiscount(game)">
+                  <span class="ds-price-stack">
+                    <del>{{ formatRupiah(game.price) }}</del>
+                    <strong>{{ formatRupiah(game.discount_price) }}</strong>
+                  </span>
+                </template>
+                <strong v-else class="ds-regular-price">{{ formatRupiah(game.price) }}</strong>
               </div>
+              <ComicButton class="ds-card-cta" variant="primary" size="sm" :to="`/games/${game.slug}`">{{ t('gameDetail.addToCart') }}</ComicButton>
             </div>
-            <strong v-else class="home-regular-price">{{ formatRupiah(game.price) }}</strong>
-          </div>
-        </NuxtLink>
+          </template>
+        </HalftoneCard>
       </div>
-      <button type="button" class="home-carousel-arrow" :aria-label="t('nextBudgetGames')" @click="budgetIndex = (budgetIndex + 1) % budgetGames.length">›</button>
+      <button type="button" class="home-carousel-arrow" :aria-label="t('nextBudgetGames')" @click="budgetIndex = (budgetIndex + 1) % budgetGames.length">&rsaquo;</button>
     </div>
     <div v-if="budgetGames.length > 5" class="home-carousel-dots">
 <button v-for="(_, dotIndex) in budgetGames" :key="dotIndex" type="button" class="home-carousel-dot" :class="{ active: budgetIndex === dotIndex }" :aria-label="t('goToBudgetGame').replace('{number}', formatNumber(dotIndex + 1))" @click="budgetIndex = dotIndex"></button>
@@ -871,6 +1092,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
+import ComicBadge from '~/components/comic/ComicBadge.vue'
+import ComicButton from '~/components/comic/ComicButton.vue'
+import HalftoneCard from '~/components/comic/HalftoneCard.vue'
 
 const authStore = useAuthStore()
 const { t } = useLanguage() // Mengatur terjemahan halaman Store
@@ -910,6 +1134,28 @@ interface Game {
 
 interface GameListResponse {
   data: Game[]
+}
+interface GameEvent {
+  id: number
+  title: string
+  slug: string
+  description?: string
+  banner_image_url?: string
+  start_date: string
+  end_date: string
+  status: string
+}
+interface SeasonalSale {
+  id: number
+  name: string
+  slug: string
+  description?: string
+  banner_image_url?: string
+  starts_at: string
+  ends_at: string
+  status: string
+  discount_type: string
+  discount_value: number
 }
 interface CommunityReview {
   id: number
@@ -953,6 +1199,9 @@ const activePublisherBanner = computed(() =>
   publisherBanners.value.find(slide => slide.is_active) || null
 )
 
+const homepageEvents = ref<GameEvent[]>([])
+const homepageSales = ref<SeasonalSale[]>([])
+
 const loading = ref(true)
 const errorMessage = ref('')
 const selectedIndex = ref(0)
@@ -993,6 +1242,42 @@ const nextIndex = computed(() =>
   (selectedIndex.value + 1) % featuredGames.value.length
 )
 
+const isEventActive = (event: GameEvent): boolean => {
+  const now = new Date()
+  const start = new Date(event.start_date)
+  const end = new Date(event.end_date)
+  return event.status === 'published' && now >= start && now <= end
+}
+
+const isEventUpcoming = (event: GameEvent): boolean => {
+  const now = new Date()
+  const start = new Date(event.start_date)
+  return event.status === 'published' && now < start
+}
+
+const isSaleActive = (sale: SeasonalSale): boolean => {
+  const now = new Date()
+  const start = new Date(sale.starts_at)
+  const end = new Date(sale.ends_at)
+  return sale.status === 'published' && now >= start && now <= end
+}
+
+const saleDiscountPercent = (sale: SeasonalSale): number => {
+  if (sale.discount_type === 'percentage') return Number(sale.discount_value)
+  return 0
+}
+
+const formatEventDate = (value: string): string => {
+  if (!value) return ''
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return ''
+  return new Intl.DateTimeFormat(locale.value, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  }).format(d)
+}
+
 const specialOffers = computed(() =>
   allGames.value.filter(game => hasDiscount(game)).slice(0, 8)
 )
@@ -1031,7 +1316,6 @@ const calendarGames = computed(() =>
     .sort((a, b) =>
       new Date(a.release_date!).getTime() - new Date(b.release_date!).getTime()
     )
-    .slice(0, 8)
 )
 
 const calendarAllGames = computed(() =>
@@ -1051,7 +1335,7 @@ const calendarPanels = computed(() => {
 
   const offsets = [
     ...Array.from({ length: 5 }, (_, index) => index - 5),
-    ...Array.from({ length: 5 }, (_, index) => index + 1)
+    ...Array.from({ length: 46 }, (_, index) => index)
   ]
 
   return offsets.map(offset => {
@@ -1086,11 +1370,25 @@ const calendarFuturePanels = computed(() =>
 
 const calendarPage = ref(0)
 
-const calendarVisiblePanels = computed(() =>
-  calendarPage.value === 0
-    ? calendarPastPanels.value
-    : calendarFuturePanels.value
+const calendarMaxPage = computed(() =>
+  Math.ceil(calendarFuturePanels.value.length / 5)
 )
+
+const calendarVisiblePanels = computed(() => {
+  if (calendarPage.value === 0) {
+    return calendarPastPanels.value.slice(0, 5)
+  }
+
+  const start = (calendarPage.value - 1) * 5
+  return calendarFuturePanels.value.slice(start, start + 5)
+})
+
+const calendarImageFailures = ref(new Set<number>())
+
+const handleCalendarImageError = (gameId: number) => {
+  calendarImageFailures.value = new Set(calendarImageFailures.value)
+  calendarImageFailures.value.add(gameId)
+}
 
 const formatCalendarPanelDate = (
   date: Date,
@@ -1483,10 +1781,20 @@ const loadHomepage = async () => {
     apiFetch<GameListResponse>('/games', {
       query: { limit: 50, sort: 'latest' }
     }),
-    apiFetch<SlideListResponse>('/slides')
+    apiFetch<SlideListResponse>('/slides'),
+    apiFetch('/game-events'),
+    apiFetch('/seasonal-sales')
   ])
 
-  const [featuredResult, latestResult, popularResult, allResult, slidesResult] = results
+  const [
+    featuredResult,
+    latestResult,
+    popularResult,
+    allResult,
+    slidesResult,
+    eventsResult,
+    salesResult
+  ] = results
 
   publisherBanners.value =
     slidesResult.status === 'fulfilled'
@@ -1511,6 +1819,16 @@ const loadHomepage = async () => {
   allGames.value =
     allResult.status === 'fulfilled'
       ? allResult.value.data || []
+      : []
+
+  homepageEvents.value =
+    eventsResult.status === 'fulfilled'
+      ? (eventsResult.value.data || [])
+      : []
+
+  homepageSales.value =
+    salesResult.status === 'fulfilled'
+      ? (salesResult.value.data || [])
       : []
 
   if (!featuredGames.value.length && newReleases.value.length) {
@@ -1540,12 +1858,12 @@ onUnmounted(() => {
   position: relative;
   isolation: isolate;
   min-height: 100vh;
-  background-color: var(--manga-paper);
+  background-color: var(--gs-color-background);
   background-image:
-    radial-gradient(circle, rgba(18, 18, 18, 0.24) 1.6px, transparent 1.9px),
+    radial-gradient(circle, rgba(42, 43, 46, 0.24) 1.6px, transparent 1.9px),
     linear-gradient(135deg, #ffffff70, transparent 55%);
   background-size: 12px 12px, 100% 100%;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -1565,7 +1883,7 @@ onUnmounted(() => {
   width: 100%;
   height: 460px;
   overflow: hidden;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
   line-height: 0;
 }
 
@@ -1578,9 +1896,6 @@ onUnmounted(() => {
   transition: filter 0.2s ease;
 }
 
-.publisher-banner-link:hover img {
-  filter: brightness(1.06);
-}
 .section-heading {
   display: flex;
   align-items: center;
@@ -1593,7 +1908,7 @@ onUnmounted(() => {
 .section-heading h2,
 .steam-section-heading h2,
 .recommendation-tag-heading h2 {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 21px;
   font-weight: 400;
@@ -1601,18 +1916,18 @@ onUnmounted(() => {
   text-transform: uppercase;
 }
 
-.section-heading a,
-.steam-section-heading > a {
+.section-heading a:not(.comic-btn),
+.steam-section-heading > a:not(.comic-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 34px;
   padding: 7px 14px;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 0;
-  color: var(--manga-white);
-  background: var(--manga-crimson);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 11px;
   font-weight: 900;
@@ -1621,11 +1936,11 @@ onUnmounted(() => {
   transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
 }
 
-.section-heading a:hover,
-.steam-section-heading > a:hover {
-  color: var(--manga-white);
-  background: var(--manga-ink);
-  box-shadow: 3px 3px 0 var(--manga-crimson);
+.section-heading a:not(.comic-btn):hover,
+.steam-section-heading > a:not(.comic-btn):hover {
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-accent);
   transform: translate(-1px, -1px);
 }
 
@@ -1667,9 +1982,9 @@ onUnmounted(() => {
   z-index: 5;
   width: 290px;
   padding: 16px;
-  background: var(--manga-white);
-  color: var(--manga-ink);
-  border: 2px solid var(--manga-line);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
+  border: 2px solid var(--gs-color-border);
   border-radius: 5px;
   box-shadow: 0 8px 24px #000b;
   opacity: 0;
@@ -1697,31 +2012,31 @@ onUnmounted(() => {
 }
 
 .featured-info-bubble::before {
-  border-right: 14px solid var(--manga-line);
+  border-right: 14px solid var(--gs-color-border);
 }
 
 .featured-info-bubble::after {
   top: 26px;
   border-top-width: 10px;
   border-bottom-width: 10px;
-  border-right: 12px solid #1b2838;
+  border-right: 12px solid var(--gs-color-text);
 }
 .info-game-title {
   display: block;
   margin-bottom: 7px;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 17px;
 }
 .info-release {
   margin-bottom: 10px;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 .info-description {
   display: -webkit-box;
   overflow: hidden;
   margin: 0 0 12px;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
   line-height: 1.5;
   -webkit-box-orient: vertical;
@@ -1742,8 +2057,8 @@ onUnmounted(() => {
 .info-tags span {
   padding: 4px 7px;
   border-radius: 3px;
-  background: var(--manga-white);
-  color: var(--manga-crimson);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-accent);
   font-size: 10px;
 }
 .featured-stage {
@@ -1761,7 +2076,7 @@ onUnmounted(() => {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(300px, 0.9fr);
   min-height: 460px;
-  background: linear-gradient(135deg, var(--manga-white), var(--manga-white));
+  background: linear-gradient(135deg, var(--gs-color-surface-raised), var(--gs-color-surface-raised));
   box-shadow: 0 5px 18px #0008;
 }
 
@@ -1773,8 +2088,8 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 460px;
   overflow: visible;
-  background: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   
   
 }
@@ -1798,8 +2113,8 @@ onUnmounted(() => {
   pointer-events: none;
   background: repeating-linear-gradient(
     45deg,
-    #121212 0px,
-    #121212 2px,
+    rgba(42, 43, 46, 0.35) 0px,
+    rgba(42, 43, 46, 0.35) 2px,
     transparent 2px,
     transparent 4px
   );
@@ -1818,12 +2133,12 @@ onUnmounted(() => {
   min-width: 0;
   flex-direction: column;
   padding: 19px;
-  background: linear-gradient(135deg, var(--manga-white), var(--manga-white));
+  background: linear-gradient(135deg, var(--gs-color-surface-raised), var(--gs-color-surface-raised));
 }
 
 .featured-title {
   overflow: hidden;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 20px;
   font-weight: 700;
   text-decoration: none;
@@ -1831,7 +2146,7 @@ onUnmounted(() => {
 }
 
 .featured-title:hover {
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
 }
 
 .review-line {
@@ -1839,12 +2154,12 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 7px;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 11px;
 }
 
 .review-status {
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
 }
 
 .feature-media {
@@ -1859,7 +2174,7 @@ onUnmounted(() => {
   width: 100%;
   height: 88px;
   object-fit: cover;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 
 .media-placeholder {
@@ -1867,8 +2182,8 @@ onUnmounted(() => {
   grid-column: 1 / -1;
   grid-row: 1 / -1;
   place-items: center;
-  background: var(--manga-white);
-  color: #66645f;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
@@ -1881,19 +2196,19 @@ onUnmounted(() => {
 }
 
 .feature-ranking > span {
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
   font-size: 35px;
   font-weight: bold;
 }
 
 .feature-ranking strong {
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
   font-size: 13px;
 }
 
 .feature-ranking p {
   margin-top: 3px;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 12px;
 }
 
@@ -1903,20 +2218,21 @@ onUnmounted(() => {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
-  color: white;
+  color: var(--gs-color-text);
   font-size: 13px;
 }
 
 .discount-badge {
   display: inline-block;
   padding: 6px 9px;
-  background: var(--manga-crimson);
-  color: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+  border: 1px solid var(--gs-color-text);
+  border-radius: var(--gs-radius-chip, var(--gs-radius-btn));
   font-size: 15px;
   font-weight: 800;
   transform: skewX(-5deg);
-  box-shadow: 2px 2px 0 var(--manga-ink);
+  box-shadow: 2px 2px 0 var(--gs-color-text);
 }
 
 .price-stack {
@@ -1926,26 +2242,26 @@ onUnmounted(() => {
   gap: 6px;
   padding: 4px 8px;
   text-align: right;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 
 .price-stack strong {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 
 .price-stack strong {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 12px;
 }
 
 .old-price {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   text-decoration: line-through;
 }
 
 .free-label {
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
   font-size: 13px;
   font-weight: 700;
 }
@@ -1957,9 +2273,9 @@ onUnmounted(() => {
   width: 245px;
   height: 420px;
   overflow: hidden;
-  border: 2px solid var(--manga-ink);
-  background: var(--manga-white);
-  box-shadow: 5px 5px 0 var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  box-shadow: 5px 5px 0 var(--gs-color-text);
   cursor: pointer;
 }
 
@@ -1967,12 +2283,6 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: grayscale(65%) brightness(0.55);
-  transition: filter 0.2s;
-}
-
-.side-preview:hover img {
-  filter: grayscale(15%) brightness(0.8);
 }
 
 .previous-preview {
@@ -1992,16 +2302,16 @@ onUnmounted(() => {
   width: 34px;
   height: 48px;
   padding: 0;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 999px;
-  color: var(--manga-white);
-  background: var(--manga-crimson);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-size: 30px;
   font-weight: 900;
   line-height: 1;
   text-shadow: none;
-  transition: transform .22s ease, background .2s ease, box-shadow .2s ease;
+  transition: background .2s ease, box-shadow .2s ease;
 }
 
 .previous-preview .preview-arrow {
@@ -2009,7 +2319,7 @@ onUnmounted(() => {
 }
 
 .previous-preview:hover .preview-arrow {
-  transform: translateX(5px) scale(1.08);
+  background: var(--gs-color-primary-hover);
 }
 
 .next-preview .preview-arrow {
@@ -2017,7 +2327,7 @@ onUnmounted(() => {
 }
 
 .next-preview:hover .preview-arrow {
-  transform: translateX(-5px) scale(1.08);
+  background: var(--gs-color-primary-hover);
 }
 
 .carousel-dots {
@@ -2033,7 +2343,7 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #d0d0d0;
+  background: var(--gs-color-surface-muted);
   cursor: pointer;
   transition: width .2s ease, background .2s ease;
 }
@@ -2041,7 +2351,7 @@ onUnmounted(() => {
 .carousel-dots button.selected {
   width: 20px;
   height: 7px;
-  background: var(--manga-crimson);
+  background: var(--gs-color-accent);
 }
 
 .store-section {
@@ -2056,7 +2366,7 @@ onUnmounted(() => {
   gap: 12px;
   align-items: start;
   padding: 16px;
-  background: linear-gradient(135deg, var(--manga-white), var(--manga-white));
+  background: linear-gradient(135deg, var(--gs-color-surface-raised), var(--gs-color-surface-raised));
   box-shadow: 0 4px 15px #0005;
 }
 
@@ -2065,7 +2375,7 @@ onUnmounted(() => {
   min-width: 0;
   overflow: hidden;
   background: transparent;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   text-decoration: none;
 }
 
@@ -2075,8 +2385,8 @@ onUnmounted(() => {
   position: relative;
   height: 210px;
   overflow: visible;
-  background: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   
   
 }
@@ -2093,14 +2403,6 @@ onUnmounted(() => {
   transition: transform .35s cubic-bezier(.2, .75, .25, 1);
 }
 
-.discount-card:hover .discount-image {
-  transform: rotate(-0.6deg);
-}
-
-.discount-card:hover .discount-image img {
-  transform: scale(1.055);
-  clip-path: inset(2%);
-}
 
 
 
@@ -2109,13 +2411,13 @@ onUnmounted(() => {
   top: 7px;
   left: 7px;
   padding: 3px 7px;
-  border: 1px solid var(--manga-ink);
-  background: var(--manga-crimson);
-  color: var(--manga-white);
+  border: 1px solid var(--gs-color-text);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-size: 10px;
   font-weight: 800;
   transform: skewX(-5deg);
-  box-shadow: 2px 2px 0 var(--manga-ink);
+  box-shadow: 2px 2px 0 var(--gs-color-text);
 }
 
 .discount-info {
@@ -2124,7 +2426,7 @@ onUnmounted(() => {
 
 .discount-info h3 {
   overflow: hidden;
-  color: white;
+  color: var(--gs-color-text);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2160,14 +2462,14 @@ onUnmounted(() => {
   align-items: center;
   min-height: 108px;
   padding: 10px;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   text-decoration: none;
   transition: background 0.2s;
 }
 
 .release-row:hover {
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 
 .release-image {
@@ -2176,8 +2478,8 @@ onUnmounted(() => {
   position: relative;
   height: 88px;
   overflow: visible;
-  background: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   
   
 }
@@ -2194,20 +2496,20 @@ onUnmounted(() => {
 }
 
 .release-info h3 {
-  color: white;
+  color: var(--gs-color-text);
   font-size: 14px;
 }
 
 .release-info p {
   margin-top: 6px;
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
   font-size: 11px;
 }
 
 .release-info span {
   display: block;
   margin-top: 5px;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -2227,8 +2529,8 @@ onUnmounted(() => {
 
 .popular-card {
   overflow: hidden;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   text-decoration: none;
 }
 
@@ -2238,8 +2540,8 @@ onUnmounted(() => {
   position: relative;
   height: 170px;
   overflow: visible;
-  background: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   
   
 }
@@ -2263,14 +2565,14 @@ onUnmounted(() => {
 
 .popular-info h3 {
   overflow: hidden;
-  color: white;
+  color: var(--gs-color-text);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .popular-info p {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -2281,30 +2583,30 @@ onUnmounted(() => {
 .empty-section,
 .empty-featured {
   padding: 30px;
-  background: var(--manga-white);
-  color: #66645f;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text-muted);
   text-align: center;
   font-size: 12px;
 }
 
 .empty-featured h2 {
   margin-bottom: 8px;
-  color: white;
+  color: var(--gs-color-text);
   font-size: 19px;
 }
 
 .empty-featured a {
   display: inline-block;
   margin-top: 12px;
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
 }
 
 .featured-loading {
   display: grid;
   min-height: 300px;
   place-items: center;
-  background: var(--manga-white);
-  color: var(--manga-crimson);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-accent);
 }
 
 .no-image {
@@ -2314,8 +2616,8 @@ onUnmounted(() => {
   min-height: 100px;
   place-items: center;
   padding: 16px;
-  background: linear-gradient(135deg, var(--manga-white), var(--manga-white));
-  color: var(--manga-ink);
+  background: linear-gradient(135deg, var(--gs-color-surface-raised), var(--gs-color-surface-raised));
+  color: var(--gs-color-text);
   font-size: 13px;
   text-align: center;
 }
@@ -2323,9 +2625,9 @@ onUnmounted(() => {
 .error-message {
   margin-top: 25px;
   padding: 13px;
-  border: 1px solid #803e45;
-  background: #482b32;
-  color: #ffb8b8;
+  border: 1px solid var(--gs-color-danger);
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
   font-size: 12px;
 }
 
@@ -2337,15 +2639,15 @@ onUnmounted(() => {
 
 .franchise-card {
   overflow: hidden;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   text-decoration: none;
 }
 
 .franchise-image {
   height: 150px;
   overflow: hidden;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 
 .franchise-image img {
@@ -2368,8 +2670,8 @@ onUnmounted(() => {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: visible;
-  background: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   
   
 }
@@ -2392,7 +2694,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 5px;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   text-align: center;
 }
@@ -2402,18 +2704,18 @@ onUnmounted(() => {
 }
 .franchise-info h3,
 .calendar-info h3 {
-  color: white;
+  color: var(--gs-color-text);
   font-size: 13px;
 }
 
 .franchise-info p,
 .calendar-info p {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .franchise-info strong {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 12px;
 }
 
@@ -2443,10 +2745,10 @@ onUnmounted(() => {
   display: inline-block;
   margin: 5px 5px 7px 0;
   padding: 7px 12px;
-  border: 1px solid var(--manga-ink);
-  color: var(--manga-ink);
-  background: var(--manga-white);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  border: 1px solid var(--gs-color-text);
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 12px;
   font-style: italic;
@@ -2473,7 +2775,7 @@ onUnmounted(() => {
 
 .calendar-group-heading h3 {
   margin: 0;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 14px;
   font-weight: 700;
 }
@@ -2481,7 +2783,7 @@ onUnmounted(() => {
 .calendar-group-heading span {
   display: block;
   margin-top: 3px;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
@@ -2510,11 +2812,11 @@ onUnmounted(() => {
 }
 
 .calendar-panel-released {
-  background: linear-gradient(160deg, var(--manga-white), var(--manga-white));
+  background: linear-gradient(160deg, var(--gs-color-surface-raised), var(--gs-color-surface-raised));
 }
 
 .calendar-panel-upcoming {
-  background: linear-gradient(160deg, #70456f, #493052);
+  background: linear-gradient(160deg, var(--gs-color-secondary), var(--gs-color-surface-muted));
 }
 
 .calendar-panel-date {
@@ -2527,7 +2829,7 @@ onUnmounted(() => {
 }
 
 .calendar-panel-date strong {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 13px;
   font-weight: 800;
   line-height: 1.2;
@@ -2564,19 +2866,6 @@ onUnmounted(() => {
   transition: transform .4s cubic-bezier(.2, .7, .2, 1);
 }
 
-.calendar-game-image:hover {
-  transform: translateX(5px);
-}
-
-.calendar-game-image:hover img {
-  transform: scale(1.035);
-  clip-path: inset(1%);
-}
-
-.calendar-panel-game:hover img {
-  transform: translateX(5px) scale(1.04);
-  clip-path: inset(2%);
-}
 
 .calendar-panel-game span {
   display: flex;
@@ -2585,7 +2874,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 5px;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 10px;
   text-align: center;
 }
@@ -2598,7 +2887,7 @@ onUnmounted(() => {
   overflow: hidden;
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.28);
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 10px;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -2607,7 +2896,7 @@ onUnmounted(() => {
 
 .calendar-no-games {
   padding: 8px 0;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -2623,11 +2912,11 @@ onUnmounted(() => {
   justify-content: center;
   min-height: 34px;
   padding: 7px 14px;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 0;
-  color: var(--manga-white) !important;
-  background: var(--manga-crimson);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  color: var(--gs-color-text-on-accent) !important;
+  background: var(--gs-color-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 11px;
   font-weight: 900;
@@ -2637,9 +2926,9 @@ onUnmounted(() => {
 }
 
 .section-heading .calendar-explore-button:hover {
-  color: var(--manga-white) !important;
-  background: var(--manga-ink);
-  box-shadow: 3px 3px 0 var(--manga-crimson);
+  color: var(--gs-color-text-on-accent) !important;
+  background: var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-accent);
   transform: translate(-1px, -1px);
 }
 
@@ -2674,15 +2963,16 @@ onUnmounted(() => {
   width: 34px;
   height: 48px;
   padding: 0;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 999px;
-  background: var(--manga-crimson);
-  color: var(--manga-white);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-size: 30px;
   font-weight: 900;
   line-height: 1;
   cursor: pointer;
+  transition: background .2s ease, box-shadow .2s ease;
   transform: translateY(-50%);
 }
 
@@ -2690,9 +2980,9 @@ onUnmounted(() => {
 .calendar-panel-row .calendar-nav-arrow:last-child { right: -38px; }
 
 .calendar-nav-arrow:hover:not(:disabled) {
-  color: var(--manga-white);
-  background: var(--manga-ink);
-  box-shadow: 4px 4px 0 var(--manga-crimson);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  box-shadow: 4px 4px 0 var(--gs-color-accent);
 }
 
 .calendar-nav-arrow:disabled {
@@ -2716,7 +3006,7 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #d0d0d0;
+  background: var(--gs-color-surface-muted);
   cursor: pointer;
   transition: width .2s ease, background .2s ease;
 }
@@ -2724,7 +3014,7 @@ onUnmounted(() => {
 .calendar-page-capsule.is-active {
   width: 20px;
   height: 7px;
-  background: var(--manga-crimson);
+  background: var(--gs-color-accent);
 }
 @media (max-width: 1250px) {
   .side-preview {
@@ -2845,12 +3135,12 @@ onUnmounted(() => {
 
 .steam-recommendations-section .section-heading h2,
 .recommendation-tag-heading h2 {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 
-.steam-recommendations-section .section-heading a,
-.recommendation-tag-heading > a {
-  color: var(--manga-white);
+.steam-recommendations-section .section-heading a:not(.comic-btn),
+.recommendation-tag-heading > a:not(.comic-btn) {
+  color: var(--gs-color-text-on-accent);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 11px;
   font-weight: 900;
@@ -2878,14 +3168,14 @@ onUnmounted(() => {
 .recommendation-feature-card {
   display: block;
   min-width: 0;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   text-decoration: none;
   background: transparent;
   transition: box-shadow .25s ease;
 }
 
 .recommendation-feature-card:hover {
-  box-shadow: 4px 4px 0 var(--manga-ink);
+  box-shadow: 4px 4px 0 var(--gs-color-text);
 }
 
 .because-played-card {
@@ -2907,8 +3197,8 @@ onUnmounted(() => {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: visible;
-  background: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   
   
 }
@@ -2956,9 +3246,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   padding: 4px 7px;
-  background: var(--manga-crimson);
-  color: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+  border: 1px solid var(--gs-color-text);
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
@@ -2973,8 +3263,8 @@ onUnmounted(() => {
   align-items: center;
   width: fit-content;
   padding: 4px 6px;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -2987,7 +3277,7 @@ onUnmounted(() => {
 
 .home-price-bar del,
 .recommendation-tag-info del {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -3007,15 +3297,16 @@ onUnmounted(() => {
   width: 34px;
   height: 48px;
   padding: 0;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 999px;
-  background: var(--manga-crimson);
-  color: var(--manga-white);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-size: 30px;
   font-weight: 900;
   line-height: 1;
   cursor: pointer;
+  transition: background .2s ease, box-shadow .2s ease;
   transform: translateY(-50%);
 }
 
@@ -3023,9 +3314,9 @@ onUnmounted(() => {
 .recommendation-arrow-right { right: -38px; }
 
 .recommendation-arrow:hover {
-  color: var(--manga-white);
-  background: var(--manga-ink);
-  box-shadow: 4px 4px 0 var(--manga-crimson);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  box-shadow: 4px 4px 0 var(--gs-color-accent);
 }
 
 .recommendation-dots {
@@ -3041,7 +3332,7 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #d0d0d0;
+  background: var(--gs-color-surface-muted);
   cursor: pointer;
   transition: width .2s ease, background .2s ease;
 }
@@ -3049,7 +3340,7 @@ onUnmounted(() => {
 .recommendation-dots button.active {
   width: 20px;
   height: 7px;
-  background: var(--manga-crimson);
+  background: var(--gs-color-accent);
 }
 
 .because-played-grid {
@@ -3062,7 +3353,7 @@ onUnmounted(() => {
 
 .because-played-card {
   min-width: 0;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   background: transparent;
   text-decoration: none;
   transition: transform .2s ease;
@@ -3072,7 +3363,7 @@ onUnmounted(() => {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 
 .because-played-tags {
@@ -3082,17 +3373,17 @@ onUnmounted(() => {
   min-height: 55px;
   align-content: flex-start;
   padding: 8px;
-  border: 1px solid var(--manga-ink);
+  border: 1px solid var(--gs-color-text);
   border-top: 0;
-  background: var(--manga-paper);
+  background: var(--gs-color-background);
 }
 
 .because-played-tags span {
   padding: 4px 7px;
-  border: 1px solid var(--manga-ink);
-  color: var(--manga-ink);
-  background: var(--manga-white);
-  box-shadow: 2px 2px 0 var(--manga-ink);
+  border: 1px solid var(--gs-color-text);
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  box-shadow: 2px 2px 0 var(--gs-color-text);
   font-size: 10px;
   font-weight: 700;
 }
@@ -3120,7 +3411,7 @@ onUnmounted(() => {
 .because-played-footer h3 {
   width: 100%;
   overflow: hidden;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3136,26 +3427,26 @@ onUnmounted(() => {
   min-height: 130px;
   margin: 42px 0;
   padding: 28px 40px;
-  border: 2px solid var(--manga-ink);
-  color: var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
+  color: var(--gs-color-text);
   text-decoration: none;
   background:
-    radial-gradient(#12121218 0.8px, transparent 0.8px),
-    var(--manga-paper);
+    radial-gradient(rgba(42, 43, 46, 0.1) 0.8px, transparent 0.8px),
+    var(--gs-color-background);
   background-size: 6px 6px;
-  box-shadow: 6px 6px 0 var(--manga-ink);
+  box-shadow: 6px 6px 0 var(--gs-color-text);
   transition: transform .2s ease, box-shadow .2s ease;
 }
 
 .discovery-queue-banner:hover {
   transform: translate(-2px, -2px);
-  box-shadow: 8px 8px 0 var(--manga-ink);
+  box-shadow: 8px 8px 0 var(--gs-color-text);
 }
 
 .discovery-queue-content span {
   display: block;
   margin-bottom: 7px;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 21px;
   font-weight: 400;
@@ -3168,10 +3459,10 @@ onUnmounted(() => {
 .discovery-queue-action {
   flex-shrink: 0;
   padding: 10px 16px;
-  border: 2px solid var(--manga-ink);
-  background: var(--manga-crimson);
-  color: var(--manga-white);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 12px;
   font-weight: 900;
@@ -3202,7 +3493,7 @@ onUnmounted(() => {
   gap: 12px;
   padding: 12px;
   overflow: hidden;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 
 .recommendation-tag-heading {
@@ -3211,7 +3502,7 @@ onUnmounted(() => {
 }
 
 .recommendation-tag-heading h2 {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 
 
@@ -3231,14 +3522,14 @@ onUnmounted(() => {
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   background: transparent;
   text-decoration: none;
   transition: background .2s ease;
 }
 
 .recommendation-tag-card:hover .recommendation-tag-image {
-  box-shadow: 5px 5px 0 var(--manga-ink);
+  box-shadow: 5px 5px 0 var(--gs-color-text);
 }
 
 .recommendation-tag-image {
@@ -3246,7 +3537,7 @@ onUnmounted(() => {
   aspect-ratio: 16 / 9;
   flex-shrink: 0;
   overflow: hidden;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
   box-shadow: 0 0 0 transparent;
   transition: box-shadow .3s ease;
   margin-bottom: 0;
@@ -3281,7 +3572,7 @@ onUnmounted(() => {
 
 .recommendation-tag-info h3 {
   overflow: hidden;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 13px;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -3290,7 +3581,7 @@ onUnmounted(() => {
 
 .recommendation-tag-info p {
   overflow: hidden;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3311,9 +3602,9 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   padding: 4px 7px;
-  background: var(--manga-crimson);
-  color: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+  border: 1px solid var(--gs-color-text);
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
@@ -3328,13 +3619,13 @@ onUnmounted(() => {
   width: fit-content;
   max-width: 100%;
   padding: 4px 6px;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
   white-space: nowrap;
   border-radius: 0;
 }
 
 .recommendation-tag-price-bar del {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -3343,7 +3634,7 @@ onUnmounted(() => {
   align-items: center;
   padding: 0;
   background: transparent;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -3356,8 +3647,8 @@ onUnmounted(() => {
   align-items: center;
   width: fit-content;
   padding: 4px 6px;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -3372,11 +3663,11 @@ onUnmounted(() => {
   justify-content: center;
   padding: 0 18px;
   align-self: flex-end;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 0;
-  color: var(--manga-white);
-  background: var(--manga-crimson);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 11px;
   font-weight: 700;
@@ -3386,9 +3677,9 @@ onUnmounted(() => {
 }
 
 .recommendation-tag-see-more:hover {
-  color: var(--manga-white);
-  background: var(--manga-ink);
-  box-shadow: 3px 3px 0 var(--manga-crimson);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-accent);
   transform: translate(-1px, -1px);
 }
 
@@ -3445,11 +3736,11 @@ onUnmounted(() => {
   margin-bottom: 14px;
 }
 .steam-section-heading h2 {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 
-.steam-section-heading > a {
-  color: var(--manga-white);
+.steam-section-heading > a:not(.comic-btn) {
+  color: var(--gs-color-text-on-accent);
   font-size: 11px;
   font-weight: 900;
   text-decoration: none;
@@ -3459,20 +3750,21 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 3px;
   margin-bottom: 12px;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 .catalog-tabs button {
   padding: 11px 15px;
   border: 0;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   background: transparent;
   font-size: 13px;
   cursor: pointer;
 }
 .catalog-tabs button.active,
 .catalog-tabs button:hover {
-  color: var(--manga-ink);
-  background: var(--manga-white);
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  transform: translateY(-1px);
 }
 .popular-new-releases-see-more {
   display: flex;
@@ -3482,7 +3774,7 @@ onUnmounted(() => {
   margin-top: 16px;
   padding: 0;
   border: 0;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   background: transparent;
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 11px;
@@ -3494,11 +3786,11 @@ onUnmounted(() => {
   justify-content: center;
   min-height: 34px;
   padding: 7px 14px;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 0;
-  color: var(--manga-white);
-  background: var(--manga-crimson);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 11px;
   font-weight: 900;
@@ -3508,9 +3800,9 @@ onUnmounted(() => {
 }
 
 .popular-new-releases-see-more a:hover {
-  color: var(--manga-white);
-  background: var(--manga-ink);
-  box-shadow: 3px 3px 0 var(--manga-crimson);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-accent);
   transform: translate(-1px, -1px);
 }
 .catalog-layout {
@@ -3534,19 +3826,19 @@ onUnmounted(() => {
   min-height: 76px;
   padding: 6px;
   border: 1px solid transparent;
-  color: var(--manga-ink);
-  background: var(--manga-white);
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
   text-align: left;
   cursor: pointer;
 }
 .catalog-game-row:hover,
 .catalog-game-row.active {
-  border-color: var(--manga-crimson);
-  background: var(--manga-white);
+  border-color: var(--gs-color-accent);
+  background: var(--gs-color-surface-raised);
 }
 
 .catalog-game-row:hover {
-  box-shadow: 4px 4px 0 var(--manga-ink);
+  box-shadow: 4px 4px 0 var(--gs-color-text);
 }
 .catalog-row-image {
   z-index: 0;
@@ -3554,8 +3846,8 @@ onUnmounted(() => {
   position: relative;
   height: 66px;
   overflow: visible;
-  background: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   
   
 }
@@ -3571,14 +3863,6 @@ onUnmounted(() => {
   transition: transform .3s cubic-bezier(.2, .75, .25, 1);
 }
 
-.catalog-game-row:hover .catalog-row-image {
-  transform: translateX(3px) rotate(-0.5deg);
-}
-
-.catalog-game-row:hover .catalog-row-image img {
-  transform: scale(1.06);
-  clip-path: inset(2%);
-}
 .catalog-row-info {
   display: flex;
   min-width: 0;
@@ -3587,7 +3871,7 @@ onUnmounted(() => {
 }
 .catalog-row-info strong {
   overflow: hidden;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3595,7 +3879,7 @@ onUnmounted(() => {
 .catalog-row-info span,
 .catalog-row-info small {
   overflow: hidden;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3609,19 +3893,19 @@ onUnmounted(() => {
   font-size: 12px;
 }
 .catalog-row-price del {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 .catalog-discount {
   padding: 5px;
-  color: #17212b;
-  background: #a4d735;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
   font-weight: 700;
 }
 .catalog-detail-panel {
   min-width: 0;
   padding: 12px;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 .catalog-detail-link {
   color: inherit;
@@ -3629,20 +3913,20 @@ onUnmounted(() => {
 }
 .catalog-detail-link h3 {
   margin-bottom: 8px;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 17px;
 }
 .catalog-detail-link > p {
   margin: 6px 0;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 .catalog-rating {
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
   font-size: 12px;
 }
 .catalog-rating span {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-weight: 400;
 }
 .catalog-genre-tags,
@@ -3655,8 +3939,9 @@ onUnmounted(() => {
 .catalog-genre-tags span,
 .community-tags span {
   padding: 5px 7px;
-  color: #66645f;
-  background: var(--manga-white);
+  color: var(--gs-color-text-muted);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-border);
   font-size: 10px;
 }
 .catalog-detail-image {
@@ -3688,7 +3973,7 @@ onUnmounted(() => {
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 14px;
 }
 .category-card-grid {
@@ -3703,21 +3988,17 @@ onUnmounted(() => {
   justify-content: center;
   padding: 12px;
   border-radius: 5px;
-  color: var(--manga-ink);
-  background-color: var(--manga-white);
+  color: var(--gs-color-text);
+  background-color: var(--gs-color-text-on-accent);
   background-position: center;
   background-size: cover;
   text-decoration: none;
   transition: filter .2s, transform .2s;
 }
-.store-category-card:hover {
-  filter: brightness(1.2);
-  transform: translateY(-3px);
-}
 .store-category-card span {
   padding: 7px 12px;
-  color: #17212b;
-  background: #f1f5f9;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-muted);
   font-size: 13px;
   font-weight: 800;
   text-transform: uppercase;
@@ -3739,7 +4020,7 @@ onUnmounted(() => {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
   box-shadow: 0 0 0 transparent;
   transition: box-shadow .3s ease;
 }
@@ -3753,12 +4034,9 @@ onUnmounted(() => {
 }
 
 .developer-game-image:hover {
-  box-shadow: 5px 5px 0 var(--manga-ink);
+  box-shadow: 5px 5px 0 var(--gs-color-text);
 }
 
-.developer-game-image:hover img {
-  transform: translateX(6px) scale(1.04);
-}
 
 .developer-game-placeholder {
   display: flex;
@@ -3767,7 +4045,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 12px;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   text-align: center;
 }
 
@@ -3799,12 +4077,12 @@ onUnmounted(() => {
 }
 
 .developer-game-price del {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
 .developer-game-price strong {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -3822,8 +4100,8 @@ onUnmounted(() => {
   align-items: center;
   justify-items: start;
   padding: 9px;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
 }
 
 .developer-avatar {
@@ -3834,8 +4112,8 @@ onUnmounted(() => {
   height: 42px;
   align-items: center;
   justify-content: center;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 19px;
   font-weight: 700;
   text-transform: uppercase;
@@ -3845,7 +4123,7 @@ onUnmounted(() => {
   grid-column: 3;
   grid-row: 1;
   overflow: hidden;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3857,10 +4135,10 @@ onUnmounted(() => {
   justify-self: end;
   margin-right: 0;
   padding: 5px 12px;
-  border: 1px solid var(--manga-line);
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
@@ -3868,31 +4146,32 @@ onUnmounted(() => {
 }
 
 .developer-card-info button:hover {
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 .community-feature {
   display: grid;
   grid-template-columns: 32px minmax(0, 1.5fr) minmax(250px, 1fr) 32px;
   gap: 10px;
   align-items: stretch;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 .community-arrow {
   border: 0;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   background: transparent;
   font-size: 38px;
   cursor: pointer;
+  transition: color .2s ease, background .2s ease;
 }
 .community-arrow:hover {
-  color: var(--manga-ink);
-  background: var(--manga-white);
+  color: var(--gs-color-accent);
+  background: var(--gs-color-surface-raised);
 }
 .community-feature-image {
   display: block;
   min-height: 280px;
   overflow: hidden;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 .community-feature-image img {
   width: 100%;
@@ -3905,22 +4184,22 @@ onUnmounted(() => {
   align-items: flex-start;
   gap: 12px;
   padding: 20px 12px;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 .community-eyebrow {
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: .1em;
 }
 .community-feature-info h3 {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 19px;
 }
 .community-feature-info p {
   display: -webkit-box;
   overflow: hidden;
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
   line-height: 1.6;
   -webkit-box-orient: vertical;
@@ -3934,7 +4213,7 @@ onUnmounted(() => {
   font-size: 12px;
 }
 .community-rating strong {
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
 }
 .community-rating span {
   color: #9fb2c2;
@@ -4004,16 +4283,16 @@ onUnmounted(() => {
 }
 
 .steam-recommendations-section .recommendation-feature-price .home-price-bar {
-  background: var(--manga-white) !important;
+  background: var(--gs-color-surface-raised) !important;
 }
 
 .discount-price-row .home-price-bar {
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
   padding: 4px 6px;
 }
 
 .discount-price-row .home-price-bar strong {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 
 /* Discounts: harga rata kanan tepat mengikuti tepi gambar */
@@ -4039,7 +4318,7 @@ onUnmounted(() => {
 
 .budget-game-card:hover {
   transform: translateY(-3px);
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
 }
 
 .budget-game-image {
@@ -4049,8 +4328,8 @@ onUnmounted(() => {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: visible;
-  background: var(--manga-white);
-  border: 1px solid var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   
   
 }
@@ -4067,14 +4346,8 @@ onUnmounted(() => {
   transition: transform .35s cubic-bezier(.2, .75, .25, 1);
 }
 
-.budget-game-card:hover .budget-game-image {
-  transform: translateX(3px) rotate(-0.5deg);
-}
-
 .budget-game-card:hover .budget-game-image img {
-  transform: scale(1.055);
-  clip-path: inset(1%);
-  box-shadow: 4px 4px 0 var(--manga-ink);
+  box-shadow: 4px 4px 0 var(--gs-color-text);
 }
 
 .budget-game-info {
@@ -4091,7 +4364,7 @@ onUnmounted(() => {
   display: -webkit-box;
   overflow: hidden;
   width: 100%;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 12px;
   line-height: 1.4;
   -webkit-box-orient: vertical;
@@ -4110,14 +4383,14 @@ onUnmounted(() => {
 }
 
 .budget-game-info .home-price-bar strong {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 
 .budget-game-info .home-regular-price {
   align-self: flex-end;
   width: auto;
   padding: 0;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   background: transparent;
   font-size: 12px;
 }
@@ -4154,7 +4427,7 @@ onUnmounted(() => {
   min-height: 0;
   margin: 0;
   padding: 4px 6px !important;
-  background: var(--manga-white) !important;
+  background: var(--gs-color-surface-raised) !important;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -4162,7 +4435,7 @@ onUnmounted(() => {
 
 .budget-games-section .budget-game-info .home-regular-price {
   position: static;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 12px;
 }
 
@@ -4210,15 +4483,16 @@ onUnmounted(() => {
   height: 48px;
   min-height: 48px;
   padding: 0;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 999px;
-  color: var(--manga-white);
-  background: var(--manga-crimson);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-size: 30px;
   font-weight: 900;
   line-height: 1;
   cursor: pointer;
+  transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
   transform: translateY(-50%);
   transition: background .2s ease, box-shadow .2s ease;
 }
@@ -4227,9 +4501,9 @@ onUnmounted(() => {
 .home-carousel-arrow:last-child { right: -38px; }
 
 .home-carousel-arrow:hover {
-  color: var(--manga-white);
-  background: var(--manga-ink);
-  box-shadow: 4px 4px 0 var(--manga-crimson);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  box-shadow: 4px 4px 0 var(--gs-color-accent);
 }
 
 .home-carousel-dots {
@@ -4247,19 +4521,19 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #d0d0d0;
+  background: var(--gs-color-surface-muted);
   cursor: pointer;
   transition: width .2s ease, background .2s ease;
 }
 
 .home-carousel-dot:hover {
-  background: var(--manga-crimson);
+  background: var(--gs-color-accent);
 }
 
 .home-carousel-dot.active {
   width: 20px;
   height: 7px;
-  background: var(--manga-crimson);
+  background: var(--gs-color-accent);
 }
 
 .home-carousel-navigation {
@@ -4297,7 +4571,7 @@ onUnmounted(() => {
   position: relative;
   width: 100%;
   padding: 12px;
-  background: var(--manga-white);
+  background: var(--gs-color-surface-raised);
   box-sizing: border-box;
 }
 
@@ -4326,11 +4600,11 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 999px;
-  background: var(--manga-crimson);
-  color: var(--manga-white);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-family: Arial, sans-serif;
   font-size: 30px;
   font-weight: 900;
@@ -4340,21 +4614,21 @@ onUnmounted(() => {
 }
 
 .community-game-switcher button:hover {
-  background: var(--manga-ink);
-  color: var(--manga-white);
-  box-shadow: 4px 4px 0 var(--manga-crimson);
+  background: var(--gs-color-text);
+  color: var(--gs-color-text-on-accent);
+  box-shadow: 4px 4px 0 var(--gs-color-accent);
 }
 
 .community-review-navigation button {
   border: 0;
   background: transparent;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   cursor: pointer;
   font-size: 15px;
 }
 
 .community-review-navigation button:hover {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 
 .community-game-pagination {
@@ -4371,7 +4645,7 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #d0d0d0;
+  background: var(--gs-color-surface-muted);
   cursor: pointer;
   transition: width .2s ease, background .2s ease;
 }
@@ -4379,7 +4653,7 @@ onUnmounted(() => {
 .community-game-pagination button.active {
   width: 20px;
   height: 7px;
-  background: var(--manga-crimson);
+  background: var(--gs-color-accent);
 }
 .community-review-layout {
   display: grid;
@@ -4394,8 +4668,8 @@ onUnmounted(() => {
   overflow: hidden;
   align-items: center;
   justify-content: center;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   text-decoration: none;
 }
 
@@ -4415,14 +4689,14 @@ onUnmounted(() => {
 }
 
 .community-featured-title {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 18px;
   font-weight: 600;
   text-decoration: none;
 }
 
 .community-featured-title:hover {
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
 }
 
 .community-review-panel {
@@ -4430,13 +4704,13 @@ onUnmounted(() => {
   flex: 1;
   flex-direction: column;
   padding: 14px;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
 }
 
 .community-review-score {
   margin-bottom: 9px;
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -4444,7 +4718,7 @@ onUnmounted(() => {
 
 .community-review-panel p {
   margin: 0;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -4455,13 +4729,15 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--manga-crimson);
+  color: var(--gs-color-accent);
   cursor: pointer;
+  transition: color .2s ease, transform .2s ease;
   font-size: 12px;
 }
 
 .community-read-review:hover {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
+  transform: translateX(2px);
 }
 
 .community-reviewer {
@@ -4488,13 +4764,13 @@ onUnmounted(() => {
 }
 
 .community-reviewer-details strong {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-size: 12px;
 }
 
 .community-reviewer-details span,
 .community-review-helpful {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -4510,8 +4786,8 @@ onUnmounted(() => {
   gap: 14px;
   margin-top: 14px;
   padding-top: 10px;
-  border-top: 1px solid #263747;
-  color: #66645f;
+  border-top: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
@@ -4524,15 +4800,15 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 16px;
   cursor: pointer;
 }
 
 .community-review-navigation button:hover {
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
 }
 
 .community-featured-price {
@@ -4543,20 +4819,20 @@ onUnmounted(() => {
   width: fit-content;
   margin-top: 2px;
   padding: 5px 8px;
-  background: var(--manga-white);
-  color: var(--manga-ink);
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .community-featured-price del {
-  color: #66645f;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
 .community-featured-price strong {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-weight: 600;
 }
 
@@ -4575,7 +4851,7 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #d0d0d0;
+  background: var(--gs-color-surface-muted);
   cursor: pointer;
   transition: width .2s ease, background .2s ease;
 }
@@ -4583,7 +4859,7 @@ onUnmounted(() => {
 .community-game-pagination button.active {
   width: 20px;
   height: 7px;
-  background: var(--manga-crimson);
+  background: var(--gs-color-accent);
 }
 .community-review-layout {
     grid-template-columns: 1fr;
@@ -4608,12 +4884,12 @@ onUnmounted(() => {
 }
 
 .budget-filter-controls > span {
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 13px;
 }
 
-.budget-filter-controls a {
+.budget-filter-controls a:not(.comic-btn) {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -4622,11 +4898,11 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 34px;
   padding: 6px 12px;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 0;
-  color: var(--manga-white);
-  background: var(--manga-crimson);
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 11px;
   font-weight: 900;
@@ -4637,11 +4913,11 @@ onUnmounted(() => {
   transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
 }
 
-.budget-filter-controls a:hover {
-  border-color: var(--manga-ink);
-  color: var(--manga-white);
-  background: var(--manga-ink);
-  box-shadow: 3px 3px 0 var(--manga-crimson);
+.budget-filter-controls a:not(.comic-btn):hover {
+  border-color: var(--gs-color-text);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-accent);
   transform: translate(-1px, -1px);
 }
 
@@ -4717,11 +4993,11 @@ onUnmounted(() => {
   justify-content: center;
   min-height: 34px;
   padding: 7px 14px;
-  border: 2px solid var(--manga-ink);
+  border: 2px solid var(--gs-color-text);
   border-radius: 0;
-  color: var(--manga-white) !important;
-  background: var(--manga-crimson) !important;
-  box-shadow: 3px 3px 0 var(--manga-ink);
+  color: var(--gs-color-text-on-accent) !important;
+  background: var(--gs-color-accent) !important;
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-family: "Arial Black", Arial, sans-serif;
   font-size: 11px;
   font-weight: 900;
@@ -4731,9 +5007,9 @@ onUnmounted(() => {
 }
 
 .steam-recommendations-section .section-heading .recommendation-explore-button:hover {
-  background: var(--manga-ink) !important;
-  color: var(--manga-white) !important;
-  box-shadow: 3px 3px 0 var(--manga-crimson);
+  background: var(--gs-color-text) !important;
+  color: var(--gs-color-text-on-accent) !important;
+  box-shadow: 3px 3px 0 var(--gs-color-accent);
   transform: translate(-1px, -1px);
 }
 
@@ -4795,63 +5071,26 @@ onUnmounted(() => {
   transition: transform .25s cubic-bezier(.2, .8, .2, 1);
 }
 
-.featured-cover:hover {
-  transform: translateX(2px) rotate(-0.7deg);
-}
-
-.featured-cover:hover img {
-  transform: scale(1.035);
-  clip-path: inset(2%);
-}
 
 /* Hover gambar lain */
-.catalog-detail-link:hover .catalog-detail-image,
-.catalog-detail-link:hover .catalog-detail-media img,
-.side-preview:hover img {
-  transform: scale(1.04);
-  clip-path: inset(2%);
-}
 
 .community-featured-image:hover {
-  box-shadow: 4px 4px 0 var(--manga-ink);
+  box-shadow: 4px 4px 0 var(--gs-color-text);
 }
 
-.community-featured-image:hover img {
-  transform: rotate(-0.6deg) scale(1.045);
-  clip-path: inset(1%);
-}
 
 /* Speed-Line Reveal untuk Recommended Tag */
-.recommendation-tag-card:hover .recommendation-tag-image img {
-  transform: translateX(7px) scale(1.055);
-  clip-path: inset(0 0 0 2%);
-}
 
 /* Gentle Tilt untuk Because You Played */
-.because-played-card:hover .because-played-image img {
-  transform: rotate(1.2deg) scale(1.035);
-  clip-path: inset(1%);
-}
+
 
 /* Soft Pop-up untuk Recommended Based */
 .recommendation-feature-image {
   transition: transform .3s cubic-bezier(.2, .75, .25, 1);
 }
 
-.recommendation-feature-card:hover .recommendation-feature-image {
-  transform: translateX(3px) rotate(-0.5deg);
-}
-
-.recommendation-feature-card:hover .recommendation-feature-image img {
-  transform: scale(1.045);
-  clip-path: inset(1%);
-}
 
 /* Impact panel untuk Recommended Franchise */
-.franchise-card:hover .franchise-image img {
-  transform: scale(1.07);
-  clip-path: inset(0 0 3% 0);
-}
 
 /* Menghilangkan gerakan kartu ke atas */
 .recommendation-feature-card:hover,
@@ -4864,32 +5103,26 @@ onUnmounted(() => {
 
 /* Kategori memakai background image, jadi zoom melalui ukuran background */
 .store-category-card {
-  transition: filter .2s ease, background-size .3s ease;
-}
-
-.store-category-card:hover {
-  background-size: 108% auto;
+  transition: box-shadow .3s ease;
 }
 /* Penyempurnaan hover Browse by Category */
 .store-category-card {
   overflow: hidden;
-  border: none;
+  border: 2px solid var(--gs-color-border);
   border-radius: 12px;
   background-size: 100% auto;
-  box-shadow: 0 0 0 transparent;
-  transition: background-size .65s cubic-bezier(.2, .75, .25, 1), filter .4s ease, box-shadow .3s ease;
+  box-shadow: 3px 3px 0 var(--gs-color-text);
+  transition: box-shadow .3s ease;
   transform: none !important;
 }
 
 .store-category-card:hover {
-  background-size: 112% auto;
-  filter: brightness(1.08);
   transform: none !important;
-  box-shadow: 5px 5px 0 var(--manga-ink);
+  box-shadow: 5px 5px 0 var(--gs-color-text);
 }
 
 .store-category-card span {
-  border: none;
+  border: 1.5px solid var(--gs-color-border);
   border-radius: 7px;
   transition: transform .35s ease;
 }
@@ -4938,8 +5171,8 @@ onUnmounted(() => {
   width: fit-content;
   margin: 0;
   padding: 4px 8px !important;
-  color: var(--manga-ink) !important;
-  background: var(--manga-white) !important;
+  color: var(--gs-color-text) !important;
+  background: var(--gs-color-surface-raised) !important;
   border: none !important;
   box-shadow: none !important;
 }
@@ -4947,7 +5180,307 @@ onUnmounted(() => {
 /* Perbaikan warna harga saat hover */
 .budget-games-section .budget-game-card:hover .budget-game-info .home-price-bar,
 .budget-games-section .budget-game-card:hover .budget-game-info .home-regular-price {
-  background: var(--manga-white) !important;
-  color: var(--manga-ink) !important;
+  background: var(--gs-color-surface-raised) !important;
+  color: var(--gs-color-text) !important;
+}
+/* Jembatan token: teks di atas aksen (Burgundy/Forest) pakai token teks-di-atas-aksen.
+   --manga-on-accent / --gs-color-text-on-accent = Warm Cream (#F2E8D5). */
+.section-heading a:not(.comic-btn),
+.steam-section-heading > a:not(.comic-btn),
+.discount-badge,
+.preview-arrow,
+.deal-label,
+.calendar-nav-arrow,
+.home-discount,
+.recommendation-arrow,
+.discovery-queue-action,
+.recommendation-tag-discount,
+.recommendation-tag-see-more,
+.popular-new-releases-see-more a:not(.comic-btn),
+.home-carousel-arrow,
+.community-game-switcher button,
+.budget-filter-controls a:not(.comic-btn) {
+  color: var(--gs-color-text-on-accent);
+}
+
+.section-heading .calendar-explore-button,
+.steam-recommendations-section .section-heading .recommendation-explore-button {
+  color: var(--gs-color-text-on-accent) !important;
+}
+
+/* Stage G â€” design-system ds-cards integration.
+   Halftone shadow lives outside the card, so converted cards must not clip it
+   and keep the HalftoneCard hover lift above the older transform resets. */
+.steam-home .ds-game-card {
+  background: var(--gs-color-surface);
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+.ds-game-card :deep(.halftone-card__body) { flex: 1 1 auto; }
+.steam-home .ds-game-card:hover { transform: translateY(-3px) !important; }
+.budget-games-section .budget-game-card.ds-game-card:hover { transform: translateY(-3px) !important; }
+
+.budget-games-section .budget-game-card.ds-game-card {
+  background: var(--gs-color-surface) !important;
+  box-shadow: none !important;
+}
+
+.steam-recommendations-section .recommendation-feature-card.ds-game-card {
+  background: var(--gs-color-surface) !important;
+  border: 1px solid var(--gs-color-border) !important;
+  box-shadow: none !important;
+}
+
+.ds-card-media-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ds-card-media-link img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ds-card-badge {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 2;
+}
+
+.ds-card-badge--deal {
+  right: auto;
+  left: 0.6rem;
+}
+
+.ds-card-title {
+  display: block;
+  overflow: hidden;
+  color: var(--gs-color-text);
+  font-family: var(--gs-font-heading);
+  font-size: 0.95rem;
+  line-height: 1.3;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-card-title:hover { color: var(--gs-color-accent); }
+
+.ds-card-meta {
+  margin-top: 0.2rem;
+  color: var(--gs-color-text-muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.ds-card-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-content: flex-start;
+  min-height: 1.55rem;
+  margin-top: 0.45rem;
+}
+
+.ds-card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.ds-card-cta { align-self: flex-end; }
+
+.ds-price-block {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 2rem;
+}
+
+.ds-price-block--end {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.ds-price-stack {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.ds-price-stack del {
+  color: var(--gs-color-text-muted);
+  font-size: 0.68rem;
+}
+
+.ds-price-stack strong,
+.ds-regular-price,
+.ds-free-price {
+  font-family: var(--gs-font-heading);
+  color: var(--gs-color-accent);
+  font-size: 0.95rem;
+}
+
+.catalog-row-price .ds-price-stack { align-items: flex-end; text-align: right; }
+
+.ds-see-more { align-self: flex-end; }
+
+.store-category-card :deep(.comic-badge) {
+  padding: 0.45rem 0.8rem;
+  font-size: 0.8rem;
+}
+
+/* Preserve the previous fixed media heights on the two sections that did not
+   use a 16/9 ratio; HalftoneCard media keeps object-fit: cover. */
+.discount-card.ds-game-card :deep(.halftone-card__media) {
+  aspect-ratio: auto;
+  height: 175px;
+}
+
+.franchise-card.ds-game-card :deep(.halftone-card__media) {
+  aspect-ratio: auto;
+  height: 150px;
+}
+
+/* Featured hero keeps its two-column stage inside HalftoneCard. */
+.steam-home .featured-card { border-radius: var(--gs-radius-card, 14px 20px 14px 22px / 20px 14px 22px 16px); }
+.featured-card :deep(.halftone-card__media) {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 460px;
+  border-radius: inherit;
+}
+.featured-card :deep(.halftone-card__body) { padding: 0; min-width: 0; }
+.steam-home .featured-card:hover { transform: none; }
+.featured-cover { height: 100%; }
+.featured-details { height: 100%; box-sizing: border-box; }
+.ds-featured-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.featured-details .feature-price { flex-wrap: wrap; }
+
+/* Catalog detail panel inside HalftoneCard. */
+.steam-home .catalog-detail-panel { background: var(--gs-color-surface-raised); }
+.catalog-detail-panel :deep(.halftone-card__body) { padding: 0.9rem 0.2rem 0.2rem; }
+.catalog-detail-panel :deep(.halftone-card__footer) { padding: 0.5rem 0.2rem 0.2rem; }
+.steam-home .catalog-detail-panel:hover { transform: none; }
+
+/* Community featured review inside HalftoneCard; switcher arrows unchanged. */
+.steam-home .community-featured-review { background: var(--gs-color-surface-raised); padding: 0; }
+.community-featured-review :deep(.halftone-card__body) { padding: 0; }
+.community-review-layout { padding: 12px; }
+.community-game-pagination { padding-bottom: 12px; }
+.ds-community-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* Developer spotlight keeps its compact info grid inside HalftoneCard. */
+.developer-spotlight-card :deep(.halftone-card__body) { padding: 0.55rem 0.65rem 0.1rem; }
+.developer-spotlight-card :deep(.halftone-card__footer) { padding: 0.35rem 0.65rem 0.75rem; }
+
+/* Stage H â€” hover motion for Browse by Category & Popular New Releases.
+   Transform/shadow/border only: no size, position, or carousel changes,
+   no darkening overlay, and carousel arrows stay perfectly still. */
+.browse-category-section .store-category-card {
+  transition: transform 280ms var(--gs-ease, ease), box-shadow 280ms var(--gs-ease, ease), border-color 280ms ease, background-size 450ms var(--gs-ease, ease);
+}
+
+.browse-category-section .store-category-card:hover,
+.browse-category-section .store-category-card:focus-visible {
+  transform: translateY(-4px) !important;
+  border-color: var(--gs-color-text);
+  background-size: 110% auto;
+  box-shadow: 7px 7px 0 rgba(42, 43, 46, 0.25);
+}
+
+.browse-category-section .store-category-card span {
+  transition: transform 280ms var(--gs-ease, ease), background-color 200ms ease, border-color 200ms ease;
+}
+
+.browse-category-section .store-category-card:hover span,
+.browse-category-section .store-category-card:focus-visible span {
+  transform: translateY(-2px);
+  border-color: var(--gs-color-accent);
+}
+
+.popular-new-releases-section .catalog-game-row {
+  transition: transform 280ms var(--gs-ease, ease), box-shadow 280ms var(--gs-ease, ease), border-color 200ms ease, background-color 200ms ease;
+}
+
+.popular-new-releases-section .catalog-game-row:hover,
+.popular-new-releases-section .catalog-game-row:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 5px 5px 0 rgba(42, 43, 46, 0.22);
+}
+
+.popular-new-releases-section .catalog-row-image {
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.popular-new-releases-section .catalog-game-row:hover .catalog-row-image img,
+.popular-new-releases-section .catalog-game-row:focus-visible .catalog-row-image img {
+  transform: scale(1.05);
+}
+
+.popular-new-releases-section .catalog-detail-panel:hover {
+  transform: translateY(-3px) !important;
+}
+
+.steam-home .home-carousel-arrow {
+  transition: background-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
+}
+
+.steam-home .home-carousel-arrow:hover,
+.steam-home .home-carousel-arrow:focus-visible {
+  transform: translateY(-50%) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .browse-category-section .store-category-card,
+  .browse-category-section .store-category-card span,
+  .popular-new-releases-section .catalog-game-row,
+  .popular-new-releases-section .catalog-row-image img {
+    transition: none;
+  }
+
+  .browse-category-section .store-category-card:hover,
+  .browse-category-section .store-category-card:focus-visible,
+  .popular-new-releases-section .catalog-game-row:hover,
+  .popular-new-releases-section .catalog-game-row:focus-visible,
+  .popular-new-releases-section .catalog-detail-panel:hover {
+    transform: none !important;
+  }
+
+  .browse-category-section .store-category-card:hover,
+  .browse-category-section .store-category-card:focus-visible {
+    background-size: 100% auto;
+  }
+
+  .popular-new-releases-section .catalog-game-row:hover .catalog-row-image img,
+  .popular-new-releases-section .catalog-game-row:focus-visible .catalog-row-image img {
+    transform: none;
+  }
 }
 </style>

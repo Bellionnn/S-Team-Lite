@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="admin-page">
     <AdminSidebar />
 
@@ -9,12 +9,9 @@
           <h1>{{ t('dashboard.orders') }}</h1>
           <p>{{ t('transactions.description') }}</p>
         </div>
-        <button
-          @click="fetchTransactions"
-          class="refresh-orders-button px-5 py-3 border-2 border-[#121212] bg-[#E60012] text-[#121212] text-sm font-bold"
-        >
+        <ComicButton variant="primary" @click="fetchTransactions">
           {{ t('adminOrders.refresh') }}
-        </button>
+        </ComicButton>
       </header>
 
       <main class="page-content">
@@ -129,12 +126,12 @@
 
                   <td>
                     <div class="action-buttons">
-                    <button class="detail-button" @click="openDetail(transaction)">
+                    <ComicButton variant="cream" size="sm" @click="openDetail(transaction)">
                       {{ t('gameOrders.details') }}
-                      </button>
-                    <button class="status-button" @click="openStatusModal(transaction)">
+                      </ComicButton>
+                    <ComicButton variant="primary" size="sm" @click="openStatusModal(transaction)">
                       {{ t('adminOrders.update') }}
-                      </button>
+                      </ComicButton>
                     </div>
                   </td>
                 </tr>
@@ -145,9 +142,9 @@
                     <div class="empty-icon">▤</div>
                     <strong>{{ t('transactions.empty') }}</strong>
                     <p>{{ t('transactions.emptyHint') }}</p>
-                    <button class="secondary-button" @click="searchQuery = ''; selectedStatus = 'all'; fetchTransactions()">
+                    <ComicButton variant="cream" size="sm" @click="searchQuery = ''; selectedStatus = 'all'; fetchTransactions()">
                       {{ t('catalog.clearFilters') }}
-                    </button>
+                    </ComicButton>
                   </td>
                 </tr>
               </tbody>
@@ -174,7 +171,7 @@
             <h2>{{ t('transactions.updateTitle') }}</h2>
             <p>{{ t('transactions.updateHint') }}</p>
           </div>
-          <button class="close-button" type="button" @click="statusModalOpen = false">×</button>
+          <button class="close-button" type="button" :aria-label="t('orders.close')" @click="statusModalOpen = false">×</button>
         </div>
 
         <div class="modal-body">
@@ -194,12 +191,12 @@
         </div>
 
         <div class="modal-footer">
-          <button class="secondary-button" @click="statusModalOpen = false">
+          <ComicButton variant="cream" @click="statusModalOpen = false">
               {{ t('profile.cancel') }}
-          </button>
-          <button class="primary-button" @click="saveStatus">
+          </ComicButton>
+          <ComicButton variant="primary" @click="saveStatus">
               {{ t('genres.save') }}
-          </button>
+          </ComicButton>
         </div>
       </div>
     </div>
@@ -217,7 +214,7 @@
             <h2>{{ t('orders.details') }}</h2>
             <p class="modal-invoice">{{ activeTransaction.invoice_number }}</p>
           </div>
-          <button class="close-button" type="button" @click="detailModalOpen = false">×</button>
+          <button class="close-button" type="button" :aria-label="t('orders.close')" @click="detailModalOpen = false">×</button>
         </div>
 
         <div class="modal-body detail-body">
@@ -289,12 +286,12 @@
         </div>
 
         <div class="modal-footer">
-          <button class="secondary-button" @click="detailModalOpen = false">
+          <ComicButton variant="cream" @click="detailModalOpen = false">
             {{ t('orders.close') }}
-          </button>
-          <button class="primary-button" @click="detailModalOpen = false; openStatusModal(activeTransaction)">
+          </ComicButton>
+          <ComicButton variant="primary" @click="detailModalOpen = false; openStatusModal(activeTransaction)">
             {{ t('transactions.update') }}
-          </button>
+          </ComicButton>
         </div>
       </div>
     </div>
@@ -305,6 +302,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useFormat } from '~/composables/useFormat'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
@@ -420,10 +418,13 @@ onMounted(() => {
 
 <style scoped>
 .admin-page {
+  --gs-admin-accent-text: var(--gs-color-accent);
   display: flex;
   min-height: 100vh;
-  background: #F5F4EE;
-  color: #121212;
+  background-color: var(--gs-color-background);
+  background-image: radial-gradient(rgba(42, 43, 46, 0.06) 1.1px, transparent 1.5px);
+  background-size: 11px 11px;
+  color: var(--gs-color-text);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -441,14 +442,14 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  background: #FFFFFF;
-  border-bottom: 4px solid #121212;
-  box-shadow: 0 5px 0 #DC143C;
+  background: var(--gs-color-surface-raised);
+  border-bottom: 4px solid var(--gs-color-secondary);
+  box-shadow: 0 5px 0 var(--gs-color-accent);
 }
 
 .breadcrumb {
   margin-bottom: 0;
-  color: #E60012 !important;
+  color: var(--gs-admin-accent-text) !important;
   font-size: 10px !important;
   font-weight: 800 !important;
   letter-spacing: 1.7px !important;
@@ -457,7 +458,7 @@ onMounted(() => {
 
 .page-header h1 {
   margin-top: 5px;
-  color: #121212 !important;
+  color: var(--gs-color-text) !important;
   font-family: Impact, "Arial Black", sans-serif !important;
   font-size: 23px !important;
   font-weight: normal !important;
@@ -467,19 +468,19 @@ onMounted(() => {
 
 .page-header p {
   margin-top: 3px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 .refresh-orders-button {
   border-radius: 2px;
-  box-shadow: 3px 3px 0 #121212;
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .refresh-orders-button:hover {
   filter: brightness(0.98);
   transform: translateY(-3px);
-  box-shadow: 3px 4px 0 #121212;
+  box-shadow: 3px 4px 0 var(--gs-color-text);
 }
 
 .refresh-orders-button:active:not(:disabled) {
@@ -505,10 +506,10 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 10px 16px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-size: 11px;
   font-weight: 750;
   cursor: pointer;
@@ -516,16 +517,16 @@ onMounted(() => {
 }
 
 .primary-button:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-primary); transform: translateY(-1px);
+  color: var(--gs-color-text-on-accent);
 }
 
 .secondary-button {
   padding: 9px 14px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #F5F4EE;
-  color: #121212;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 650;
   cursor: pointer;
@@ -533,8 +534,8 @@ onMounted(() => {
 }
 
 .secondary-button:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-primary); transform: translateY(-1px);
+  color: var(--gs-color-text-on-accent);
 }
 
 .stats-grid {
@@ -551,9 +552,9 @@ onMounted(() => {
   gap: 15px;
   min-height: 94px;
   padding: 20px;
-  border: 1.5px solid #121212;
-  background: #FFFFFF;
-  box-shadow: 3px 3px 0 rgba(18, 18, 18, .12);
+  border: 1.5px solid var(--gs-color-border);
+  background: var(--gs-color-surface-raised);
+  box-shadow: 6px 6px 0 rgba(42, 43, 46, 0.18);
 }
 
 .stat-icon {
@@ -562,43 +563,44 @@ onMounted(() => {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 0;
-  background: #F5F4EE;
-  color: #E60012;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-secondary);
   font-size: 21px;
 }
 
 .pending-icon {
-  background: #F5DFA8;
-  color: #121212;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
 }
 
 .completed-icon {
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
 }
 
 .stat-label {
   display: block;
   margin-bottom: 5px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .9px;
 }
 
 .stat-card strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 25px;
   font-weight: normal;
 }
 .content-panel {
   overflow: hidden;
-  background: #FFFFFF;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
+  box-shadow: 6px 6px 0 rgba(42, 43, 46, 0.18);
 }
 
 .panel-heading {
@@ -607,24 +609,24 @@ onMounted(() => {
   justify-content: space-between;
   gap: 15px;
   padding: 21px 23px;
-  border-bottom: 1px solid #121212;
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .panel-heading h2 {
   margin: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 15px;
   font-weight: 800;
 }
 
 .panel-heading p {
   margin: 6px 0 0;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .result-count {
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   white-space: nowrap;
 }
@@ -635,8 +637,8 @@ onMounted(() => {
   justify-content: space-between;
   gap: 18px;
   padding: 17px 22px;
-  background: #F5F4EE;
-  border-bottom: 1px solid #D8D8D8;
+  background: var(--gs-color-surface-muted);
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .search-box {
@@ -647,18 +649,18 @@ onMounted(() => {
   max-width: 440px;
   min-height: 39px;
   padding: 0 12px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #FFFFFF;
+  background: var(--gs-color-surface-raised);
 }
 
 .search-box:focus-within {
-  border-color: #E60012;
-  box-shadow: 0 0 0 2px rgb(230 0 18 / 12%);
+  border-color: var(--gs-color-focus);
+  box-shadow: 0 0 0 2px rgba(15, 61, 46, 0.35);
 }
 
 .search-icon {
-  color: #E60012;
+  color: var(--gs-color-secondary);
   font-size: 21px;
 }
 
@@ -667,12 +669,12 @@ onMounted(() => {
   border: 0;
   outline: 0;
   background: transparent;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
 }
 
 .search-box input::placeholder {
-  color: #888888;
+  color: var(--gs-color-text-muted);
 }
 
 .filter-box {
@@ -683,7 +685,7 @@ onMounted(() => {
 }
 
 .filter-box label {
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .7px;
@@ -692,17 +694,17 @@ onMounted(() => {
 .filter-box select {
   min-height: 39px;
   padding: 8px 11px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
   outline: 0;
-  background: #FFFFFF;
-  color: #121212;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 11px;
 }
 
 .filter-box select:focus {
-  border-color: #E60012;
-  box-shadow: 0 0 0 2px rgb(230 0 18 / 12%);
+  border-color: var(--gs-color-focus);
+  box-shadow: 0 0 0 2px rgba(15, 61, 46, 0.35);
 }
 
 .table-wrapper {
@@ -718,12 +720,13 @@ table {
 }
 
 thead {
-  background: #121212;
+  background: var(--gs-color-surface-muted);
+  box-shadow: inset 0 -3px 0 var(--gs-color-accent);
 }
 
 th {
   padding: 14px 15px;
-  color: #FFFFFF;
+  color: var(--gs-color-text);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .6px;
@@ -733,8 +736,8 @@ th {
 
 td {
   padding: 15px;
-  border-top: 1px solid #D8D8D8;
-  color: #333333;
+  border-top: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text);
   vertical-align: middle;
 }
 
@@ -743,11 +746,11 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background: #F5F4EE;
+  background: var(--gs-color-surface-muted);
 }
 
 .invoice-number {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-family: monospace;
   font-size: 11px;
   font-weight: 800;
@@ -756,37 +759,37 @@ tbody tr:hover {
 
 .order-id {
   margin-top: 5px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 9px;
 }
 
 .customer-name {
-  color: #121212;
+  color: var(--gs-color-text);
   font-weight: 800;
 }
 
 .customer-phone,
 .shipping-name {
   margin-top: 5px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
 .address-cell {
   max-width: 180px;
   overflow: hidden;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .payment-name {
-  color: #121212;
+  color: var(--gs-color-text);
   font-weight: 700;
 }
 
 .total-amount {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -813,33 +816,33 @@ tbody tr:hover {
 }
 
 .status-pending {
-  background: #F5DFA8;
-  color: #795500;
+  background: color-mix(in srgb, var(--gs-color-warning) 18%, var(--gs-color-surface-raised));
+  color: var(--gs-color-text);
 }
 
 .status-processing {
-  background: #D8D8D8;
-  color: #333333;
+  background: color-mix(in srgb, var(--gs-color-primary) 12%, var(--gs-color-surface-raised));
+  color: var(--gs-color-primary);
 }
 
 .status-shipped {
-  background: #E8E0F5;
-  color: #553B78;
+  background: var(--gs-color-secondary);
+  color: var(--gs-color-primary);
 }
 
 .status-completed {
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-primary);
+  color: var(--gs-color-text-on-accent);
 }
 
 .status-cancelled {
-  background: #F5DADB;
-  color: #B0000D;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-danger);
 }
 
 .status-default {
-  background: #D8D8D8;
-  color: #333333;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
 }
 
 .action-column {
@@ -855,7 +858,7 @@ tbody tr:hover {
 .detail-button,
 .status-button {
   padding: 7px 9px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
   font-size: 10px;
   font-weight: 700;
@@ -865,23 +868,23 @@ tbody tr:hover {
 }
 
 .detail-button {
-  background: #F5F4EE;
-  color: #121212;
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text);
 }
 
 .detail-button:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-primary); transform: translateY(-1px);
+  color: var(--gs-color-text-on-accent);
 }
 
 .status-button {
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
 }
 
 .status-button:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-accent-hover); transform: translateY(-1px);
+  color: var(--gs-color-text-on-accent);
 }
 
 .empty-state {
@@ -891,27 +894,27 @@ tbody tr:hover {
 
 .empty-icon {
   margin-bottom: 13px;
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 34px;
 }
 
 .empty-state strong {
   display: block;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 14px;
 }
 
 .empty-state p {
   margin: 8px 0 17px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .table-footer {
   padding: 13px 19px;
-  border-top: 1px solid #D8D8D8;
-  background: #F5F4EE;
-  color: #666666;
+  border-top: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -924,7 +927,7 @@ tbody tr:hover {
   justify-content: center;
   overflow-y: auto;
   padding: 20px;
-  background: rgb(18 18 18 / 72%);
+  background: rgb(42 43 46 / 72%);
   backdrop-filter: blur(4px);
 }
 
@@ -933,10 +936,10 @@ tbody tr:hover {
   max-width: 510px;
   max-height: calc(100vh - 40px);
   overflow-y: auto;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #FFFFFF;
-  box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 4px #121212;
+  background: var(--gs-color-surface-raised);
+  box-shadow: 0 0 0 3px var(--gs-color-surface-raised), 0 0 0 4px var(--gs-color-text);
 }
 
 .detail-modal {
@@ -949,12 +952,12 @@ tbody tr:hover {
   justify-content: space-between;
   gap: 15px;
   padding: 22px 24px;
-  background: #121212;
-  border-bottom: 3px solid #E60012;
+  background: var(--gs-color-surface-muted);
+  border-bottom: 3px solid var(--gs-color-accent);
 }
 
 .modal-eyebrow {
-  color: #E60012;
+  color: var(--gs-color-accent);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.3px;
@@ -962,19 +965,19 @@ tbody tr:hover {
 
 .modal-header h2 {
   margin: 7px 0 0;
-  color: #FFFFFF;
+  color: var(--gs-color-text);
   font-size: 18px;
   font-weight: 800;
 }
 
 .modal-header p {
   margin: 6px 0 0;
-  color: #D8D8D8;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .modal-invoice {
-  color: #FFFFFF !important;
+  color: var(--gs-color-accent) !important;
   font-family: monospace;
   font-weight: 700;
 }
@@ -982,18 +985,18 @@ tbody tr:hover {
 .close-button {
   width: 30px;
   height: 30px;
-  border: 1px solid #FFFFFF;
+  border: 1px solid var(--gs-color-text);
   border-radius: 2px;
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-accent);
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 
 .close-button:hover {
-  background: #FFFFFF;
-  color: #E60012;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
 }
 
 .modal-body {
@@ -1008,21 +1011,21 @@ tbody tr:hover {
   flex-direction: column;
   gap: 7px;
   padding: 13px;
-  border: 1px solid #121212;
-  border-left: 3px solid #E60012;
+  border: 1px solid var(--gs-color-border);
+  border-left: 3px solid var(--gs-color-secondary);
   border-radius: 2px;
-  background: #F5F4EE;
+  background: var(--gs-color-surface);
 }
 
 .invoice-highlight span {
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .7px;
 }
 
 .invoice-highlight strong {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-family: monospace;
   font-size: 13px;
 }
@@ -1034,7 +1037,7 @@ tbody tr:hover {
 }
 
 .form-group label {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 800;
 }
@@ -1044,16 +1047,16 @@ tbody tr:hover {
   min-height: 40px;
   padding: 9px 11px;
   outline: none;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #FFFFFF;
-  color: #121212;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-text);
   font-size: 11px;
 }
 
 .form-group select:focus {
-  border-color: #E60012;
-  box-shadow: 0 0 0 2px rgb(230 0 18 / 12%);
+  border-color: var(--gs-color-focus);
+  box-shadow: 0 0 0 2px rgba(15, 61, 46, 0.35);
 }
 
 .detail-body {
@@ -1062,7 +1065,7 @@ tbody tr:hover {
 
 .detail-section h3 {
   margin: 0 0 10px;
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .8px;
@@ -1071,9 +1074,9 @@ tbody tr:hover {
 
 .customer-panel {
   padding: 13px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #F5F4EE;
+  background: var(--gs-color-surface);
 }
 
 .customer-panel strong,
@@ -1082,31 +1085,31 @@ tbody tr:hover {
 }
 
 .customer-panel strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 12px;
 }
 
 .customer-panel span {
   margin-top: 5px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
 .customer-panel p {
   margin: 10px 0 0;
-  color: #444444;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   line-height: 1.6;
 }
 
 .customer-panel .customer-notes {
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-style: italic;
 }
 
 .items-list {
   overflow: hidden;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
 }
 
@@ -1116,7 +1119,7 @@ tbody tr:hover {
   justify-content: space-between;
   gap: 15px;
   padding: 12px;
-  border-bottom: 1px solid #D8D8D8;
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .item-row:last-child {
@@ -1130,23 +1133,23 @@ tbody tr:hover {
 }
 
 .item-row strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
 }
 
 .item-row span {
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
 .item-row .item-subtotal {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   white-space: nowrap;
 }
 
 .no-items {
   padding: 18px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   text-align: center;
 }
@@ -1156,32 +1159,32 @@ tbody tr:hover {
   flex-direction: column;
   gap: 10px;
   padding-top: 14px;
-  border-top: 1px solid #D8D8D8;
+  border-top: 1px solid var(--gs-color-border);
 }
 
 .total-row {
   display: flex;
   justify-content: space-between;
   gap: 15px;
-  color: #555555;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .total-row strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-weight: 700;
 }
 
 .grand-total-row {
   padding-top: 12px;
-  border-top: 1px solid #121212;
-  color: #121212;
+  border-top: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text);
   font-size: 13px;
   font-weight: 800;
 }
 
 .grand-total-row strong {
-  color: #E60012;
+  color: var(--gs-admin-accent-text);
   font-size: 15px;
   font-weight: 800;
 }
@@ -1191,9 +1194,9 @@ tbody tr:hover {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   padding: 13px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-border);
   border-radius: 2px;
-  background: #F5F4EE;
+  background: var(--gs-color-surface-muted);
 }
 
 .payment-detail > div {
@@ -1205,12 +1208,12 @@ tbody tr:hover {
 }
 
 .payment-detail > div > span:first-child {
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 9px;
 }
 
 .payment-detail strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 10px;
   overflow-wrap: anywhere;
 }
@@ -1220,8 +1223,8 @@ tbody tr:hover {
   justify-content: flex-end;
   gap: 9px;
   padding: 17px 24px;
-  border-top: 1px solid #D8D8D8;
-  background: #F5F4EE;
+  border-top: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface-muted);
 }
 
 @media (max-width: 900px) {
@@ -1273,3 +1276,4 @@ tbody tr:hover {
   }
 }
 </style>
+

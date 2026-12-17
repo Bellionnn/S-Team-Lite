@@ -2,10 +2,10 @@
 <template>
   <NuxtLink
     :to="`/games/${game.slug}`"
-    class="game-card group block overflow-hidden bg-[#16202d] transition duration-200 hover:bg-[#263e53] hover:shadow-[0_0_16px_rgba(102,192,244,0.18)]"
+    class="game-card group block overflow-hidden bg-[#141416] transition duration-200 hover:bg-[#26262b] hover:shadow-[6px_6px_0_#b9000e]"
   >
     <!-- Game Cover -->
-    <div class="relative aspect-[16/9] overflow-hidden bg-[#0e1722]">
+    <div class="relative aspect-[16/9] overflow-hidden bg-[#0b0b0d]">
       <img
         v-if="!imageFailed && game.cover_image_url"
         :src="game.cover_image_url"
@@ -18,10 +18,10 @@
       <!-- Fallback -->
       <div
         v-else
-        class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#1b4260] to-[#101923] p-4 text-center"
+        class="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#26262b] to-[#0e0e10] p-4 text-center"
       >
         <svg
-          class="mb-2 h-10 w-10 text-[#66c0f4]"
+          class="mb-2 h-10 w-10 text-[#f2ead9]"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -40,8 +40,8 @@
       <!-- Wishlist -->
       <button
         type="button"
-        class="absolute right-2 top-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#0e1722]/90 text-[#c7d5e0] shadow-lg transition hover:bg-[#1a9fff] hover:text-white"
-        :class="{ 'text-[#ff6b6b]': wishlistStore.isInWishlist(game.id) }"
+        class="absolute right-2 top-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#0b0b0d]/90 text-[#f2ead9] shadow-lg transition hover:bg-[#e60012] hover:text-white"
+        :class="{ 'text-[#e60012]': wishlistStore.isInWishlist(game.id) }"
         :disabled="wishlistStore.isLoading || wishlistStore.pending"
         :aria-pressed="wishlistStore.isInWishlist(game.id)"
         :aria-label="t('wishlist.title')"
@@ -60,33 +60,44 @@
       </button>
 
       <!-- Owned badge -->
-      <div
+      <ComicBadge
         v-if="game.is_owned"
-        class="absolute left-2 top-2 z-20 bg-[#263e53] px-2 py-1 text-xs font-bold text-[#c7d5e0] shadow"
+        variant="black"
+        class="absolute left-2 top-2 z-20 shadow"
       >
         {{ t('owned') }}
-      </div>
+      </ComicBadge>
 
-      <!-- Discount -->
-      <div
-        v-if="discountPercent > 0"
-        class="absolute left-2 top-2 bg-[#4c6b22] px-2 py-1 text-xs font-extrabold text-[#beee11] shadow"
+      <!-- Discount / Seasonal Sale -->
+      <ComicBadge
+        v-if="onSeasonalSale"
+        variant="primary"
+        class="absolute left-2 top-2 shadow"
+      >
+        -{{ seasonalDiscountPercent }}%
+      </ComicBadge>
+
+      <ComicBadge
+        v-else-if="discountPercent > 0"
+        variant="primary"
+        class="absolute left-2 top-2 shadow"
       >
         -{{ discountPercent }}%
-      </div>
+      </ComicBadge>
 
-      <div
+      <ComicBadge
         v-else-if="game.is_free"
-        class="absolute left-2 top-2 bg-[#1a9fff] px-2 py-1 text-xs font-bold text-white shadow"
+        variant="primary"
+        class="absolute left-2 top-2 shadow"
       >
         {{ t('freeToPlay') }}
-      </div>
+      </ComicBadge>
 
       <!-- Hover label -->
       <div
         class="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition duration-200 group-hover:bg-black/25 group-hover:opacity-100"
       >
-        <span class="bg-[#1a9fff] px-4 py-2 text-xs font-bold text-white shadow-lg">
+        <span class="bg-[#e60012] px-4 py-2 text-xs font-bold text-white shadow-lg">
           VIEW DETAILS
         </span>
       </div>
@@ -95,16 +106,16 @@
     <!-- Game information -->
     <div class="space-y-3 p-4">
       <h3
-        class="line-clamp-1 text-base font-semibold text-[#c7d5e0] transition group-hover:text-white"
+        class="line-clamp-1 text-base font-semibold text-[#f2ead9] transition group-hover:text-white"
       >
         {{ game.name }}
       </h3>
 
-      <p class="line-clamp-1 min-h-[18px] text-xs text-[#8f98a0]">
+      <p class="line-clamp-1 min-h-[18px] text-xs text-[#767066]">
         {{ genreNames || 'Digital Game' }}
       </p>
 
-      <p class="line-clamp-2 min-h-[38px] text-xs leading-relaxed text-[#8f98a0]">
+      <p class="line-clamp-2 min-h-[38px] text-xs leading-relaxed text-[#767066]">
         {{ game.short_description || 'Discover this game and start your next adventure.' }}
       </p>
 
@@ -112,11 +123,11 @@
       <div class="flex min-h-[44px] items-end justify-between gap-2 border-t border-white/5 pt-2">
         <div
           v-if="game.rating_count > 0"
-          class="flex items-center gap-1 text-xs text-[#8f98a0]"
+          class="flex items-center gap-1 text-xs text-[#767066]"
           :title="`${formatNumber(game.rating_count)} ${t('reviews')}`"
         >
           <svg
-            class="h-3.5 w-3.5 shrink-0 text-[#66c0f4]"
+            class="h-3.5 w-3.5 shrink-0 text-[#f2ead9]"
             viewBox="0 0 24 24"
             fill="currentColor"
           >
@@ -126,29 +137,38 @@
           <span>{{ formatRating(game.rating_average, game.rating_count) }}</span>
         </div>
 
-        <div v-else class="text-xs text-[#687786]">
+        <div v-else class="text-xs text-[#767066]">
           {{ t('noUserReviews') }}
         </div>
 
         <div class="flex min-w-0 flex-col items-end">
           <template v-if="game.is_free">
-            <span class="bg-[#263e53] px-2.5 py-1.5 text-sm font-semibold text-[#c7d5e0]">
+            <span class="bg-[#26262b] px-2.5 py-1.5 text-sm font-semibold text-[#f2ead9]">
           {{ t('free') }}
             </span>
           </template>
 
+          <template v-else-if="onSeasonalSale">
+            <span class="text-[11px] text-[#767066] line-through">
+              {{ formatRupiah(game.base_price) }}
+            </span>
+            <span class="bg-[#e60012] px-2.5 py-1.5 text-sm font-bold text-[#f2ead9]">
+              {{ formatRupiah(salePrice) }}
+            </span>
+          </template>
+
           <template v-else-if="hasDiscount">
-            <span class="text-[11px] text-[#8f98a0] line-through">
+            <span class="text-[11px] text-[#767066] line-through">
               {{ formatRupiah(game.price) }}
             </span>
 
-            <span class="bg-[#4c6b22] px-2.5 py-1.5 text-sm font-bold text-[#beee11]">
+            <span class="bg-[#e60012] px-2.5 py-1.5 text-sm font-bold text-[#f2ead9]">
               {{ formatRupiah(game.discount_price) }}
             </span>
           </template>
 
           <template v-else>
-            <span class="bg-[#263e53] px-2.5 py-1.5 text-sm font-semibold text-[#c7d5e0]">
+            <span class="bg-[#26262b] px-2.5 py-1.5 text-sm font-semibold text-[#f2ead9]">
               {{ formatRupiah(game.price) }}
             </span>
           </template>
@@ -160,6 +180,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import ComicBadge from '~/components/comic/ComicBadge.vue'
 
 interface GameGenre {
   id: number
@@ -181,6 +202,11 @@ interface Game {
   rating_count: number
   genres?: GameGenre[]
   is_owned?: boolean
+  effective_price?: number
+  base_price?: number
+  seasonal_sale_name?: string
+  seasonal_sale_slug?: string
+  sale_discount_amount?: number
 }
 
 const props = defineProps<{
@@ -215,6 +241,22 @@ const discountPercent = computed(() =>
     ? calcDiscountPercent(props.game.price, props.game.discount_price)
     : 0
 )
+
+const onSeasonalSale = computed(() =>
+  !props.game.is_free &&
+  Boolean(props.game.seasonal_sale_name) &&
+  Number(props.game.effective_price) < Number(props.game.base_price ?? props.game.price)
+)
+
+const seasonalDiscountPercent = computed(() =>
+  onSeasonalSale.value
+    ? calcDiscountPercent(Number(props.game.base_price ?? props.game.price), Number(props.game.effective_price ?? props.game.price))
+    : 0
+)
+
+const salePrice = computed(() =>
+  onSeasonalSale.value ? Number(props.game.effective_price ?? props.game.price) : props.game.discount_price
+)
 </script>
 
 <style scoped>
@@ -223,7 +265,7 @@ const discountPercent = computed(() =>
 }
 
 .game-card:focus-visible {
-  outline: 2px solid #66c0f4;
+  outline: 2px solid #f2ead9;
   outline-offset: 2px;
 }
 </style>

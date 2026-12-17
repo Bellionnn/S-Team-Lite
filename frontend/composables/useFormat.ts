@@ -18,6 +18,9 @@ export const useFormat = () => {
       case 'transfer_bank': return t('gameCheckout.bankTransfer')
       case 'e_wallet': return t('gameCheckout.ewallet')
       case 'qris': return t('gameCheckout.qris')
+      case 'simulated_card': return t('payment.simCard')
+      case 'simulated_ewallet': return t('payment.simEwallet')
+      case 'manual_transfer': return t('payment.manualTransfer')
       default: return method
     }
   }

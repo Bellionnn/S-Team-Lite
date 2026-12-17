@@ -38,7 +38,7 @@
 
           <div class="footer-column">
             <h3>{{ t('footer.support') }}</h3>
-            <span>{{ t('footer.contactSupport') }} · {{ t('common.unavailable') }}</span>
+            <NuxtLink to="/support">{{ t('footer.contactSupport') }}</NuxtLink>
           </div>
 
           <div class="footer-column">
@@ -59,8 +59,8 @@
           <p>{{ t('footer.joinDescription') }}</p>
         </div>
         <div class="cta-actions">
-          <NuxtLink to="/login" class="cta-primary">{{ t('footer.signIn') }}</NuxtLink>
-          <NuxtLink to="/register" class="cta-secondary">{{ t('footer.createAccount') }}</NuxtLink>
+<ComicButton variant="primary" size="lg" to="/login">{{ t('footer.signIn') }}</ComicButton>
+          <ComicButton variant="cream" size="lg" to="/register">{{ t('footer.createAccount') }}</ComicButton>
         </div>
         <span class="cta-decoration">GO!</span>
       </section>
@@ -72,8 +72,8 @@
           <p>{{ t('footer.continue') }}</p>
         </div>
         <div class="cta-actions">
-          <NuxtLink to="/games" class="cta-primary">{{ t('footer.explore') }}</NuxtLink>
-          <NuxtLink to="/wishlist" class="cta-secondary">{{ t('footer.myWishlist') }}</NuxtLink>
+<ComicButton variant="primary" size="lg" to="/games">{{ t('footer.explore') }}</ComicButton>
+          <ComicButton variant="cream" size="lg" to="/wishlist">{{ t('footer.myWishlist') }}</ComicButton>
         </div>
         <span class="cta-decoration">GO!</span>
       </section>
@@ -100,6 +100,7 @@
 </template>
 <script setup>
 import { useAuthStore } from '~/stores/auth'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 // Mengambil teks sesuai bahasa aktif.
 const { t } = useLanguage()
@@ -114,9 +115,9 @@ const currentYear = new Date().getFullYear()
   width: 100%;
   overflow: hidden;
   padding: 48px 28px 25px;
-  background: #F5F4EE;
-  color: #121212;
-  border-top: 4px solid #121212;
+  background: var(--gs-color-primary);
+  color: var(--gs-color-text-on-accent);
+  border-top: 4px solid var(--gs-color-text-on-accent);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -129,7 +130,7 @@ const currentYear = new Date().getFullYear()
   content: "";
   opacity: 0.12;
   pointer-events: none;
-  background-image: radial-gradient(#121212 1.2px, transparent 1.2px);
+  background-image: radial-gradient(var(--gs-color-text-on-accent) 1.2px, transparent 1.2px);
   background-size: 7px 7px;
   mask-image: linear-gradient(135deg, #000, transparent 75%);
 }
@@ -155,7 +156,7 @@ const currentYear = new Date().getFullYear()
   display: inline-flex;
   align-items: center;
   gap: 11px;
-  color: #121212;
+  color: var(--gs-color-text-on-accent);
   text-decoration: none;
 }
 
@@ -164,10 +165,10 @@ const currentYear = new Date().getFullYear()
   place-items: center;
   width: 43px;
   height: 43px;
-  color: #fff;
-  background: #DC143C;
-  border: 2px solid #121212;
-  box-shadow: 4px 4px 0 #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  border: 2px solid var(--gs-color-text-on-accent);
+  box-shadow: 4px 4px 0 var(--gs-color-text-on-accent);
   font-size: 17px;
   font-weight: 1000;
   transform: skew(-5deg);
@@ -180,13 +181,13 @@ const currentYear = new Date().getFullYear()
 }
 
 .brand-name strong {
-  color: #DC143C;
+  color: var(--gs-color-secondary);
 }
 
 .footer-brand > p {
   max-width: 235px;
   margin: 19px 0 17px;
-  color: #555;
+  color: var(--gs-color-text-on-accent);
   font-size: 13px;
   line-height: 1.8;
 }
@@ -194,8 +195,8 @@ const currentYear = new Date().getFullYear()
 .brand-stamp {
   display: inline-block;
   padding: 7px 10px;
-  color: #DC143C;
-  border: 2px solid #DC143C;
+  color: var(--gs-color-secondary);
+  border: 2px solid var(--gs-color-secondary);
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 1.4px;
@@ -219,15 +220,15 @@ const currentYear = new Date().getFullYear()
 .footer-column h3 {
   margin: 0 0 7px;
   padding-bottom: 8px;
-  color: #121212;
-  border-bottom: 3px solid #DC143C;
+  color: var(--gs-color-text-on-accent);
+  border-bottom: 3px solid var(--gs-color-secondary);
   font-size: 12px;
   font-weight: 1000;
   letter-spacing: 1.2px;
 }
 
 .footer-column a {
-  color: #555;
+  color: var(--gs-color-text-on-accent);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.5;
@@ -237,7 +238,7 @@ const currentYear = new Date().getFullYear()
 
 .footer-column a:hover,
 .footer-legal-links a:hover {
-  color: #DC143C;
+  color: var(--gs-color-secondary);
   transform: translateX(3px);
 }
 
@@ -250,9 +251,9 @@ const currentYear = new Date().getFullYear()
   overflow: hidden;
   margin: 5px 0 32px;
   padding: 27px 32px;
-  background: #fff;
-  border: 2px solid #121212;
-  box-shadow: 7px 7px 0 #121212;
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-accent);
+  box-shadow: 7px 7px 0 var(--gs-color-text);
 }
 
 .cta-copy {
@@ -261,7 +262,7 @@ const currentYear = new Date().getFullYear()
 }
 
 .cta-kicker {
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 2px;
@@ -269,7 +270,7 @@ const currentYear = new Date().getFullYear()
 
 .cta-copy h2 {
   margin: 8px 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 23px;
   font-weight: 1000;
   letter-spacing: -0.7px;
@@ -277,7 +278,7 @@ const currentYear = new Date().getFullYear()
 
 .cta-copy p {
   margin: 0;
-  color: #666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -290,43 +291,11 @@ const currentYear = new Date().getFullYear()
   gap: 10px;
 }
 
-.cta-primary,
-.cta-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 42px;
-  padding: 0 19px;
-  border: 2px solid #121212;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.6px;
-  text-decoration: none;
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.cta-primary {
-  color: #fff;
-  background: #DC143C;
-  box-shadow: 3px 3px 0 #121212;
-}
-
-.cta-secondary {
-  color: #121212;
-  background: #F5F4EE;
-}
-
-.cta-primary:hover,
-.cta-secondary:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 5px 5px 0 #121212;
-}
-
 .cta-decoration {
   position: absolute;
   right: 20px;
   bottom: -23px;
-  color: rgba(220, 20, 60, 0.07);
+  color: rgba(107, 31, 51, 0.07);
   font-size: 110px;
   font-weight: 1000;
   font-style: italic;
@@ -341,14 +310,15 @@ const currentYear = new Date().getFullYear()
   align-items: center;
   gap: 18px;
   padding-top: 20px;
-  border-top: 2px solid #121212;
-  color: #666;
+  border-top: 2px solid #f2ead9;
+  color: var(--gs-color-text-on-accent);
   font-size: 10px;
   line-height: 1.7;
 }
 
 .footer-legal p {
   margin: 0;
+  opacity: 0.85;
 }
 
 .footer-legal-links {
@@ -359,10 +329,10 @@ const currentYear = new Date().getFullYear()
 }
 
 .footer-legal-links a {
-  color: #555;
+  color: var(--gs-color-text-on-accent);
   font-weight: 700;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color 0.2s, transform 0.2s;
 }
 
 .footer-bottom {
@@ -370,7 +340,8 @@ const currentYear = new Date().getFullYear()
   justify-content: space-between;
   gap: 15px;
   margin-top: 17px;
-  color: #777;
+  color: var(--gs-color-text-on-accent);
+  opacity: 0.85;
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 1.2px;
@@ -428,6 +399,29 @@ const currentYear = new Date().getFullYear()
     align-items: stretch;
     flex-direction: column;
     width: 100%;
+  }
+}
+
+.brand-logo:focus-visible,
+.footer-column a:focus-visible,
+.footer-legal-links a:focus-visible {
+  outline: 3px solid var(--gs-color-secondary);
+  outline-offset: 3px;
+}
+
+.footer-cta a:focus-visible {
+  outline-color: var(--gs-color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-column a,
+  .footer-legal-links a {
+    transition: none;
+  }
+
+  .footer-column a:hover,
+  .footer-legal-links a:hover {
+    transform: none;
   }
 }
 </style>

@@ -1,9 +1,9 @@
 <template>
-  <main class="min-h-screen bg-[#F5F4EE] px-4 py-12 text-[#121212]"
-    style="background-image: radial-gradient(circle, rgba(18,18,18,.24) 1.6px, transparent 1.9px); background-size: 12px 12px; background-attachment: fixed;">
+  <main class="min-h-screen bg-gs-background px-4 py-12 text-gs-text"
+    style="background-image: radial-gradient(circle, rgba(42, 43, 46, .24) 1.6px, transparent 1.9px); background-size: 12px 12px; background-attachment: fixed;">
     <div class="mx-auto max-w-3xl">
-      <div class="border-2 border-[#121212] bg-white p-6 shadow-[7px_7px_0_#121212] sm:p-8">
-        <p class="mb-2 text-xs font-black uppercase tracking-[.2em] text-[#c62828]">
+      <div class="border-2 border-gs-text bg-gs-surface-raised p-6 shadow-[7px_7px_0_var(--gs-color-text)] sm:p-8">
+        <p class="mb-2 text-xs font-black uppercase tracking-[.2em] text-gs-accent">
           [GS] Game Store
         </p>
 
@@ -11,11 +11,11 @@
           {{ t('preferences.title') }}
         </h1>
 
-        <p class="mb-8 text-sm text-gray-600">
+        <p class="mb-8 text-sm text-gs-text-muted">
           {{ t('preferences.description') }}
         </p>
 
-        <h2 class="mb-4 border-b-2 border-[#121212] pb-2 text-sm font-black uppercase">
+        <h2 class="mb-4 border-b-2 border-gs-text pb-2 text-sm font-black uppercase">
           {{ t('preferences.selectLanguage') }}
         </h2>
 
@@ -24,10 +24,10 @@
             v-for="item in languages"
             :key="item.value"
             type="button"
-            class="flex w-full items-center justify-between border-2 border-[#121212] px-4 py-4 text-left font-bold transition-all"
+            class="flex w-full items-center justify-between border-2 border-gs-text px-4 py-4 text-left font-bold transition-all"
             :class="selectedLanguage === item.value
-              ? 'bg-[#c62828] text-white shadow-[4px_4px_0_#121212]'
-              : 'bg-[#F5F4EE] hover:bg-[#e8e4d9]'"
+              ? 'bg-gs-accent text-gs-text-on-accent shadow-[4px_4px_0_var(--gs-color-text)]'
+              : 'bg-gs-background hover:bg-gs-surface-muted'"
             @click="chooseLanguage(item.value)"
           >
             <span>{{ item.label }}</span>
@@ -36,23 +36,16 @@
         </div>
 
         <div class="mt-8 flex flex-wrap gap-3">
-          <button
-            type="button"
-            class="border-2 border-[#121212] bg-[#c62828] px-6 py-3 font-black text-white shadow-[4px_4px_0_#121212] transition hover:-translate-y-1"
-            @click="saveLanguage"
-          >
+          <ComicButton variant="primary" @click="saveLanguage">
             {{ t('preferences.save') }}
-          </button>
+          </ComicButton>
 
-          <NuxtLink
-            to="/games"
-            class="border-2 border-[#121212] bg-white px-6 py-3 font-black shadow-[4px_4px_0_#121212] transition hover:-translate-y-1"
-          >
+          <ComicButton to="/games" variant="cream">
             {{ t('preferences.back') }}
-          </NuxtLink>
+          </ComicButton>
         </div>
 
-        <p v-if="savedMessage" class="mt-5 text-sm font-bold text-[#c62828]">
+        <p v-if="savedMessage" class="mt-5 text-sm font-bold text-gs-accent">
           {{ savedMessage }}
         </p>
       </div>
@@ -61,6 +54,7 @@
 </template>
 
 <script setup lang="ts">
+import ComicButton from '~/components/comic/ComicButton.vue'
 // Daftar bahasa yang ditampilkan pada preferensi toko.
 const languages = [
   { value: 'English', label: 'English' },

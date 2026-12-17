@@ -35,8 +35,11 @@
                 @error="handleImageError"
               />
 
-              <div v-if="owned" class="owned-badge">
+              <div v-if="owned && !isDemoGame" class="owned-badge">
                 {{ t('owned') }}
+              </div>
+              <div v-if="isDemoGame" class="demo-badge">
+                {{ t('gameDetail.demoBadge') }}
               </div>
             </div>
 
@@ -80,6 +83,17 @@
                 <span>{{ t('gameDetail.platform') }}</span>
             <strong>{{ game.platforms?.map(platformLabel).join(', ') || '—' }}</strong>
               </div>
+              <div v-if="isDemoGame && game.base_game">
+                <span>{{ t('gameDetail.demoMainGame') }}</span>
+                <NuxtLink
+                  v-if="game.base_game.slug"
+                  :to="`/games/${game.base_game.slug}`"
+                  class="summary-link"
+                >
+                  {{ game.base_game.name }}
+                </NuxtLink>
+                <strong v-else>{{ game.base_game.name }}</strong>
+              </div>
             </div>
 
             <div class="rating-box">
@@ -93,19 +107,19 @@
         <section class="purchase-strip">
           <div class="purchase-card">
             <div class="purchase-heading">
-              <span>{{ t('gameDetail.purchase') }}</span>
+              <span>{{ isDemoGame ? t('gameDetail.demoBadge') : t('gameDetail.purchase') }}</span>
               <h2>{{ game.name }}</h2>
             </div>
 
             <div class="price-area">
-              <span v-if="hasDiscount" class="discount-badge">
+              <span v-if="!isDemoGame && hasDiscount" class="discount-badge">
                 -{{ discountPercent }}%
               </span>
               <div class="price-values">
-                <span v-if="hasDiscount" class="old-price">
+                <span v-if="!isDemoGame && hasDiscount" class="old-price">
                   {{ formatPrice(game.price) }}
                 </span>
-                <strong v-if="!game.is_free">
+                <strong v-if="!isDemoGame && !game.is_free">
                   {{ formatPrice(currentPrice) }}
                 </strong>
                 <strong v-else>{{ t('freeToPlay') }}</strong>
@@ -113,50 +127,107 @@
             </div>
 
             <div class="purchase-actions">
-              <button
-                type="button"
-                class="purchase-button"
-:disabled="addingToCart || cartAdded || owned"
-                @click="addToCart"
-              >
-{{ owned ? t('gameDetail.owned') : cartAdded ? t('gameDetail.inCart') : addingToCart ? t('gameDetail.addingToCart') : t('gameDetail.addToCart') }}
-              </button>
+              <template v-if="isDemoGame">
+                <ComicButton
+                  variant="primary"
+                  type="button"
+                  class="purchase-button-claim"
+                  :class="{ 'is-owned': demoOwned }"
+                  :disabled="addingDemo || demoOwned"
+                  @click="addDemoToLibrary"
+                >
+                  {{ demoOwned ? t('gameDetail.demoInLibrary') : addingDemo ? t('gameDetail.demoAdding') : t('gameDetail.tryDemo') }}
+                </ComicButton>
 
-              <button
-                type="button"
-                class="wishlist-button"
-                :class="{ 'is-added': game && wishlistStore.isInWishlist(game.id) }"
-                :aria-pressed="game ? wishlistStore.isInWishlist(game.id) : false"
+                <NuxtLink
+                  v-if="game.base_game?.slug"
+                  :to="`/games/${game.base_game.slug}`"
+                  class="view-cart-link"
+                >
+                  {{ t('gameDetail.demoViewMainGame') }}
+                </NuxtLink>
+
+                <p class="purchase-note">
+                  {{ demoMessage || t('gameDetail.demoNote') }}
+                </p>
+              </template>
+
+              <template v-else>
+                <ComicButton
+                  v-if="game.is_free"
+                  variant="primary"
+                  type="button"
+                  class="purchase-button-claim"
+                  :class="{ 'is-owned': owned }"
+                  :disabled="claimingFreeGame || owned"
+                  @click="claimFreeGame"
+                >
+                  {{ owned ? t('gameDetail.inLibrary') : claimingFreeGame ? t('gameDetail.addingToCart') : t('gameDetail.playGame') }}
+                </ComicButton>
+
+                <ComicButton
+                  v-else
+                  variant="primary"
+                  type="button"
+                  class="purchase-button-claim"
+                  :disabled="addingToCart || cartAdded || owned"
+                  @click="addToCart"
+                >
+                  {{ owned ? t('gameDetail.owned') : cartAdded ? t('gameDetail.inCart') : addingToCart ? t('gameDetail.addingToCart') : t('gameDetail.addToCart') }}
+                </ComicButton>
+
+                <ComicButton
+                  v-if="demoAvailable"
+                  variant="cream"
+                  type="button"
+                  class="purchase-button-demo"
+                  :class="{ 'is-owned': demoOwned }"
+                  :disabled="addingDemo || demoOwned"
+                  @click="addDemoToLibrary"
+                >
+                  {{ demoOwned ? t('gameDetail.demoInLibrary') : addingDemo ? t('gameDetail.demoAdding') : t('gameDetail.tryDemo') }}
+                </ComicButton>
+
+                <button
+                  type="button"
+                  class="wishlist-button"
+                  :class="{ 'is-added': game && wishlistStore.isInWishlist(game.id) }"
+                  :aria-pressed="game ? wishlistStore.isInWishlist(game.id) : false"
 :disabled="wishlistStore.isLoading || wishlistStore.pending"
 @click="wishlistStore.toggleWishlist(game!)"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  aria-hidden="true"
                 >
-                  <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
-                </svg>
-                <span>
-                  {{ wishlistStore.isInWishlist(game.id)
-                    ? t('gameDetail.onWishlist')
-                    : t('gameDetail.addToWishlist') }}
-                </span>
-              </button>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    aria-hidden="true"
+                  >
+                    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
+                  </svg>
+                  <span>
+                    {{ wishlistStore.isInWishlist(game.id)
+                      ? t('gameDetail.onWishlist')
+                      : t('gameDetail.addToWishlist') }}
+                  </span>
+                </button>
 
-              <p class="purchase-note">
-                {{ cartMessage || t('gameDetail.cartNote') }}
-              </p>
+                <p class="purchase-note">
+                  {{ game.is_free ? (claimMessage || t('gameDetail.freeClaimNote')) : (cartMessage || t('gameDetail.cartNote')) }}
+                </p>
 
-              <NuxtLink
-                v-if="cartAdded"
-                to="/game-cart"
-                class="view-cart-link"
-              >
-                {{ t('gameDetail.viewCart') }}
-              </NuxtLink>
+                <p v-if="demoAvailable" class="demo-note">
+                  {{ demoMessage || t('gameDetail.demoNote') }}
+                </p>
+
+                <NuxtLink
+                  v-if="cartAdded"
+                  to="/game-cart"
+                  class="view-cart-link"
+                >
+                  {{ t('gameDetail.viewCart') }}
+                </NuxtLink>
+              </template>
             </div>
           </div>
         </section>
@@ -201,13 +272,14 @@
 
                 <div class="review-form-footer">
                   <small>{{ reviewCharacters }}</small>
-                  <button
+                  <ComicButton
+                    variant="primary"
                     type="button"
                     :disabled="submittingReview || !reviewText.trim()"
                     @click="submitReview"
                   >
                     {{ submittingReview ? t('gameDetail.submitting') : myReview ? t('gameDetail.updateReview') : t('gameDetail.submitReview') }}
-                  </button>
+                  </ComicButton>
                 </div>
                 <p v-if="reviewMessage" class="review-message">{{ reviewMessage }}</p>
               </div>
@@ -243,14 +315,15 @@
                 </div>
                 <p class="review-text">{{ review.review_text }}</p>
 
-                <button
+                <ComicButton
                   v-if="authStore.user?.id === review.user.id"
+                  variant="primary"
+                  size="sm"
                   type="button"
-                  class="review-delete-button"
                   @click="deleteReview(review.id)"
                 >
                   {{ t('gameDetail.deleteMyReview') }}
-                </button>
+                </ComicButton>
               </article>
             </section>
 
@@ -401,6 +474,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useWishlistStore } from '~/stores/wishlist'
 import { useAuthStore } from '~/stores/auth'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 interface GameGenre {
   id: number
@@ -451,6 +525,19 @@ interface Game {
   discount_price: number
   currency: string
   is_free: boolean
+  content_type?: string
+  base_game_id?: number | null
+  base_game?: {
+    id: number
+    name: string
+    slug: string
+    content_type?: string
+  } | null
+  demo_available?: boolean
+  demo_id?: number
+  demo_slug?: string
+  demo_name?: string
+  demo_owned?: boolean
   cover_image_url: string
   header_image_url: string
   rating_average: number
@@ -499,6 +586,11 @@ const addingToCart = ref(false)
 const cartMessage = ref('')
 const cartAdded = ref(false)
 const owned = ref(false)
+const claimingFreeGame = ref(false)
+const claimMessage = ref('')
+const demoOwned = ref(false)
+const addingDemo = ref(false)
+const demoMessage = ref('')
 const { formatRating, formatNumber, platformLabel, locale } = useFormat()
 const reviews = ref<GameReview[]>([])
 const reviewsLoading = ref(false)
@@ -520,6 +612,16 @@ const reviewCharacters = computed(() =>
 )
 
 const fallbackImage = 'https://placehold.co/800x450?text=[GS] Game Store'
+
+// Menandai halaman detail untuk konten bertipe Demo.
+const isDemoGame = computed(() => game.value?.content_type === 'demo')
+
+// Demo hanya ditampilkan bila backend menyatakan Demo benar-benar tersedia.
+const demoAvailable = computed(() =>
+  !isDemoGame.value &&
+  game.value?.demo_available === true &&
+  typeof game.value?.demo_id === 'number'
+)
 
 const mediaItems = computed(() => {
   if (!game.value?.media) return []
@@ -578,6 +680,7 @@ function handleImageError(event: Event) {
 
 async function addToCart() {
   if (!game.value || addingToCart.value || cartAdded.value || owned.value) return
+  if (game.value.is_free) return
 
   if (!authStore.isAuthenticated) {
     await navigateTo('/login')
@@ -604,6 +707,63 @@ async function addToCart() {
     toast.error(message)
   } finally {
     addingToCart.value = false
+  }
+}
+
+// Mengklaim game gratis langsung ke Library tanpa keranjang/checkout.
+async function claimFreeGame() {
+  if (!game.value || claimingFreeGame.value || owned.value) return
+
+  if (!authStore.isAuthenticated) {
+    await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+    return
+  }
+
+  claimingFreeGame.value = true
+  claimMessage.value = ''
+
+  try {
+    await api.post('/game-library/claim', { game_id: game.value.id })
+    const message = t('gameDetail.claimSuccess')
+    claimMessage.value = message
+    owned.value = true
+    toast.success(message)
+  } catch (err: any) {
+    const message = err?.data?.message || t('gameDetail.claimError')
+    claimMessage.value = message
+    toast.error(message)
+  } finally {
+    claimingFreeGame.value = false
+  }
+}
+
+// Menambahkan Demo ke Library tanpa pembayaran dan tanpa mengklaim game utama.
+async function addDemoToLibrary() {
+  if (!game.value || addingDemo.value || demoOwned.value) return
+
+  const demoID = isDemoGame.value ? game.value.id : game.value.demo_id
+  if (!demoID) return
+
+  if (!authStore.isAuthenticated) {
+    await navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+    return
+  }
+
+  addingDemo.value = true
+  demoMessage.value = ''
+
+  try {
+    await api.post('/game-library/demos', { demo_game_id: demoID })
+    demoOwned.value = true
+    const message = t('gameDetail.demoAddedSuccess')
+    demoMessage.value = message
+    toast.success(message)
+  } catch (err: any) {
+    const message = err?.data?.message || t('gameDetail.demoAddError')
+    demoMessage.value = message
+    toast.error(message)
+  } finally {
+    addingDemo.value = false
   }
 }
 
@@ -704,6 +864,11 @@ async function loadGame() {
   game.value = null
   selectedMedia.value = null
   owned.value = false
+  claimingFreeGame.value = false
+  claimMessage.value = ''
+  demoOwned.value = false
+  addingDemo.value = false
+  demoMessage.value = ''
 
   try {
     const slug = String(route.params.slug || '')
@@ -714,6 +879,9 @@ async function loadGame() {
 
     game.value = response.data
     owned.value = response.data?.is_owned || false
+    demoOwned.value = response.data?.content_type === 'demo'
+      ? Boolean(response.data?.is_owned)
+      : Boolean(response.data?.demo_owned)
     await loadReviews()
 
     if (mediaItems.value.length) {
@@ -744,11 +912,11 @@ watch(
 <style scoped>
 .game-detail-page {
   min-height: 100vh;
-  color: #121212;
-  background-color: #F5F4EE;
+  color: var(--gs-color-text);
+  background-color: var(--gs-color-background);
   background-image:
-    radial-gradient(circle, rgba(18, 18, 18, 0.24) 1.6px, transparent 1.9px),
-    radial-gradient(circle at 85% 10%, rgba(220, 20, 60, 0.14), transparent 30%);
+    radial-gradient(circle, rgba(242,234,217,0.10) 1.6px, transparent 1.9px),
+    radial-gradient(circle at 85% 10%, rgba(230,0,18, 0.14), transparent 30%);
   background-size: 12px 12px, auto;
   background-position: center;
   background-attachment: fixed;
@@ -763,13 +931,13 @@ watch(
 
 .breadcrumb {
   margin-bottom: 16px;
-  color: #777;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
   font-weight: 700;
 }
 
 .breadcrumb a {
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-weight: 900;
   text-decoration: none;
 }
@@ -781,8 +949,8 @@ watch(
 .game-title {
   margin: 0 0 22px;
   padding-bottom: 12px;
-  color: #121212;
-  border-bottom: 4px solid #DC143C;
+  color: var(--gs-color-text);
+  border-bottom: 4px solid var(--gs-color-accent);
   font-size: clamp(28px, 4vw, 38px);
   font-weight: 1000;
   line-height: 1.2;
@@ -806,9 +974,9 @@ watch(
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #121212;
-  border: 3px solid #121212;
-  box-shadow: 7px 7px 0 #DC143C;
+  background: var(--gs-color-surface-muted);
+  border: 3px solid var(--gs-color-border);
+  box-shadow: 7px 7px 0 var(--gs-color-accent);
 }
 
 .hero-image img {
@@ -823,14 +991,42 @@ watch(
   top: 12px;
   right: 12px;
   padding: 6px 12px;
-  background: #28733b;
-  color: #fff;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-size: 12px;
   font-weight: 900;
   text-transform: uppercase;
-  border: 2px solid #121212;
-  box-shadow: 3px 3px 0 #121212;
+  border: 2px solid var(--gs-color-border);
+  border-radius: var(--gs-radius-chip, var(--gs-radius-btn));
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   z-index: 10;
+}
+
+.demo-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 12px;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-accent);
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  border: 2px solid var(--gs-color-border);
+  border-radius: var(--gs-radius-chip, var(--gs-radius-btn));
+  box-shadow: 3px 3px 0 var(--gs-color-text);
+  z-index: 10;
+}
+
+.summary-link {
+  color: var(--gs-color-accent);
+  font-weight: 800;
+  text-align: right;
+  text-decoration: none;
+}
+
+.summary-link:hover {
+  text-decoration: underline;
 }
 
 .hero-media-thumbnails {
@@ -848,7 +1044,7 @@ watch(
   overflow: hidden;
   padding: 0;
   border: 0;
-  background: #121212;
+  background: var(--gs-color-surface-muted);
   cursor: pointer;
   opacity: .72;
 }
@@ -866,15 +1062,15 @@ watch(
 .game-summary {
   min-width: 0;
   padding: 18px;
-  color: #121212;
-  background: #fff;
-  border: 2px solid #121212;
-  box-shadow: 5px 5px 0 #121212;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-border);
+  box-shadow: 5px 5px 0 var(--gs-color-text);
 }
 
 .summary-description {
   margin: 0 0 16px;
-  color: #c6d4df;
+  color: var(--gs-color-text);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -883,7 +1079,7 @@ watch(
   display: grid;
   gap: 10px;
   padding-top: 12px;
-  border-top: 1px solid rgba(199, 213, 224, .12);
+  border-top: 1px solid rgba(242,234,217, .12);
 }
 
 .summary-info > div {
@@ -894,12 +1090,12 @@ watch(
 }
 
 .summary-info span {
-  color: #777;
+  color: var(--gs-color-text-muted);
   font-weight: 700;
 }
 
 .summary-info strong {
-  color: #121212;
+  color: var(--gs-color-text);
   text-align: right;
   font-weight: 800;
 }
@@ -909,21 +1105,21 @@ watch(
   gap: 4px;
   margin-top: 16px;
   padding: 14px;
-  background: #F5F4EE;
-  border: 2px solid #121212;
-  box-shadow: 3px 3px 0 #DC143C;
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-border);
+  box-shadow: 3px 3px 0 var(--gs-color-accent);
 }
 
 .rating-box h3 {
   margin: 0 0 8px;
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: .06em;
 }
 
 .rating-box strong {
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-size: 22px;
   font-weight: 1000;
 }
@@ -938,16 +1134,16 @@ watch(
   align-items: center;
   gap: 20px;
   padding: 20px;
-  color: #121212;
-  background: #fff;
-  border: 2px solid #121212;
-  box-shadow: 6px 6px 0 #DC143C;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-border);
+  box-shadow: 6px 6px 0 var(--gs-color-accent);
 }
 
 .purchase-heading span {
   display: block;
   margin-bottom: 7px;
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: .1em;
@@ -956,7 +1152,7 @@ watch(
 
 .purchase-heading h2 {
   margin: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 20px;
   font-weight: 1000;
   text-transform: uppercase;
@@ -969,15 +1165,16 @@ watch(
   gap: 10px;
   min-width: 0;
   padding: 12px;
-  background: #F5F4EE;
-  border: 2px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-border);
 }
 
 .discount-badge {
+  border-radius: var(--gs-radius-chip, var(--gs-radius-btn));
   padding: 6px 9px;
-  color: #fff;
-  background: #DC143C;
-  border: 2px solid #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  border: 2px solid var(--gs-color-border);
   font-size: 14px;
   font-weight: 1000;
 }
@@ -988,14 +1185,14 @@ watch(
 }
 
 .old-price {
-  color: #888;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   font-weight: 700;
   text-decoration: line-through;
 }
 
 .price-values strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 18px;
   font-weight: 1000;
   white-space: nowrap;
@@ -1010,11 +1207,11 @@ watch(
   width: 100%;
   min-height: 46px;
   padding: 10px 16px;
-  border: 2px solid #121212;
+  border: 2px solid var(--gs-color-border);
   border-radius: 0;
-  color: #fff;
-  background: #DC143C;
-  box-shadow: 4px 4px 0 #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  box-shadow: 4px 4px 0 var(--gs-color-text);
   font-size: 14px;
   font-weight: 1000;
   text-transform: uppercase;
@@ -1023,15 +1220,48 @@ watch(
 }
 
 .purchase-button:hover {
-  color: #fff;
-  background: #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent-hover);
   transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0 #DC143C;
+  box-shadow: 6px 6px 0 var(--gs-color-accent);
+}
+
+.purchase-button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 2px 2px 0 var(--gs-color-text);
 }
 
 .purchase-button:disabled {
   cursor: wait;
   opacity: .65;
+}
+
+.purchase-button-claim {
+  width: 100%;
+  min-height: 46px;
+}
+
+.purchase-button-claim.is-owned {
+  background: var(--gs-color-success);
+  opacity: 1;
+}
+
+.purchase-button-demo {
+  width: 100%;
+  min-height: 42px;
+}
+
+.purchase-button-demo.is-owned {
+  background: var(--gs-color-success);
+  opacity: 1;
+}
+
+.demo-note {
+  margin: 0;
+  color: var(--gs-color-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .wishlist-button {
@@ -1042,21 +1272,22 @@ watch(
   width: 100%;
   min-height: 40px;
   padding: 8px 12px;
-  border: 2px solid #121212;
+  border: 2px solid var(--gs-color-border);
   border-radius: 0;
-  color: #121212;
-  background: #fff;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
   font-size: 12px;
   font-weight: 900;
   cursor: pointer;
-  transition: color .18s ease, background .18s ease, box-shadow .18s ease;
+  transition: color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
 .wishlist-button:hover,
 .wishlist-button.is-added {
-  color: #fff;
-  background: #DC143C;
-  box-shadow: 3px 3px 0 #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
+  transform: translateY(-1px);
 }
 
 .wishlist-button svg {
@@ -1066,20 +1297,20 @@ watch(
 
 .purchase-note {
   margin: 0;
-  color: #666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   line-height: 1.4;
 }
 
 .view-cart-link {
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-size: 12px;
   font-weight: 900;
   text-decoration: none;
 }
 
 .view-cart-link:hover {
-  color: #fff;
+  color: var(--gs-color-accent-hover);
 }
 
 .detail-layout {
@@ -1097,17 +1328,17 @@ watch(
 .content-section {
   margin-bottom: 30px;
   padding: 18px;
-  color: #121212;
-  background: #fff;
-  border: 2px solid #121212;
-  box-shadow: 5px 5px 0 #121212;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-border);
+  box-shadow: 5px 5px 0 var(--gs-color-text);
 }
 
 .content-section h2 {
   margin: 0 0 18px;
   padding-bottom: 10px;
-  border-bottom: 3px solid #DC143C;
-  color: #121212;
+  border-bottom: 3px solid var(--gs-color-accent);
+  color: var(--gs-color-text);
   font-size: 19px;
   font-weight: 1000;
   text-transform: uppercase;
@@ -1115,7 +1346,7 @@ watch(
 
 .game-description {
   margin: 0;
-  color: #292929;
+  color: var(--gs-color-text);
   font-size: 13px;
   line-height: 1.8;
   white-space: pre-line;
@@ -1124,8 +1355,8 @@ watch(
 .media-viewer {
   width: 100%;
   overflow: hidden;
-  background: #121212;
-  border: 2px solid #121212;
+  background: var(--gs-color-surface-muted);
+  border: 2px solid var(--gs-color-border);
 }
 
 .media-viewer img,
@@ -1149,8 +1380,8 @@ watch(
   height: 68px;
   overflow: hidden;
   padding: 0;
-  border: 2px solid #121212;
-  background: #121212;
+  border: 2px solid var(--gs-color-border);
+  background: var(--gs-color-surface-muted);
   cursor: pointer;
   opacity: .7;
   transition: opacity .18s ease, border-color .18s ease, transform .18s ease;
@@ -1158,7 +1389,7 @@ watch(
 
 .media-thumb:hover,
 .media-thumb.active {
-  border-color: #DC143C;
+  border-color: var(--gs-color-accent);
   opacity: 1;
   transform: translateY(-2px);
 }
@@ -1174,7 +1405,7 @@ watch(
   right: 6px;
   bottom: 6px;
   padding: 3px 6px;
-  color: #fff;
+  color: var(--gs-color-text-on-accent);
   background: rgba(0, 0, 0, .75);
   font-size: 11px;
 }
@@ -1187,10 +1418,10 @@ watch(
 
 .game-tag {
   padding: 6px 10px;
-  border: 1.5px solid #121212;
+  border: 1.5px solid var(--gs-color-border);
   border-radius: 0;
-  color: #DC143C;
-  background: #F5F4EE;
+  color: var(--gs-color-accent);
+  background: var(--gs-color-surface-raised);
   font-size: 12px;
   font-weight: 900;
 }
@@ -1202,8 +1433,8 @@ watch(
 .requirements-block h3 {
   margin: 0 0 12px;
   padding-left: 9px;
-  color: #DC143C;
-  border-left: 4px solid #121212;
+  color: var(--gs-color-accent);
+  border-left: 4px solid var(--gs-color-border);
   font-size: 15px;
   font-weight: 1000;
   text-transform: uppercase;
@@ -1218,14 +1449,14 @@ watch(
 .requirements-grid > div {
   min-width: 0;
   padding: 12px;
-  background: #F5F4EE;
-  border: 1.5px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1.5px solid var(--gs-color-border);
 }
 
 .requirements-grid span {
   display: block;
   margin-bottom: 5px;
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-size: 11px;
   font-weight: 900;
   text-transform: uppercase;
@@ -1233,7 +1464,7 @@ watch(
 
 .requirements-grid p {
   margin: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -1246,17 +1477,17 @@ watch(
 
 .quick-info-card {
   padding: 16px;
-  color: #121212;
-  background: #fff;
-  border: 2px solid #121212;
-  box-shadow: 4px 4px 0 #DC143C;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-border);
+  box-shadow: 4px 4px 0 var(--gs-color-accent);
 }
 
 .quick-info-card h3 {
   margin: 0 0 14px;
   padding-bottom: 10px;
-  border-bottom: 1px solid rgba(199, 213, 224, .12);
-  color: #fff;
+  border-bottom: 1px solid rgba(242,234,217, .12);
+  color: var(--gs-color-text-on-accent);
   font-size: 15px;
   font-weight: 500;
 }
@@ -1270,12 +1501,12 @@ watch(
 }
 
 .quick-info-row span {
-  color: #777;
+  color: var(--gs-color-text-muted);
   font-weight: 700;
 }
 
 .quick-info-row strong {
-  color: #121212;
+  color: var(--gs-color-text);
   text-align: right;
   font-weight: 800;
 }
@@ -1289,26 +1520,26 @@ watch(
 
 .quick-genres a {
   padding: 5px 8px;
-  color: #DC143C;
-  background: #F5F4EE;
-  border: 1px solid #121212;
+  color: var(--gs-color-accent);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-border);
   font-size: 11px;
   font-weight: 900;
   text-decoration: none;
 }
 
 .quick-genres a:hover {
-  color: #fff;
-  background: #DC143C;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
 }
 
 .store-link {
   display: block;
   padding: 12px;
-  color: #fff;
-  background: #DC143C;
-  border: 2px solid #121212;
-  box-shadow: 3px 3px 0 #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  border: 2px solid var(--gs-color-border);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-size: 13px;
   font-weight: 900;
   text-align: center;
@@ -1316,8 +1547,8 @@ watch(
 }
 
 .store-link:hover {
-  color: #fff;
-  background: #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent-hover);
 }
 
 .loading-state {
@@ -1328,7 +1559,7 @@ watch(
 
 .skeleton {
   border-radius: 2px;
-  background: linear-gradient(90deg, #243447 25%, #2b4055 50%, #243447 75%);
+  background: linear-gradient(90deg, var(--gs-color-surface-muted) 25%, var(--gs-color-surface) 50%, var(--gs-color-surface-muted) 75%);
   background-size: 200% 100%;
   animation: skeleton-loading 1.5s infinite;
 }
@@ -1350,7 +1581,7 @@ watch(
 
 .error-state {
   padding: 50px 20px;
-  color: #121212;
+  color: var(--gs-color-text);
   text-align: center;
 }
 
@@ -1362,10 +1593,10 @@ watch(
 
 .reviews-section {
   padding: 18px;
-  color: #121212;
-  background: #fff;
-  border: 2px solid #121212;
-  box-shadow: 5px 5px 0 #DC143C;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-border);
+  box-shadow: 5px 5px 0 var(--gs-color-accent);
 }
 
 .review-summary {
@@ -1376,7 +1607,7 @@ watch(
 }
 
 .review-summary strong {
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-size: 25px;
   font-weight: 1000;
 }
@@ -1384,7 +1615,7 @@ watch(
 .review-summary span,
 .review-empty,
 .review-login-note {
-  color: #666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
@@ -1393,19 +1624,19 @@ watch(
   gap: 10px;
   margin-bottom: 22px;
   padding: 16px;
-  background: #F5F4EE;
-  border: 2px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-border);
 }
 
 .review-form h3 {
   margin: 0 0 4px;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 16px;
   font-weight: 1000;
 }
 
 .review-form label {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 800;
 }
@@ -1414,10 +1645,10 @@ watch(
 .review-form textarea {
   width: 100%;
   padding: 10px;
-  border: 2px solid #121212;
+  border: 2px solid var(--gs-color-border);
   border-radius: 0;
-  color: #121212;
-  background: #fff;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
   font: inherit;
   font-size: 13px;
 }
@@ -1434,25 +1665,25 @@ watch(
 }
 
 .review-form-footer small {
-  color: #666;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .review-form-footer button {
   padding: 10px 18px;
-  border: 2px solid #121212;
+  border: 2px solid var(--gs-color-border);
   border-radius: 0;
-  color: #fff;
-  background: #DC143C;
-  box-shadow: 3px 3px 0 #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   font-weight: 900;
   cursor: pointer;
   transition: .18s ease;
 }
 
 .review-form-footer button:hover {
-  background: #121212;
-  box-shadow: 4px 4px 0 #DC143C;
+  background: var(--gs-color-accent-hover);
+  box-shadow: 4px 4px 0 var(--gs-color-accent);
 }
 
 .review-form-footer button:disabled {
@@ -1462,21 +1693,21 @@ watch(
 
 .review-message {
   margin: 0;
-  color: #ffb4a8;
+  color: var(--gs-color-text);
   font-size: 12px;
 }
 
 .review-login-note a {
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-weight: 900;
 }
 
 .review-card {
   padding: 16px;
   margin-top: 12px;
-  background: #F5F4EE;
-  border: 1.5px solid #121212;
-  box-shadow: 3px 3px 0 #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1.5px solid var(--gs-color-border);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
 }
 
 .review-user {
@@ -1496,33 +1727,33 @@ watch(
 .review-avatar-placeholder {
   display: grid;
   place-items: center;
-  color: #fff;
-  background: #DC143C;
-  border: 2px solid #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  border: 2px solid var(--gs-color-border);
   font-weight: 900;
 }
 
 .review-user strong {
   display: block;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 13px;
   font-weight: 900;
 }
 
 .review-user small {
-  color: #777;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
 }
 
 .review-stars {
   margin-top: 10px;
-  color: #DC143C;
+  color: var(--gs-color-accent);
   letter-spacing: 2px;
 }
 
 .review-text {
   margin: 8px 0;
-  color: #292929;
+  color: var(--gs-color-text);
   font-size: 13px;
   line-height: 1.6;
   white-space: pre-line;
@@ -1532,11 +1763,17 @@ watch(
 .review-delete-button {
   padding: 5px 0;
   border: 0;
-  color: #DC143C;
+  color: var(--gs-color-accent);
   background: transparent;
   font-size: 11px;
   font-weight: 900;
   cursor: pointer;
+  transition: transform .18s ease, color .18s ease;
+}
+
+.review-delete-button:hover {
+  transform: translateY(-1px);
+  color: var(--gs-color-accent-hover);
 }
 
 @media (max-width: 850px) {

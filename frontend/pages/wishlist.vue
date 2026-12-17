@@ -36,12 +36,12 @@
         <div class="message-icon">♡</div>
         <h2>{{ t('wishlist.signInTitle') }}</h2>
         <p>{{ t('wishlist.signInDescription') }}</p>
-        <NuxtLink to="/login" class="primary-link">{{ t('header.signIn') }}</NuxtLink>
+        <ComicButton to="/login" variant="primary">{{ t('header.signIn') }}</ComicButton>
       </section>
 
       <section v-else-if="wishlistStore.failed" class="wishlist-message" role="alert">
         <p>{{ t('common.loadFailed') }}</p>
-        <button class="primary-link" @click="wishlistStore.fetchWishlist(true)">{{ t('catalog.tryAgain') }}</button>
+        <ComicButton variant="primary" size="sm" @click="wishlistStore.fetchWishlist(true)">{{ t('catalog.tryAgain') }}</ComicButton>
       </section>
       <section v-else-if="wishlistStore.isLoading" class="wishlist-message">
         <div class="loading-spinner"></div>
@@ -55,9 +55,9 @@
         <div class="message-icon">♡</div>
         <h2>{{ t('wishlist.emptyTitle') }}</h2>
         <p>{{ t('wishlist.emptyDescription') }}</p>
-        <NuxtLink to="/games" class="primary-link">
+        <ComicButton to="/games" variant="primary">
           {{ t('wishlist.browseStore') }}
-        </NuxtLink>
+        </ComicButton>
       </section>
 
       <section v-else class="wishlist-content">
@@ -199,12 +199,13 @@
             </div>
 
             <div class="game-actions">
-              <NuxtLink
+              <ComicButton
                 :to="`/games/${game.slug}`"
-                class="view-button"
+                variant="cream"
+                size="sm"
               >
                 {{ t('wishlist.viewGame') }}
-              </NuxtLink>
+              </ComicButton>
 
               <button
                 class="remove-button"
@@ -229,20 +230,21 @@
         <div v-else class="no-results">
           <h3>{{ t('catalog.noGamesFound') }}</h3>
           <p>{{ t('catalog.noGamesHint') }}</p>
-          <button @click="resetFilters">{{ t('catalog.clearFilters') }}</button>
+          <ComicButton variant="cream" size="sm" @click="resetFilters">{{ t('catalog.clearFilters') }}</ComicButton>
         </div>
 
         <div class="wishlist-footer">
           <span>
             {{ showingText }}
           </span>
-          <button
-            class="clear-button"
-          :disabled="wishlistStore.pending"
-          @click="wishlistStore.clearWishlist()"
+          <ComicButton
+            variant="primary"
+            size="sm"
+            :disabled="wishlistStore.pending"
+            @click="wishlistStore.clearWishlist()"
           >
             {{ t('wishlist.clearWishlist') }}
-          </button>
+          </ComicButton>
         </div>
       </section>
     </main>
@@ -256,6 +258,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useWishlistStore } from '~/stores/wishlist'
 import { useAuthStore } from '~/stores/auth'
 import { useFormat } from '~/composables/useFormat'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 const wishlistStore = useWishlistStore()
 const authStore = useAuthStore()
@@ -398,8 +401,8 @@ onMounted(() => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  color: #121212;
-  background: #F5F4EE;
+  color: var(--gs-color-text);
+  background: var(--gs-color-background);
 }
 
 .wishlist-container {
@@ -415,10 +418,10 @@ onMounted(() => {
   gap: 18px;
   margin-bottom: 28px;
   padding: 18px;
-  background: #FFFFFF;
-  border: 1px solid #121212;
-  border-left: 5px solid #E60012;
-  box-shadow: 4px 4px 0 rgba(18,18,18,0.08);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
+  border-left: 5px solid var(--gs-color-accent);
+  box-shadow: 4px 4px 0 rgba(42, 43, 46, 0.08);
 }
 
 .profile-avatar {
@@ -428,9 +431,9 @@ onMounted(() => {
   flex: 0 0 66px;
   place-items: center;
   overflow: hidden;
-  color: #FFFFFF;
-  background: #121212;
-  border: 2px solid #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  border: 2px solid var(--gs-color-text);
   font-size: 30px;
   font-weight: 900;
 }
@@ -450,24 +453,24 @@ onMounted(() => {
   display: flex;
   gap: 9px;
   margin-bottom: 9px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
 }
 
 .breadcrumb a {
-  color: #E60012;
+  color: var(--gs-color-accent);
   text-decoration: none;
 }
 
 .breadcrumb a:hover {
-  color: #121212;
+  color: var(--gs-color-text);
 }
 
 .profile-heading h1 {
   margin: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 27px;
   font-weight: 400;
@@ -475,12 +478,12 @@ onMounted(() => {
 }
 
 .profile-heading h1 span {
-  color: #E60012;
+  color: var(--gs-color-accent);
 }
 
 .profile-heading p {
   margin-top: 7px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
@@ -493,14 +496,14 @@ onMounted(() => {
 }
 
 .profile-count strong {
-  color: #E60012;
+  color: var(--gs-color-accent);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 30px;
   font-weight: 400;
 }
 
 .profile-count span {
-  color: #555555;
+  color: var(--gs-color-text-muted);
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 1.5px;
@@ -517,8 +520,8 @@ onMounted(() => {
   gap: 16px;
   padding: 15px;
   margin-bottom: 14px;
-  background: #FFFFFF;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
 }
 
 .search-box {
@@ -530,8 +533,8 @@ onMounted(() => {
   align-items: center;
   gap: 9px;
   padding: 0 11px;
-  background: #F5F4EE;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface);
+  border: 1px solid var(--gs-color-text);
 }
 
 .search-box svg {
@@ -539,7 +542,7 @@ onMounted(() => {
   height: 17px;
   flex: 0 0 17px;
   stroke-width: 2;
-  color: #121212;
+  color: var(--gs-color-text);
 }
 
 .search-box input {
@@ -547,18 +550,18 @@ onMounted(() => {
   min-width: 0;
   border: 0;
   outline: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   background: transparent;
   font-size: 12px;
 }
 
 .search-box input::placeholder {
-  color: #777777;
+  color: var(--gs-color-text-muted);
 }
 
 .search-box:focus-within {
-  border-color: #E60012;
-  box-shadow: inset 0 0 0 1px #E60012;
+  border-color: var(--gs-color-accent);
+  box-shadow: inset 0 0 0 1px var(--gs-color-accent);
 }
 
 .toolbar-controls {
@@ -571,17 +574,17 @@ onMounted(() => {
   height: 39px;
   max-width: 165px;
   padding: 0 10px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-text);
   border-radius: 0;
   outline: none;
-  color: #121212;
-  background: #F5F4EE;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface);
   font-size: 11px;
   cursor: pointer;
 }
 
 .toolbar-controls select:focus {
-  border-color: #E60012;
+  border-color: var(--gs-color-accent);
 }
 
 .share-button {
@@ -590,9 +593,9 @@ onMounted(() => {
   align-items: center;
   gap: 7px;
   padding: 0 12px;
-  border: 1px solid #121212;
-  color: #FFFFFF;
-  background: #121212;
+  border: 1px solid var(--gs-color-text);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
@@ -605,16 +608,16 @@ onMounted(() => {
 }
 
 .share-button:hover {
-  background: #E60012;
-  border-color: #E60012;
+  background: var(--gs-color-accent);
+  border-color: var(--gs-color-accent);
 }
 
 .wishlist-list-heading {
   padding: 9px 13px;
   margin-bottom: 10px;
-  color: #FFFFFF;
-  background: #121212;
-  border-left: 4px solid #E60012;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  border-left: 4px solid var(--gs-color-accent);
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 1px;
@@ -634,19 +637,19 @@ onMounted(() => {
   gap: 14px;
   min-height: 155px;
   padding: 14px;
-  background: #FFFFFF;
-  border: 1px solid #121212;
-  box-shadow: 3px 3px 0 rgba(18,18,18,0.08);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
+  box-shadow: 3px 3px 0 rgba(42, 43, 46, 0.08);
   transition: background .18s ease, transform .18s ease;
 }
 
 .wishlist-row:hover {
-  background: #FAF9F4;
+  background: var(--gs-color-surface);
   transform: translateY(-2px);
 }
 
 .game-number {
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 15px;
   text-align: center;
@@ -657,8 +660,8 @@ onMounted(() => {
   width: 230px;
   aspect-ratio: 460 / 215;
   overflow: hidden;
-  background: #D8D8D8;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface-muted);
+  border: 1px solid var(--gs-color-text);
 }
 
 .game-cover img {
@@ -682,9 +685,9 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 10px;
-  color: #121212;
-  background-color: #D8D8D8;
-  background-image: radial-gradient(#AAAAAA 1px, transparent 1px);
+  color: var(--gs-color-text);
+  background-color: var(--gs-color-surface-muted);
+  background-image: radial-gradient(rgba(42, 43, 46, 0.3) 1px, transparent 1px);
   background-size: 7px 7px;
   font-size: 12px;
   font-weight: 800;
@@ -698,19 +701,19 @@ onMounted(() => {
 }
 
 .game-title {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 15px;
   font-weight: 900;
   text-decoration: none;
 }
 
 .game-title:hover {
-  color: #E60012;
+  color: var(--gs-color-accent);
 }
 
 .game-developer {
   margin: 5px 0 8px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -719,12 +722,12 @@ onMounted(() => {
   align-items: center;
   gap: 7px;
   margin-bottom: 8px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
 .review-score {
-  color: #121212;
+  color: var(--gs-color-text);
   font-weight: 900;
 }
 
@@ -736,30 +739,30 @@ onMounted(() => {
 
 .game-tags span {
   padding: 4px 7px;
-  color: #121212;
-  background: #D8D8D8;
-  border: 1px solid #BBBBBB;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-muted);
+  border: 1px solid var(--gs-color-border);
   font-size: 9px;
   font-weight: 700;
 }
 
 .game-tags .secondary-tag {
-  color: #555555;
-  background: #F5F4EE;
-  border-color: #D8D8D8;
+  color: var(--gs-color-text-muted);
+  background: var(--gs-color-surface);
+  border-color: var(--gs-color-border);
 }
 
 .game-tags .free-tag {
-  color: #FFFFFF;
-  background: #121212;
-  border-color: #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
+  border-color: var(--gs-color-text);
 }
 
 .game-added {
   position: absolute;
   top: 15px;
   right: 16px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   text-align: right;
 }
@@ -780,13 +783,13 @@ onMounted(() => {
 }
 
 .game-price strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 14px;
   font-weight: 900;
 }
 
 .game-price .old-price {
-  color: #888888;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   text-decoration: line-through;
 }
@@ -794,8 +797,8 @@ onMounted(() => {
 .game-price .discount-label {
   order: -1;
   padding: 5px 7px;
-  color: #FFFFFF;
-  background: #E60012;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 12px;
 }
@@ -808,7 +811,7 @@ onMounted(() => {
 }
 
 .free-price {
-  color: #121212;
+  color: var(--gs-color-text);
   font-weight: 900;
 }
 
@@ -824,9 +827,9 @@ onMounted(() => {
 
 .view-button {
   padding: 9px 12px;
-  color: #FFFFFF;
-  background: #E60012;
-  border: 1px solid #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  border: 1px solid var(--gs-color-text);
   font-size: 10px;
   font-weight: 900;
   text-decoration: none;
@@ -834,8 +837,8 @@ onMounted(() => {
 }
 
 .view-button:hover {
-  color: #FFFFFF;
-  background: #B8000E;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent-hover);
 }
 
 .remove-button {
@@ -844,9 +847,9 @@ onMounted(() => {
   height: 34px;
   flex: 0 0 34px;
   place-items: center;
-  border: 1px solid #121212;
-  color: #121212;
-  background: #F5F4EE;
+  border: 1px solid var(--gs-color-text);
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface);
   cursor: pointer;
 }
 
@@ -856,9 +859,9 @@ onMounted(() => {
 }
 
 .remove-button:hover {
-  color: #FFFFFF;
-  border-color: #E60012;
-  background: #E60012;
+  color: var(--gs-color-text-on-accent);
+  border-color: var(--gs-color-accent);
+  background: var(--gs-color-accent);
 }
 
 .wishlist-footer {
@@ -868,27 +871,27 @@ onMounted(() => {
   gap: 12px;
   padding: 15px 16px;
   margin-top: 12px;
-  color: #555555;
-  background: #FFFFFF;
-  border: 1px solid #121212;
+  color: var(--gs-color-text-muted);
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   font-size: 10px;
 }
 
 .clear-button {
   padding: 9px 13px;
-  border: 1px solid #121212;
+  border: 1px solid var(--gs-color-text);
   border-radius: 0;
-  color: #FFFFFF;
-  background: #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
   font-size: 10px;
   font-weight: 900;
   cursor: pointer;
 }
 
 .clear-button:hover {
-  color: #FFFFFF;
-  background: #E60012;
-  border-color: #E60012;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  border-color: var(--gs-color-accent);
 }
 
 .no-results,
@@ -901,15 +904,15 @@ onMounted(() => {
   justify-content: center;
   padding: 40px 20px;
   overflow: hidden;
-  background: #FFFFFF;
-  border: 1px solid #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
   text-align: center;
 }
 
 .no-results h3,
 .wishlist-message h2 {
   margin: 0;
-  color: #121212;
+  color: var(--gs-color-text);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 22px;
   font-weight: 400;
@@ -919,51 +922,51 @@ onMounted(() => {
 .no-results p,
 .wishlist-message p {
   margin: 10px 0 20px;
-  color: #666666;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
-.no-results button {
+.no-results button:not(.comic-btn) {
   padding: 10px 16px;
-  border: 1px solid #121212;
-  color: #FFFFFF;
-  background: #121212;
+  border: 1px solid var(--gs-color-text);
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
 }
 
-.no-results button:hover {
-  background: #E60012;
-  border-color: #E60012;
+.no-results button:not(.comic-btn):hover {
+  background: var(--gs-color-accent);
+  border-color: var(--gs-color-accent);
 }
 
 .message-icon {
   margin-bottom: 15px;
-  color: #E60012;
+  color: var(--gs-color-accent);
   font-size: 42px;
 }
 
 .primary-link {
   padding: 12px 24px;
-  color: #FFFFFF;
-  background: #E60012;
-  border: 1px solid #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-accent);
+  border: 1px solid var(--gs-color-text);
   font-size: 12px;
   font-weight: 900;
   text-decoration: none;
 }
 
 .primary-link:hover {
-  background: #B8000E;
+  background: var(--gs-color-accent-hover);
 }
 
 .loading-spinner {
   width: 32px;
   height: 32px;
   margin-bottom: 16px;
-  border: 3px solid #D8D8D8;
-  border-top-color: #E60012;
+  border: 3px solid var(--gs-color-surface-muted);
+  border-top-color: var(--gs-color-accent);
   border-radius: 50%;
   animation: spin .8s linear infinite;
 }
@@ -1074,7 +1077,7 @@ onMounted(() => {
   .mobile-added {
     display: block;
     margin-top: 8px;
-    color: #777777;
+    color: var(--gs-color-text-muted);
     font-size: 9px;
   }
 

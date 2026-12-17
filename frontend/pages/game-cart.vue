@@ -1,4 +1,4 @@
-﻿
+
 <template>
   <div class="game-cart-page">
     <TheHeader />
@@ -14,7 +14,7 @@
 
       <div v-if="!authStore.isAuthenticated" class="empty-state">
         <h2>{{ t('gameCart.signInTitle') }}</h2>
-        <NuxtLink to="/login" class="primary-button">{{ t('header.signIn') }}</NuxtLink>
+        <ComicButton to="/login" variant="primary">{{ t('header.signIn') }}</ComicButton>
       </div>
 
       <div v-else-if="loading" class="empty-state">
@@ -23,12 +23,12 @@
 
       <div v-else-if="failed" class="empty-state" role="alert">
         <p>{{ t('gameCart.loadError') }}</p>
-        <button class="primary-button" @click="fetchCart">{{ t('catalog.tryAgain') }}</button>
+        <ComicButton variant="primary" @click="fetchCart">{{ t('catalog.tryAgain') }}</ComicButton>
       </div>
       <div v-else-if="items.length === 0" class="empty-state">
         <h2>{{ t('gameCart.emptyTitle') }}</h2>
         <p>{{ t('gameCart.emptyDescription') }}</p>
-        <NuxtLink to="/games" class="primary-button">{{ t('browseGames') }}</NuxtLink>
+        <ComicButton to="/games" variant="primary">{{ t('browseGames') }}</ComicButton>
       </div>
 
       <div v-else class="cart-layout">
@@ -46,14 +46,15 @@
               </NuxtLink>
               <p v-else>{{ t('gameCart.unavailable') }}</p>
               <p>{{ item.game?.developer || t('library.unknownDeveloper') }}</p>
-              <button
+              <ComicButton
+                variant="primary"
+                size="sm"
                 type="button"
-                class="remove-button"
                 :disabled="removingId !== null"
                 @click="removeItem(item.id)"
               >
                 {{ removingId === item.id ? t('gameCart.removing') : t('gameCart.remove') }}
-              </button>
+              </ComicButton>
             </div>
 
             <div v-if="item.game?.status === 'published'" class="game-price">
@@ -76,9 +77,10 @@
             <span>{{ t('gameCart.estimatedTotal') }}</span>
             <strong>{{ unavailable ? '—' : formatRupiah(subtotal) }}</strong>
           </div>
-          <NuxtLink v-if="removingId === null && !unavailable" to="/game-checkout" class="checkout-button">
+          <ComicButton v-if="removingId === null && !unavailable && !hasFreeItems" to="/game-checkout" variant="primary">
             {{ t('gameCart.continueCheckout') }}
-          </NuxtLink>
+          </ComicButton>
+          <p v-if="hasFreeItems && removingId === null" class="free-claim-note">{{ t('gameCart.freeClaimNote') }}</p>
           <NuxtLink to="/games" class="continue-link">
             {{ t('gameCart.continueShopping') }}
           </NuxtLink>
@@ -95,6 +97,7 @@ import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { useFormat } from '~/composables/useFormat'
 import { useToast } from '~/composables/useToast'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 interface CartGame {
   status: string
@@ -126,6 +129,7 @@ const loading = ref(true)
 const removingId = ref<number | null>(null)
 const fallbackImage = '/game-placeholder.svg'
 const unavailable = computed(() => items.value.some(item => item.game?.status !== 'published'))
+const hasFreeItems = computed(() => items.value.some(item => item.game?.is_free))
 
 const failed = ref(false)
 
@@ -181,8 +185,8 @@ onMounted(async () => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: #F5F4EE;
-  color: #121212;
+  background: var(--gs-color-background);
+  color: var(--gs-color-text);
 }
 
 .game-cart-container {
@@ -195,7 +199,7 @@ onMounted(async () => {
 .breadcrumb {
   display: flex;
   gap: 10px;
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
@@ -203,12 +207,12 @@ onMounted(async () => {
 }
 
 .breadcrumb a {
-  color: #E60012;
+  color: var(--gs-color-accent);
   transition: color .2s ease;
 }
 
 .breadcrumb a:hover {
-  color: #121212;
+  color: var(--gs-color-text);
 }
 
 h1 {
@@ -217,24 +221,24 @@ h1 {
   font-weight: 400;
   letter-spacing: 1px;
   margin: 0 0 28px;
-  color: #121212;
+  color: var(--gs-color-text);
   text-transform: uppercase;
 }
 
 .empty-state {
   position: relative;
-  background: #FFFFFF;
-  border: 1px solid #121212;
-  border-left: 5px solid #E60012;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
+  border-left: 5px solid var(--gs-color-accent);
   padding: 55px 20px;
   text-align: center;
-  color: #555555;
-  box-shadow: 4px 4px 0 #121212;
+  color: var(--gs-color-text-muted);
+  box-shadow: 4px 4px 0 var(--gs-color-text);
 }
 
 .empty-state h2 {
   font-family: Impact, "Arial Black", sans-serif;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 21px;
   font-weight: 400;
   letter-spacing: .5px;
@@ -250,25 +254,32 @@ h1 {
 .primary-button,
 .checkout-button {
   display: inline-block;
-  background: #E60012;
-  color: #FFFFFF;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
   font-family: Impact, "Arial Black", sans-serif;
   font-weight: 400;
   letter-spacing: .7px;
   text-transform: uppercase;
   padding: 12px 20px;
   text-align: center;
-  border: 1px solid #121212;
-  box-shadow: 3px 3px 0 #121212;
+  border: 1px solid var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
 }
 
 .primary-button:hover,
 .checkout-button:hover {
-  background: #121212;
-  color: #FFFFFF;
+  background: var(--gs-color-text);
+  color: var(--gs-color-text-on-accent);
   transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #121212;
+  box-shadow: 1px 1px 0 var(--gs-color-text);
+}
+
+.free-claim-note {
+  margin: 0;
+  color: var(--gs-color-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .cart-layout {
@@ -280,9 +291,9 @@ h1 {
 
 .cart-items,
 .cart-summary {
-  background: #FFFFFF;
-  border: 1px solid #121212;
-  box-shadow: 3px 3px 0 #121212;
+  background: var(--gs-color-surface-raised);
+  border: 1px solid var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
 }
 
 .cart-item {
@@ -290,15 +301,15 @@ h1 {
   align-items: center;
   gap: 18px;
   padding: 18px;
-  border-bottom: 1px solid #D8D8D8;
+  border-bottom: 1px solid var(--gs-color-border);
   transition: background .2s ease;
 }
 
 .cart-item:hover {
   background:
-    radial-gradient(#D8D8D8 0.7px, transparent 0.7px);
+    radial-gradient(rgba(42, 43, 46, 0.25) 0.7px, transparent 0.7px);
   background-size: 6px 6px;
-  background-color: #F5F4EE;
+  background-color: var(--gs-color-surface);
 }
 
 .cart-item:last-child {
@@ -309,14 +320,8 @@ h1 {
   width: 180px;
   aspect-ratio: 460 / 215;
   object-fit: cover;
-  background: #D8D8D8;
-  border: 1px solid #121212;
-  filter: grayscale(100%);
-  transition: filter .25s ease;
-}
-
-.cart-item:hover img {
-  filter: grayscale(0%);
+  background: var(--gs-color-surface-muted);
+  border: 1px solid var(--gs-color-text);
 }
 
 .game-info {
@@ -325,7 +330,7 @@ h1 {
 }
 
 .game-info a {
-  color: #121212;
+  color: var(--gs-color-text);
   font-family: Impact, "Arial Black", sans-serif;
   font-size: 16px;
   font-weight: 400;
@@ -335,17 +340,17 @@ h1 {
 }
 
 .game-info a:hover {
-  color: #E60012;
+  color: var(--gs-color-accent);
 }
 
 .game-info p {
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
   margin-top: 5px;
 }
 
 .remove-button {
-  color: #777777;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -355,8 +360,8 @@ h1 {
 }
 
 .remove-button:hover {
-  color: #E60012;
-  border-color: #E60012;
+  color: var(--gs-color-accent);
+  border-color: var(--gs-color-accent);
 }
 
 .remove-button:disabled {
@@ -373,13 +378,13 @@ h1 {
 }
 
 .game-price strong {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 14px;
   font-weight: 800;
 }
 
 .old-price {
-  color: #888888;
+  color: var(--gs-color-text-muted);
   font-size: 11px;
   text-decoration: line-through;
 }
@@ -397,7 +402,7 @@ h1 {
   right: 0;
   width: 75px;
   height: 75px;
-  background: radial-gradient(#D8D8D8 1px, transparent 1px);
+  background: radial-gradient(rgba(42, 43, 46, 0.25) 1px, transparent 1px);
   background-size: 5px 5px;
   opacity: .65;
   pointer-events: none;
@@ -411,20 +416,20 @@ h1 {
   letter-spacing: 1px;
   margin-bottom: 22px;
   padding-bottom: 12px;
-  border-bottom: 2px solid #121212;
+  border-bottom: 2px solid var(--gs-color-text);
 }
 
 .summary-line {
   display: flex;
   justify-content: space-between;
-  color: #555555;
+  color: var(--gs-color-text-muted);
   font-size: 13px;
   padding: 12px 0;
-  border-bottom: 1px solid #D8D8D8;
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .summary-line strong {
-  color: #121212;
+  color: var(--gs-color-text);
 }
 
 .summary-line.total {
@@ -433,7 +438,7 @@ h1 {
 }
 
 .summary-line.total strong {
-  color: #E60012;
+  color: var(--gs-color-accent);
   font-size: 17px;
   font-weight: 900;
 }
@@ -445,7 +450,7 @@ h1 {
 
 .continue-link {
   display: block;
-  color: #E60012;
+  color: var(--gs-color-accent);
   font-size: 12px;
   font-weight: 700;
   text-align: center;
@@ -454,7 +459,7 @@ h1 {
 }
 
 .continue-link:hover {
-  color: #121212;
+  color: var(--gs-color-text);
   text-decoration: underline;
 }
 

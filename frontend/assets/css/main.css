@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :where(button, input, select, textarea):disabled { cursor: not-allowed; opacity: .65; }
-:where(a, button, input, select, summary):focus-visible { outline: 2px solid var(--manga-crimson); outline-offset: 2px; }
-.gs-error { padding: 1rem; margin-block: 1rem; background: var(--manga-white); color: var(--manga-ink); border-left: 4px solid var(--manga-crimson); }
+:where(a, button, input, select, summary):focus-visible { outline: 2px solid var(--gs-color-focus); outline-offset: 2px; }
+.gs-error { padding: 1rem; margin-block: 1rem; background: var(--gs-color-surface-raised); color: var(--gs-color-text); border-left: 4px solid var(--gs-color-danger); }
 .gs-error button { margin-inline: .5rem; text-decoration: underline; }
 
 /* Sidebar bersama dan ruang kerja admin. Tabel lebar tetap bisa digulir di panelnya. */
@@ -19,89 +19,143 @@
   .gs-sidebar + div > header, .gs-sidebar + main > header { flex-wrap: wrap; gap: 12px; height: auto; }
 }
 
-/* Manga global design tokens */
+/* Manga global design tokens — BRIDGE ke palet Warm Light */
 :root {
   color-scheme: light;
-  --manga-paper: #F5F4EE;
-  --manga-white: #FFFFFF;
-  --manga-ink: #121212;
-  --manga-crimson: #E60012;
-  --manga-screentone: #D8D8D8;
-  --manga-gold: #E5B52B;
-  --manga-line: 1.5px solid var(--manga-ink);
+  /* Primitif resmi (sumber nilai) */
+  --gs-forest: #0F3D2E;
+  --gs-burgundy: #6B1F33;
+  --gs-sage: #8FBFA4;
+  --gs-cream: #F2E8D5;
+  --gs-charcoal: #2A2B2E;
+
+  /* Token semantik kanonis (utama) */
+  --gs-color-background: #F2E8D5;
+  --gs-color-surface: #F8F1E3;
+  --gs-color-surface-raised: #FFF9EC;
+  --gs-color-surface-muted: #E9DEC9;
+  --gs-color-primary: #0F3D2E;
+  --gs-color-primary-hover: #0A2E22;
+  --gs-color-secondary: #8FBFA4;
+  --gs-color-accent: #6B1F33;
+  --gs-color-accent-hover: #57192B;
+  --gs-color-text: #2A2B2E;
+  --gs-color-text-muted: #5A5C60;
+  --gs-color-text-on-accent: #F2E8D5;
+  --gs-color-border: rgba(42, 43, 46, 0.18);
+  --gs-color-focus: #0F3D2E;
+  --gs-color-success: #2E6B4F;
+  --gs-color-warning: #8A6D1F;
+  --gs-color-danger: #6B1F33;
+
+  /* Legacy --gs-* dipetakan ke token semantik baru (alias agar komponen lama tidak pecah) */
+  --gs-bg: var(--gs-color-background);
+  --gs-bg-2: var(--gs-color-surface);
+  --gs-surface: var(--gs-color-surface);
+  --gs-surface-2: var(--gs-color-surface-muted);
+  --gs-surface-3: var(--gs-color-border);
+  --gs-paper: var(--gs-color-background);
+  --gs-text: var(--gs-color-text);
+  --gs-muted: var(--gs-color-text-muted);
+  --gs-faint: rgba(42, 43, 46, 0.12);
+  --gs-line: var(--gs-color-border);
+  --gs-line-strong: rgba(42, 43, 46, 0.3);
+  --gs-ink: var(--gs-charcoal);
+  --gs-black: var(--gs-charcoal);
+  --gs-red: var(--gs-burgundy);
+  --gs-cream: var(--gs-cream);
+  --gs-primary: var(--gs-color-primary);
+  --gs-primary-dark: var(--gs-color-primary-hover);
+  --gs-pop-yellow: var(--gs-cream);
+  --gs-pop-cyan: var(--gs-color-accent);
+  --gs-pop-pink: var(--gs-color-accent);
+  --gs-pop-lime: var(--gs-cream);
+  --gs-pop-violet: var(--gs-charcoal);
+  --gs-success: var(--gs-color-success);
+  --gs-warning: var(--gs-color-warning);
+  --gs-danger: var(--gs-color-danger);
+
+  /* Tipografi (pertahankan hierarki & ukuran) */
+  --gs-font-display: Impact, 'Arial Narrow', 'Arial Black', sans-serif;
+  --gs-font-heading: 'Arial Narrow', Impact, 'Arial Black', sans-serif;
+  --gs-font-body: 'Segoe UI', Arial, 'Plus Jakarta Sans', sans-serif;
+
+  /* Radius */
+  --gs-radius-card: 14px 20px 14px 22px / 20px 14px 22px 16px;
+  --gs-radius-panel: 18px 26px 18px 28px / 26px 18px 28px 20px;
+  --gs-radius-btn: 10px 14px 10px 16px / 14px 10px 16px 12px;
+  --gs-radius-badge: 999px 999px 999px 999px / 999px 999px 999px 999px;
+
+  /* Shadow */
+  --gs-shadow-card: 0 18px 40px rgba(42, 43, 46, 0.12);
+  --gs-shadow-pop: 2px 2px 0 var(--gs-charcoal);
+  --gs-shadow-pop-lg: 3px 3px 0 var(--gs-charcoal);
+
+  /* Motion */
+  --gs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gs-dur-fast: 160ms;
+  --gs-dur-med: 280ms;
+
+  /* Bridge --manga-* ke palet Warm Light */
+  --manga-paper: var(--gs-color-background);
+  --manga-white: var(--gs-color-surface-raised);
+  --manga-ink: var(--gs-color-text);
+  --manga-crimson: var(--gs-color-accent);
+  --manga-screentone: rgba(143, 191, 164, 0.22);
+  --manga-gold: var(--gs-color-secondary);
+  --manga-line: 1.5px solid var(--gs-color-border);
+  --manga-on-accent: var(--gs-color-text-on-accent);
 }
 
 html,
 body {
   min-height: 100%;
-  background: var(--manga-paper);
+  background: var(--gs-color-background);
 }
 
 body {
   @apply antialiased;
-  color: var(--manga-ink);
-  font-family: Arial, "Plus Jakarta Sans", sans-serif;
+  color: var(--gs-color-text);
+  font-family: var(--gs-font-body);
 }
 
 /* Manga typography */
 h1,
 .manga-heading {
-  font-family: Impact, "Arial Black", sans-serif;
+  font-family: var(--gs-font-display);
   font-size: 28px;
   font-weight: 400;
   letter-spacing: 0.025em;
   line-height: 1.3;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: "Arial Black", Arial, sans-serif;
+h2, h3, h4, h5, h6 {
+  font-family: var(--gs-font-heading);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.35;
-  color: var(--manga-ink);
+  color: var(--gs-color-text);
 }
 
-h2 {
-  font-size: 22px;
-}
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+h4, h5, h6 { font-size: 16px; }
 
-h3 {
-  font-size: 18px;
-}
-
-h4,
-h5,
-h6 {
-  font-size: 16px;
-}
-
-button,
-.btn,
-.manga-button-primary {
-  font-family: "Arial Black", Arial, sans-serif;
+button, .btn, .manga-button-primary {
+  font-family: var(--gs-font-heading);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
 }
 
-body,
-input,
-select,
-textarea,
-table {
-  font-family: Arial, "Plus Jakarta Sans", sans-serif;
+body, input, select, textarea, table {
+  font-family: var(--gs-font-body);
 }
 
-body {
-  font-size: 14px;
-  line-height: 1.5;
-}
-/* Global admin header typography and layout */
+body { font-size: 14px; line-height: 1.5; }
+
+/* Global admin header typography and layout — palet Warm Light */
 .admin-main > .page-header,
 .dashboard-main > .dashboard-header,
 .admin-games .admin-topbar {
@@ -111,25 +165,26 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  background: #FFFFFF;
-  border-bottom: 4px solid #121212;
-  box-shadow: 0 5px 0 #DC143C;
+  background: var(--gs-color-surface-raised);
+  border-bottom: 4px solid var(--gs-color-secondary);
+  box-shadow: 0 5px 0 var(--gs-color-accent);
 }
 
 .admin-main > .page-header .breadcrumb,
 .dashboard-main > .dashboard-header .header-eyebrow,
 .admin-games .admin-topbar > div > div:first-child {
-  color: #E60012 !important;
+  color: var(--gs-color-accent) !important;
   font-size: 10px !important;
   font-weight: 800 !important;
   letter-spacing: 1.7px !important;
 }
 
 .admin-main > .page-header h1,
-.dashboard-main > .dashboard-header h1,.admin-games .admin-topbar h1 {
+.dashboard-main > .dashboard-header h1,
+.admin-games .admin-topbar h1 {
   margin-top: 5px;
-  color: #121212 !important;
-  font-family: Impact, "Arial Black", sans-serif !important;
+  color: var(--gs-color-text) !important;
+  font-family: var(--gs-font-display) !important;
   font-size: 23px !important;
   font-weight: normal !important;
   letter-spacing: normal !important;
@@ -140,122 +195,155 @@ body {
 .dashboard-main > .dashboard-header p,
 .admin-games .admin-topbar p {
   margin-top: 3px;
-  color: #666666 !important;
+  color: var(--gs-color-text-muted) !important;
   font-size: 12px !important;
 }
+
 /* Manga scrollbar */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--manga-paper);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--manga-ink);
-  border: 1px solid var(--manga-paper);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--manga-crimson);
-}
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: var(--gs-color-background); }
+::-webkit-scrollbar-thumb { background: var(--gs-color-text-muted); border: 1px solid var(--gs-color-background); }
+::-webkit-scrollbar-thumb:hover { background: var(--gs-color-accent); }
 
 /* Hide scrollbar utility */
-.scrollbar-none::-webkit-scrollbar,
-.no-scrollbar::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
+.scrollbar-none::-webkit-scrollbar, .no-scrollbar::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+.scrollbar-none, .no-scrollbar { -ms-overflow-style: none !important; scrollbar-width: none !important; }
 
-.scrollbar-none,
-.no-scrollbar {
-  -ms-overflow-style: none !important;
-  scrollbar-width: none !important;
-}
-
-/* Manga reusable visual utilities */
+/* Manga reusable visual utilities — diwarnai ulang ke palet baru, JANGAN dihapus */
 @layer components {
   .manga-screentone {
-    background-color: #FFFFFF;
-    background-image: radial-gradient(#B8B8B8 0.8px, transparent 0.8px);
+    background-color: var(--gs-color-surface);
+    background-image: radial-gradient(var(--gs-color-text-muted) 0.8px, transparent 0.8px);
     background-size: 6px 6px;
   }
-
-  .manga-panel-slant {
-    clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
-  }
-
+  .manga-panel-slant { clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%); }
   .manga-speedlines {
-    background-image: repeating-linear-gradient(
-      115deg,
-      transparent 0,
-      transparent 12px,
-      rgba(18, 18, 18, 0.12) 13px,
-      transparent 15px
-    );
+    background-image: repeating-linear-gradient(115deg, transparent 0, transparent 12px, var(--gs-color-border) 13px, transparent 15px);
   }
-
   .manga-speech-bubble {
     position: relative;
-    background: #FFFFFF;
+    background: var(--gs-color-surface-raised);
     border: var(--manga-line);
     border-radius: 2px 10px 2px 10px;
   }
-
   .manga-speech-bubble::after {
-    content: "";
-    position: absolute;
-    left: 28px;
-    bottom: -10px;
-    width: 17px;
-    height: 17px;
-    background: #FFFFFF;
-    border-right: var(--manga-line);
-    border-bottom: var(--manga-line);
+    content: ''; position: absolute; left: 28px; bottom: -10px;
+    width: 17px; height: 17px; background: var(--gs-color-surface-raised);
+    border-right: var(--manga-line); border-bottom: var(--manga-line);
     transform: skew(-25deg) rotate(35deg);
   }
-
   .manga-ink-frame {
-    border: 1.5px solid var(--manga-ink);
-    outline: 1px solid var(--manga-ink);
+    border: 1.5px solid var(--gs-color-text);
+    outline: 1px solid var(--gs-color-text);
     outline-offset: 3px;
   }
-
   .manga-button-primary {
-    background: var(--manga-crimson);
-    color: #FFFFFF;
-    border: 1.5px solid var(--manga-ink);
+    background: var(--gs-color-accent);
+    color: var(--gs-color-text-on-accent);
+    border: 1.5px solid var(--gs-color-text);
     clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
-    font-family: Impact, "Arial Black", sans-serif;
+    font-family: var(--gs-font-display);
     letter-spacing: 0.04em;
   }
-
-  .manga-button-primary:hover {
-    background: #B9000E;
-  }
-
+  .manga-button-primary:hover { background: var(--gs-color-accent-hover); }
   .manga-table-row:hover {
-    background-image: radial-gradient(#D0D0D0 0.7px, transparent 0.7px);
+    background-image: radial-gradient(var(--gs-color-text-muted) 0.7px, transparent 0.7px);
     background-size: 5px 5px;
   }
 }
 
 /* Consistent form controls */
-input,
-select,
-textarea {
-  accent-color: var(--manga-crimson);
+input, select, textarea { accent-color: var(--gs-color-accent); }
+
+:focus-visible { outline: 2px solid var(--gs-color-focus); outline-offset: 2px; }
+
+::selection { color: var(--gs-color-text-on-accent); background: var(--gs-color-accent); }
+
+/* ============================================================
+   [GS] DESIGN SYSTEM — WARM LIGHT FOREST & BURGUNDY
+   ============================================================ */
+
+.gs-light {
+  color-scheme: light;
+  background: var(--gs-color-background);
+  color: var(--gs-color-text);
+  font-family: var(--gs-font-body);
 }
 
-:focus-visible {
-  outline: 2px solid var(--manga-crimson);
-  outline-offset: 2px;
+.gs-light :focus-visible {
+  outline: 3px solid var(--gs-color-focus);
+  outline-offset: 3px;
 }
 
-::selection {
-  color: #FFFFFF;
-  background: var(--manga-crimson);
+/* Halftone presets — dot charcoal/forest tint terlihat di cream */
+.gs-halftone {
+  --gs-dot-color: rgba(42, 43, 46, 0.10);
+  --gs-dot-size: 1.4px;
+  --gs-dot-gap: 8px;
+  background-image: radial-gradient(var(--gs-dot-color) var(--gs-dot-size), transparent calc(var(--gs-dot-size) + 0.6px));
+  background-size: var(--gs-dot-gap) var(--gs-dot-gap);
+}
+.gs-halftone--fine { --gs-dot-size: 0.9px; --gs-dot-gap: 6px; }
+.gs-halftone--bold { --gs-dot-size: 2.4px; --gs-dot-gap: 11px; }
+.gs-halftone--corner-fade {
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 100% 0%, #000 25%, transparent 78%);
+  mask-image: radial-gradient(ellipse 90% 80% at 100% 0%, #000 25%, transparent 78%);
+}
+.gs-halftone--fade-up {
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+}
+.gs-hatch {
+  background-image: repeating-linear-gradient(45deg, var(--gs-dot-color, rgba(42, 43, 46, 0.1)) 0, var(--gs-dot-color, rgba(42, 43, 46, 0.1)) 1.5px, transparent 1.5px, transparent 8px);
+}
+.gs-lines {
+  background-image: repeating-linear-gradient(0deg, var(--gs-dot-color, rgba(42, 43, 46, 0.1)) 0, var(--gs-dot-color, rgba(42, 43, 46, 0.1)) 1.5px, transparent 1.5px, transparent 7px);
+}
+.gs-waves-tex {
+  background-image: repeating-radial-gradient(circle at 18% 20%, transparent 0, transparent 10px, var(--gs-dot-color, rgba(42, 43, 46, 0.09)) 10px, var(--gs-dot-color, rgba(42, 43, 46, 0.09)) 11.5px, transparent 11.5px, transparent 22px);
+}
+
+/* Halftone shadow system — offset charcoal */
+@property --gs-ht-x { syntax: '<length>'; inherits: true; initial-value: 7px; }
+@property --gs-ht-y { syntax: '<length>'; inherits: true; initial-value: 7px; }
+
+.gs-ht-shadow {
+  --gs-ht-x: 7px; --gs-ht-y: 7px; --gs-ht-dot: 1.4px; --gs-ht-gap: 8px;
+  --gs-ht-color: rgba(42, 43, 46, 0.22);
+  position: relative; isolation: isolate;
+  transition: --gs-ht-x 280ms var(--gs-ease), --gs-ht-y 280ms var(--gs-ease);
+}
+.gs-ht-shadow::before {
+  content: ''; position: absolute;
+  inset: 0 calc(var(--gs-ht-x) * -1) calc(var(--gs-ht-y) * -1) 0;
+  z-index: -1; border-radius: inherit;
+  background-image: radial-gradient(var(--gs-ht-color) var(--gs-ht-dot), transparent calc(var(--gs-ht-dot) + 0.7px));
+  background-size: var(--gs-ht-gap) var(--gs-ht-gap);
+  -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+  -webkit-mask-size: 100% 100%, calc(100% - var(--gs-ht-x)) calc(100% - var(--gs-ht-y));
+  -webkit-mask-repeat: no-repeat; -webkit-mask-position: 0 0; -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+  mask-size: 100% 100%, calc(100% - var(--gs-ht-x)) calc(100% - var(--gs-ht-y));
+  mask-repeat: no-repeat; mask-position: 0 0; mask-composite: exclude;
+  pointer-events: none;
+}
+.gs-ht-shadow--sm { --gs-ht-x: 4px; --gs-ht-y: 4px; --gs-ht-dot: 1.1px; --gs-ht-gap: 7px; --gs-ht-color: rgba(42, 43, 46, 0.15); }
+.gs-ht-shadow--lg { --gs-ht-x: 11px; --gs-ht-y: 11px; --gs-ht-dot: 1.9px; --gs-ht-gap: 10px; --gs-ht-color: rgba(42, 43, 46, 0.3); }
+.gs-ht-shadow--ink { --gs-ht-color: rgba(15, 61, 46, 0.28); }
+
+/* Faded ink */
+.gs-fade-ink-right { -webkit-mask-image: linear-gradient(to right, #000 45%, transparent 97%); mask-image: linear-gradient(to right, #000 45%, transparent 97%); }
+.gs-fade-ink-left { -webkit-mask-image: linear-gradient(to left, #000 45%, transparent 97%); mask-image: linear-gradient(to left, #000 45%, transparent 97%); }
+
+/* GS Display / Heading utilities */
+.gs-display { font-family: var(--gs-font-display); letter-spacing: 0.02em; text-transform: uppercase; }
+.gs-heading { font-family: var(--gs-font-heading); }
+.gs-outline-text { color: transparent; -webkit-text-stroke: 2px var(--gs-burgundy); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-light *, .gs-light *::before, .gs-light *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"os"
 	"time"
 
 	"ecommerce-backend/internal/config"
@@ -17,10 +18,14 @@ import (
 func main() {
 	cfg := config.LoadConfig()
 
-	// Inisialisasi Database & Seeder
+	// Inisialisasi Database (AutoMigrate & seeder hanya jika diminta eksplisit)
 	database.ConnectDB(cfg)
 
 	r := gin.Default()
+
+	if err := r.SetTrustedProxies(nil); err != nil {
+		log.Fatalf("Gagal mengatur trusted proxies: %v", err)
+	}
 
 	r.Static("/uploads", "./uploads")
 	// Konfigurasi CORS agar frontend Nuxt dapat mengakses API
@@ -40,6 +45,9 @@ func main() {
 	transactionHandler := handlers.NewTransactionHandler()
 	gameCartHandler := handlers.NewGameCartHandler()
 	gameTransactionHandler := handlers.NewGameTransactionHandler()
+	refundHandler := handlers.NewRefundHandler()
+	voucherHandler := handlers.NewVoucherHandler()
+	rewardHandler := handlers.NewRewardHandler()
 	gameLibraryHandler := handlers.NewGameLibraryHandler()
 	adminGameTransactionHandler := handlers.NewAdminGameTransactionHandler()
 	adminHandler := handlers.NewAdminHandler()
@@ -49,6 +57,9 @@ func main() {
 	adminTagHandler := handlers.NewAdminTagHandler()
 	adminGameMediaHandler := handlers.NewAdminGameMediaHandler()
 	adminGameRequirementHandler := handlers.NewAdminGameRequirementHandler()
+	gameEventHandler := handlers.NewGameEventHandler()
+	seasonalSaleHandler := handlers.NewSeasonalSaleHandler()
+	bugReportHandler := handlers.NewBugReportHandler()
 
 	// Route root / health check
 	r.GET("/", func(c *gin.Context) {
@@ -84,13 +95,21 @@ func main() {
 		api.GET("/genres", gameHandler.GetGenres)
 		api.GET("/tags", gameHandler.GetTags)
 
+		// Game Events (publik)
+		api.GET("/game-events", gameEventHandler.GetGameEventsPublic)
+		api.GET("/game-events/:slug", gameEventHandler.GetGameEventDetailPublic)
+
+		// Seasonal Sales (publik)
+		api.GET("/seasonal-sales", seasonalSaleHandler.GetSeasonalSalesPublic)
+		api.GET("/seasonal-sales/:slug", seasonalSaleHandler.GetSeasonalSaleDetailPublic)
+
 		// 5. Route User Terotentikasi
 		userGroup := api.Group("")
 		userGroup.Use(middleware.AuthMiddleware(cfg.JWTSecret))
 		{
 			userGroup.GET("/auth/me", authHandler.Me)
 			userGroup.PATCH("/auth/profile", authHandler.UpdateProfile)
-                        userGroup.POST("/auth/change-password", authHandler.ChangePassword)
+			userGroup.POST("/auth/change-password", authHandler.ChangePassword)
 			// Wishlist Game
 			userGroup.GET("/wishlist", wishlistHandler.GetWishlist)
 			userGroup.POST("/wishlist/:gameId", wishlistHandler.AddToWishlist)
@@ -110,10 +129,27 @@ func main() {
 			userGroup.PUT("/game-cart/:id", gameCartHandler.UpdateQuantity)
 			userGroup.DELETE("/game-cart/:id", gameCartHandler.DeleteCartItem)
 			userGroup.POST("/game-checkout", gameTransactionHandler.Checkout)
+			userGroup.POST("/vouchers/preview", voucherHandler.PreviewVoucher)
+			userGroup.POST("/vouchers/redeem", voucherHandler.RedeemVoucher)
+			userGroup.GET("/vouchers/my", voucherHandler.ListMyVouchers)
+			userGroup.POST("/bug-reports", bugReportHandler.CreateBugReport)
 			userGroup.GET("/game-orders", gameTransactionHandler.GetOrders)
 			userGroup.GET("/game-orders/:id", gameTransactionHandler.GetOrderDetail)
 			userGroup.POST("/game-orders/:id/payment-proof", gameTransactionHandler.UploadPaymentProof)
+			userGroup.GET("/game-orders/:id/payment-proof", gameTransactionHandler.GetPaymentProof)
+			userGroup.POST("/game-orders/:id/simulate-payment", gameTransactionHandler.SimulatePayment)
+			userGroup.POST("/game-orders/:id/refund-requests", refundHandler.CreateRefundRequest)
+			userGroup.GET("/game-orders/:id/refund-requests", refundHandler.ListMyRefundRequests)
+			userGroup.GET("/rewards/account", rewardHandler.GetAccount)
+			userGroup.GET("/rewards/ledger", rewardHandler.GetLedger)
+			userGroup.GET("/rewards/items", rewardHandler.GetRewardItems)
+			userGroup.GET("/rewards/items/:id", rewardHandler.GetRewardItem)
+			userGroup.POST("/rewards/redeem", rewardHandler.RedeemReward)
+			userGroup.GET("/rewards/redemptions", rewardHandler.GetRedemptions)
 			userGroup.GET("/game-library", gameLibraryHandler.GetLibrary)
+			userGroup.POST("/game-library/claim", gameLibraryHandler.ClaimFreeGame)
+			userGroup.POST("/game-library/demos", gameLibraryHandler.AddDemoToLibrary)
+			userGroup.DELETE("/game-library/demos/:demoId", gameLibraryHandler.RemoveDemoFromLibrary)
 			userGroup.POST("/checkout", transactionHandler.Checkout)
 			userGroup.GET("/orders", transactionHandler.GetUserTransactions)
 			userGroup.GET("/orders/:id", transactionHandler.GetTransactionDetail)
@@ -132,6 +168,40 @@ func main() {
 			adminGroup.GET("/game-orders", adminGameTransactionHandler.GetAllGameOrders)
 			adminGroup.PUT("/transactions/:id/status", adminHandler.UpdateTransactionStatus)
 			adminGroup.PUT("/game-orders/:id/status", adminGameTransactionHandler.UpdateStatus)
+			adminGroup.GET("/game-orders/:id/payment-proof", gameTransactionHandler.GetPaymentProof)
+			adminGroup.GET("/game-orders/:id/payment-proof/meta", gameTransactionHandler.AdminPaymentProofMeta)
+
+			// Refund Management (Stage I)
+			adminGroup.GET("/refund-requests", refundHandler.AdminListRefundRequests)
+			adminGroup.GET("/refund-requests/:id", refundHandler.AdminGetRefundRequest)
+			adminGroup.POST("/refund-requests/:id/review", refundHandler.AdminStartRefundReview)
+			adminGroup.PUT("/refund-requests/:id/decision", refundHandler.AdminDecideRefundRequest)
+			adminGroup.POST("/refund-requests/:id/process", refundHandler.AdminProcessRefundRequest)
+			adminGroup.POST("/refund-requests/:id/complete", refundHandler.AdminCompleteRefundRequest)
+
+			// Voucher Management (Stage J-D2)
+			adminGroup.GET("/vouchers", voucherHandler.AdminListVouchers)
+			adminGroup.POST("/vouchers", voucherHandler.AdminCreateVoucher)
+			adminGroup.GET("/vouchers/:id", voucherHandler.AdminGetVoucher)
+			adminGroup.PUT("/vouchers/:id", voucherHandler.AdminUpdateVoucher)
+			adminGroup.PATCH("/vouchers/:id/status", voucherHandler.AdminSetVoucherStatus)
+			adminGroup.GET("/vouchers/:id/redemptions", voucherHandler.AdminListVoucherRedemptions)
+
+			// Reward Management (Stage J-D4)
+			adminGroup.GET("/rewards/items", rewardHandler.AdminListRewardItems)
+			adminGroup.POST("/rewards/items", rewardHandler.AdminCreateRewardItem)
+			adminGroup.GET("/rewards/items/:id", rewardHandler.AdminGetRewardItem)
+			adminGroup.PUT("/rewards/items/:id", rewardHandler.AdminUpdateRewardItem)
+			adminGroup.PATCH("/rewards/items/:id/status", rewardHandler.AdminSetRewardItemStatus)
+			adminGroup.GET("/rewards/redemptions", rewardHandler.AdminListRedemptions)
+			adminGroup.GET("/rewards/accounts", rewardHandler.AdminListPointAccounts)
+			adminGroup.GET("/rewards/accounts/:userId/ledger", rewardHandler.AdminGetPointAccountLedger)
+			adminGroup.POST("/rewards/accounts/:userId/adjust", rewardHandler.AdminAdjustPoints)
+
+			// Bug Reports (admin)
+			adminGroup.GET("/bug-reports", bugReportHandler.AdminListBugReports)
+			adminGroup.GET("/bug-reports/:id", bugReportHandler.AdminGetBugReport)
+			adminGroup.PATCH("/bug-reports/:id/status", bugReportHandler.AdminUpdateBugReportStatus)
 
 			// User Admin
 			adminGroup.GET("/users", adminHandler.GetAllUsers)
@@ -201,19 +271,41 @@ func main() {
 				"/requirements/:id",
 				adminGameRequirementHandler.DeleteGameRequirement,
 			)
+
+			// Game Events (admin)
+			adminGroup.GET("/game-events", gameEventHandler.AdminGetGameEvents)
+			adminGroup.GET("/game-events/:id", gameEventHandler.AdminGetGameEvent)
+			adminGroup.POST("/game-events", gameEventHandler.AdminCreateGameEvent)
+			adminGroup.PUT("/game-events/:id", gameEventHandler.AdminUpdateGameEvent)
+			adminGroup.PATCH("/game-events/:id/status", gameEventHandler.AdminSetGameEventStatus)
+			adminGroup.DELETE("/game-events/:id", gameEventHandler.AdminDeleteGameEvent)
+			adminGroup.POST("/game-events/:id/games", gameEventHandler.AdminAddGameEventGame)
+			adminGroup.DELETE("/game-events/:id/games/:game_id", gameEventHandler.AdminRemoveGameEventGame)
+
+			// Seasonal Sales (admin)
+			adminGroup.GET("/seasonal-sales", seasonalSaleHandler.AdminGetSeasonalSales)
+			adminGroup.GET("/seasonal-sales/:id", seasonalSaleHandler.AdminGetSeasonalSale)
+			adminGroup.POST("/seasonal-sales", seasonalSaleHandler.AdminCreateSeasonalSale)
+			adminGroup.PUT("/seasonal-sales/:id", seasonalSaleHandler.AdminUpdateSeasonalSale)
+			adminGroup.PATCH("/seasonal-sales/:id/status", seasonalSaleHandler.AdminSetSeasonalSaleStatus)
+			adminGroup.DELETE("/seasonal-sales/:id", seasonalSaleHandler.AdminDeleteSeasonalSale)
+			adminGroup.POST("/seasonal-sales/:id/games", seasonalSaleHandler.AdminAddSeasonalSaleGame)
+			adminGroup.DELETE("/seasonal-sales/:id/games/:game_id", seasonalSaleHandler.AdminRemoveSeasonalSaleGame)
 		}
 	}
 
-	go func() {
-		gameTransactionHandler.AutoCancelExpiredOrders()
+	if os.Getenv("DISABLE_AUTO_EXPIRE") != "true" {
+		go func() {
+			gameTransactionHandler.AutoExpireOrders()
 
-		ticker := time.NewTicker(time.Minute)
-		defer ticker.Stop()
+			ticker := time.NewTicker(time.Minute)
+			defer ticker.Stop()
 
-		for range ticker.C {
-			gameTransactionHandler.AutoCancelExpiredOrders()
-		}
-	}()
+			for range ticker.C {
+				gameTransactionHandler.AutoExpireOrders()
+			}
+		}()
+	}
 	addr := fmt.Sprintf(":%s", cfg.Port)
 	log.Printf("Server backend berjalan di http://localhost%s\n", addr)
 	if err := r.Run(addr); err != nil {

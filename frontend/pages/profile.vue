@@ -112,10 +112,10 @@
           </div>
 
           <div class="form-actions">
-            <NuxtLink to="/" class="cancel-button">{{ t('profile.cancel') }}</NuxtLink>
-            <button type="submit" :disabled="authStore.loading">
+            <ComicButton to="/" variant="cream">{{ t('profile.cancel') }}</ComicButton>
+            <ComicButton type="submit" variant="primary" :disabled="authStore.loading">
               {{ authStore.loading ? t('profile.saving') : t('profile.save') }}
-            </button>
+            </ComicButton>
           </div>
         </form>
       </section>
@@ -129,6 +129,7 @@
 
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+import ComicButton from '~/components/comic/ComicButton.vue'
 
 definePageMeta({
   layout: false
@@ -218,10 +219,10 @@ const saveProfile = async () => {
 <style scoped>
 .profile-page {
   min-height: 100vh;
-  color: #121212;
+  color: var(--gs-color-text);
   background:
-    radial-gradient(circle at 85% 15%, rgba(220, 20, 60, 0.08), transparent 28%),
-    #F5F4EE;
+    radial-gradient(circle at 85% 15%, rgba(107, 31, 51, 0.08), transparent 28%),
+    var(--gs-color-background);
   font-family: Arial, sans-serif;
 }
 
@@ -231,27 +232,27 @@ const saveProfile = async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 4px solid #121212;
-  box-shadow: 0 5px 0 #DC143C;
+  background: var(--gs-color-surface-raised);
+  border-bottom: 4px solid var(--gs-color-text);
+  box-shadow: 0 5px 0 var(--gs-color-accent);
 }
 
 .brand {
   display: flex;
   gap: 9px;
   align-items: center;
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 21px;
   font-weight: 900;
   text-decoration: none;
 }
 
 .brand-mark {
-  color: #DC143C;
+  color: var(--gs-color-accent);
 }
 
 .back-link {
-  color: #121212;
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 900;
   text-decoration: none;
@@ -268,7 +269,7 @@ const saveProfile = async () => {
 }
 
 .eyebrow {
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 2px;
@@ -282,19 +283,19 @@ const saveProfile = async () => {
 }
 
 .page-heading h1 span {
-  color: #DC143C;
+  color: var(--gs-color-accent);
 }
 
 .page-heading p {
-  color: #666;
+  color: var(--gs-color-text-muted);
   font-size: 14px;
 }
 
 .profile-card {
   padding: 30px;
-  background: #fff;
-  border: 2px solid #121212;
-  box-shadow: 7px 7px 0 #121212;
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-text);
+  box-shadow: 7px 7px 0 var(--gs-color-text);
 }
 
 .card-heading {
@@ -303,7 +304,7 @@ const saveProfile = async () => {
   gap: 12px;
   align-items: center;
   padding-bottom: 18px;
-  border-bottom: 2px solid #121212;
+  border-bottom: 2px solid var(--gs-color-text);
 }
 
 .card-heading h2 {
@@ -313,7 +314,7 @@ const saveProfile = async () => {
 }
 
 .card-number {
-  color: #DC143C;
+  color: var(--gs-color-accent);
   font-size: 10px;
   font-weight: 900;
 }
@@ -323,7 +324,7 @@ const saveProfile = async () => {
   align-items: center;
   gap: 18px;
   padding: 24px 0;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--gs-color-border);
 }
 
 .avatar-frame {
@@ -333,9 +334,9 @@ const saveProfile = async () => {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #F5F4EE;
-  border: 2px solid #121212;
-  box-shadow: 3px 3px 0 #DC143C;
+  background: var(--gs-color-surface);
+  border: 2px solid var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-accent);
 }
 
 .avatar-frame img {
@@ -357,15 +358,15 @@ const saveProfile = async () => {
 
 .identity-details p {
   margin: 0 0 8px;
-  color: #777;
+  color: var(--gs-color-text-muted);
   font-size: 12px;
 }
 
 .role-label {
   display: inline-block;
   padding: 4px 9px;
-  color: #fff;
-  background: #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
   font-size: 9px;
   font-weight: 900;
   text-transform: uppercase;
@@ -394,9 +395,9 @@ const saveProfile = async () => {
 .field textarea {
   width: 100%;
   padding: 12px;
-  color: #121212;
-  background: #F8F8F6;
-  border: 1.5px solid #121212;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface);
+  border: 1.5px solid var(--gs-color-text);
   border-radius: 0;
   outline: none;
   font: inherit;
@@ -405,13 +406,13 @@ const saveProfile = async () => {
 
 .field input:focus,
 .field textarea:focus {
-  border-color: #DC143C;
-  box-shadow: 2px 2px 0 #DC143C;
+  border-color: var(--gs-color-accent);
+  box-shadow: 2px 2px 0 var(--gs-color-accent);
 }
 
 .field input:disabled {
-  color: #777;
-  background: #eaeae6;
+  color: var(--gs-color-text-muted);
+  background: var(--gs-color-surface-muted);
   cursor: not-allowed;
 }
 
@@ -420,7 +421,7 @@ const saveProfile = async () => {
 }
 
 .field small {
-  color: #777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
 }
 
@@ -437,37 +438,37 @@ const saveProfile = async () => {
   padding-top: 10px;
 }
 
-.form-actions button,
+.form-actions button:not(.comic-btn),
 .cancel-button {
   min-height: 43px;
   padding: 0 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #121212;
+  border: 2px solid var(--gs-color-text);
   font-size: 11px;
   font-weight: 900;
   text-decoration: none;
   cursor: pointer;
 }
 
-.form-actions button {
+.form-actions button:not(.comic-btn) {
   position: relative;
-  color: #fff;
-  background: linear-gradient(135deg, #F00024, #B80020);
-  box-shadow: 4px 4px 0 #121212, 0 0 14px rgba(220, 20, 60, 0.22);
+  color: var(--gs-color-text-on-accent);
+  background: linear-gradient(135deg, var(--gs-color-accent), var(--gs-color-accent-hover));
+  box-shadow: 4px 4px 0 var(--gs-color-text), 0 0 14px rgba(107, 31, 51, 0.22);
   transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-.form-actions button:hover:not(:disabled) {
+.form-actions button:not(.comic-btn):hover:not(:disabled) {
   transform: translate(-3px, -3px) scale(1.035);
-  background: linear-gradient(135deg, #FF2445, #DC143C);
-  box-shadow: 7px 7px 0 #121212, 0 0 22px rgba(220, 20, 60, 0.4);
+  background: linear-gradient(135deg, var(--gs-color-accent), var(--gs-color-accent-hover));
+  box-shadow: 7px 7px 0 var(--gs-color-text), 0 0 22px rgba(107, 31, 51, 0.4);
 }
 
-.form-actions button:active:not(:disabled) {
+.form-actions button:not(.comic-btn):active:not(:disabled) {
   transform: translate(2px, 2px) scale(0.98);
-  box-shadow: 1px 1px 0 #121212;
+  box-shadow: 1px 1px 0 var(--gs-color-text);
 }
 
 .form-actions button:disabled {
@@ -477,44 +478,47 @@ const saveProfile = async () => {
 }
 
 .cancel-button {
-  color: #121212;
-  background: #fff;
-  box-shadow: 3px 3px 0 #121212;
+  color: var(--gs-color-text);
+  background: var(--gs-color-surface-raised);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
   transition: transform 0.2s ease, color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
 
 .cancel-button:hover {
-  color: #fff;
-  background: #121212;
+  color: var(--gs-color-text-on-accent);
+  background: var(--gs-color-text);
   transform: translate(-2px, -2px);
-  box-shadow: 5px 5px 0 #DC143C;
+  box-shadow: 5px 5px 0 var(--gs-color-accent);
 }
 
 .cancel-button:active {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 #DC143C;
+  box-shadow: 1px 1px 0 var(--gs-color-accent);
 }
 
 .notice {
   margin-bottom: 20px;
   padding: 13px 16px;
-  border: 2px solid #121212;
+  border: 2px solid var(--gs-color-text);
   font-size: 13px;
   font-weight: 700;
 }
 
 .notice.success {
-  background: #e6f5e8;
+  background: var(--gs-color-surface-raised);
+  color: var(--gs-color-success);
+  border-color: var(--gs-color-success);
 }
 
 .notice.error {
-  color: #a00020;
-  background: #ffe8ec;
+  color: var(--gs-color-danger);
+  background: var(--gs-color-surface-raised);
+  border-color: var(--gs-color-danger);
 }
 
 .profile-footer {
   margin-top: 40px;
-  color: #777;
+  color: var(--gs-color-text-muted);
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 1px;
@@ -556,7 +560,7 @@ const saveProfile = async () => {
     flex-direction: column-reverse;
   }
 
-  .form-actions button,
+  .form-actions button:not(.comic-btn),
   .cancel-button {
     width: 100%;
   }
