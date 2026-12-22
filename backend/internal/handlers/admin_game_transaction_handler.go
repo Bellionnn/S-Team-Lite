@@ -177,17 +177,12 @@ func (h *AdminGameTransactionHandler) UpdateStatus(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "Batas waktu pembayaran telah berakhir; transaksi harus kedaluwarsa terlebih dahulu"})
 		return
 	}
-
-	if transaction.Status == StatusPending && input.Status == StatusPaid && strings.TrimSpace(transaction.PaymentProof) == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "Bukti pembayaran belum diunggah; admin tidak dapat mengonfirmasi pembayaran tanpa bukti"})
-		return
-	}
-	if transaction.Status == StatusPending && input.Status == StatusPaid {
-		if _, ok := resolveProofPath(transaction.PaymentProof); !ok {
-			c.JSON(http.StatusBadRequest, gin.H{"message": "File bukti pembayaran tidak ditemukan atau tidak valid; konfirmasi ditolak"})
-			return
-		}
-	}
+        if transaction.Status == StatusPending && input.Status == StatusPaid && strings.TrimSpace(transaction.PaymentProof) != "" {
+                if _, ok := resolveProofPath(transaction.PaymentProof); !ok {
+                        c.JSON(http.StatusBadRequest, gin.H{"message": "File bukti pembayaran tidak ditemukan atau tidak valid; konfirmasi ditolak"})
+                        return
+                }
+        }
 
 	source := "admin_update"
 	if input.Status == StatusPaid {
