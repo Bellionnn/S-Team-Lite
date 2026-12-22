@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="admin-page">
     <AdminSidebar />
 
@@ -69,7 +69,8 @@
                 <td>{{ order.user?.name || order.user?.email || t('header.user') + ' #' + order.user_id }}</td>
                   <td>
                     <div v-for="item in order.items" :key="item.id" class="game-item">
-                      {{ item.game_name }} <small>× {{ item.quantity }}</small>
+                      <span>{{ item.game_name }} <small>× {{ item.quantity }}</small></span>
+                      <small :class="item.library_owned ? 'library-owned' : 'library-missing'">{{ item.library_owned ? 'Sudah di Library' : 'Belum di Library' }}</small>
                     </div>
                   </td>
                 <td>{{ paymentLabel(order.payment_method) }}</td>
@@ -80,23 +81,7 @@
                     </span>
                   </td>
                   <td>
-                    <ComicButton
-                      v-if="order.payment_proof"
-                      variant="cream"
-                      size="sm"
-                      @click="openProof(order)"
-                    >
-                    {{ t('payment.viewProof') }}
-                    </ComicButton>
-                    <ComicButton
-                      v-if="order.status === 'pending'"
-                      variant="primary"
-                      size="sm"
-                      @click="openUpdate(order)"
-                    >
-                    {{ t('adminOrders.update') }}
-                    </ComicButton>
-                    <span v-else class="muted">—</span>
+                    <span class="muted">Pemantauan</span>
                   </td>
                 </tr>
                 <tr v-if="loading || failed"><td colspan="7" class="empty">{{ t(loading ? 'genres.loading' : 'common.loadFailed') }}</td></tr>
@@ -110,114 +95,24 @@
       </section>
     </main>
 
-    <div v-if="activeOrder" class="modal-overlay" @click.self="closeActiveOrder">
-      <section ref="activeOrderDialog" class="modal" role="dialog" aria-modal="true" :aria-label="t('adminOrders.updateTitle')">
-        <h2>{{ t('adminOrders.updateTitle') }}</h2>
-        <p class="invoice">{{ activeOrder.invoice_number }}</p>
-
-        <label for="order-status">{{ t('adminOrders.status') }}</label>
-        <select id="order-status" v-model="newStatus">
-          <option value="pending">{{ t('gameOrders.tabPending') }}</option>
-          <option value="paid">{{ t('adminOrders.addToLibrary') }}</option>
-          <option value="cancelled">{{ t('gameOrders.tabCancelled') }}</option>
-          <option value="failed">{{ t('status.failed') }}</option>
-        </select>
-
-        <p class="warning" v-if="newStatus === 'paid'">
-          {{ t('adminOrders.verify') }}
-        </p>
-
-        <template v-if="newStatus === 'failed'">
-          <label for="order-reason">{{ t('payment.rejectReason') }}</label>
-          <textarea id="order-reason" v-model="statusReason" rows="3" required />
-        </template>
-
-        <div class="modal-actions">
-          <ComicButton variant="cream" @click="closeActiveOrder">{{ t('profile.cancel') }}</ComicButton>
-          <ComicButton variant="primary" :disabled="saving" @click="saveStatus">
-            {{ saving ? t('common.saving') : t('adminOrders.save') }}
-          </ComicButton>
-        </div>
-      </section>
-    </div>
-
-    <div v-if="proofOrder" class="modal-overlay" @click.self="closeProof">
-      <section ref="proofDialog" class="modal proof-modal" role="dialog" aria-modal="true" :aria-label="t('payment.proofTitle')">
-        <div class="proof-head">
-          <h2>{{ t('payment.proofTitle') }}</h2>
-          <ComicButton variant="cream" size="sm" @click="closeProof">{{ t('profile.cancel') }}</ComicButton>
-        </div>
-
-        <p v-if="proofLoading" class="empty">{{ t('genres.loading') }}</p>
-
-        <template v-else-if="proofMeta">
-          <dl class="proof-meta">
-            <div><dt>{{ t('gameCheckout.invoice') }}</dt><dd>{{ proofMeta.invoice_number }} (#{{ proofMeta.transaction_id }})</dd></div>
-            <div><dt>{{ t('admin.customer') }}</dt><dd>{{ proofMeta.user_name }} · {{ proofMeta.user_email }}</dd></div>
-            <div><dt>{{ t('admin.games') }}</dt><dd>{{ proofMeta.game_name }}</dd></div>
-            <div><dt>{{ t('gameCheckout.total') }}</dt><dd>{{ rupiah(proofMeta.total_amount) }}</dd></div>
-            <div><dt>{{ t('orders.payment') }}</dt><dd>{{ paymentLabel(proofMeta.payment_method) }}</dd></div>
-            <div><dt>{{ t('gameCheckout.status') }}</dt><dd>{{ statusLabel(proofMeta.status) }}</dd></div>
-            <div><dt>{{ t('payment.filename') }}</dt><dd>{{ proofMeta.filename }}.{{ proofMeta.extension }}</dd></div>
-            <div><dt>{{ t('payment.filesize') }}</dt><dd>{{ proofFileSizeLabel(proofMeta.size_bytes) }}</dd></div>
-            <div><dt>{{ t('payment.uploadedAt') }}</dt><dd>{{ proofUploadedLabel }}</dd></div>
-          </dl>
-
-          <div class="proof-toolbar">
-            <ComicButton variant="cream" size="sm" @click="proofZoom = Math.max(0.5, proofZoom - 0.25)">{{ t('payment.zoomOut') }}</ComicButton>
-            <span>{{ Math.round(proofZoom * 100) }}%</span>
-            <ComicButton variant="cream" size="sm" @click="proofZoom = Math.min(3, proofZoom + 0.25)">{{ t('payment.zoomIn') }}</ComicButton>
-            <ComicButton variant="ghost" size="sm" @click="proofZoom = 1">{{ t('payment.zoomReset') }}</ComicButton>
-          </div>
-
-          <div class="proof-stage">
-            <img
-              v-if="proofImageUrl"
-              :src="proofImageUrl"
-              :alt="t('payment.proofTitle')"
-              class="proof-image"
-              :style="{ transform: `scale(${proofZoom})` }"
-            />
-          </div>
-
-          <template v-if="proofOrder.status === 'pending'">
-            <label for="proof-reject-reason">{{ t('payment.rejectReason') }}</label>
-            <textarea id="proof-reject-reason" v-model="proofRejectReason" rows="3" />
-            <p class="warning" v-if="proofConfirm === 'approve'">{{ t('adminOrders.verify') }}</p>
-            <div class="modal-actions">
-              <template v-if="!proofConfirm">
-                <ComicButton variant="primary" :disabled="proofActing" @click="proofConfirm = 'approve'">{{ t('payment.approve') }}</ComicButton>
-                <ComicButton variant="cream" :disabled="proofActing" @click="proofConfirm = 'reject'">{{ t('payment.reject') }}</ComicButton>
-              </template>
-              <template v-else>
-                <ComicButton variant="cream" :disabled="proofActing" @click="proofConfirm = null">{{ t('profile.cancel') }}</ComicButton>
-                <ComicButton
-                  variant="primary"
-                  :disabled="proofActing"
-                  @click="decideProof(proofConfirm === 'approve' ? 'paid' : 'failed')"
-                >
-                  {{ t('payment.confirm') }}
-                </ComicButton>
-              </template>
-            </div>
-          </template>
-        </template>
-      </section>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+const rupiah = (value: number | string | null | undefined) =>
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0
+  }).format(Number(value ?? 0))
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useFormat } from '~/composables/useFormat'
-import { useDialogFocus } from '~/composables/useDialogFocus'
 import ComicButton from '~/components/comic/ComicButton.vue'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
 const { formatRupiah, paymentLabel } = useFormat()
-const toast = useToast()
 const { t } = useLanguage()
 
 const statusLabel = (status: string) => {
@@ -235,28 +130,17 @@ const statusLabel = (status: string) => {
 
 const orders = ref<any[]>([])
 const selectedStatus = ref('all')
-const activeOrder = ref<any>(null)
-const activeOrderDialog = ref<HTMLElement | null>(null)
-const activeOrderOpen = computed(() => Boolean(activeOrder.value))
-const closeActiveOrder = () => {
-  activeOrder.value = null
-}
-useDialogFocus(activeOrderOpen, activeOrderDialog, closeActiveOrder)
-const newStatus = ref('pending')
-const saving = ref(false)
+const loading = ref(false)
+const failed = ref(false)
 
-const rupiah = (value: number) => formatRupiah(value)
-
-const filteredOrders = computed(() => {
-  if (selectedStatus.value === 'all') return orders.value
-  return orders.value.filter(order => order.status === selectedStatus.value)
-})
+const filteredOrders = computed(() => selectedStatus.value === 'all'
+  ? orders.value
+  : orders.value.filter(order => order.status === selectedStatus.value)
+)
 
 const countStatus = (status: string) =>
   orders.value.filter(order => order.status === status).length
 
-const loading = ref(false)
-const failed = ref(false)
 const fetchOrders = async () => {
   if (loading.value) return
   loading.value = true
@@ -264,117 +148,10 @@ const fetchOrders = async () => {
   try {
     const res: any = await apiFetch('/admin/game-orders')
     orders.value = res.data || []
-  } catch (err: any) {
+  } catch {
     failed.value = true
   } finally {
     loading.value = false
-  }
-}
-
-const openUpdate = (order: any) => {
-  activeOrder.value = order
-  newStatus.value = order.status
-  statusReason.value = ''
-}
-
-const statusReason = ref('')
-
-const saveStatus = async () => {
-  if (!activeOrder.value || saving.value) return
-  if (newStatus.value === 'failed' && !statusReason.value.trim()) {
-    toast.error(t('payment.rejectReason'), t('common.error'))
-    return
-  }
-
-  saving.value = true
-  try {
-    await apiFetch(`/admin/game-orders/${activeOrder.value.id}/status`, {
-      method: 'PUT',
-      body: { status: newStatus.value, reason: statusReason.value.trim() }
-    })
-
-    closeActiveOrder()
-    await fetchOrders()
-    toast.success(t('adminOrders.updated'), t('admin.gameOrders'))
-  } catch (err: any) {
-    toast.error(err.data?.message || t('adminOrders.updateError'), t('common.error'))
-  } finally {
-    saving.value = false
-  }
-}
-
-// Stage J — payment proof viewer (metadata + zoom + approve/reject beralasan)
-const proofOrder = ref<any>(null)
-const proofDialog = ref<HTMLElement | null>(null)
-const proofOpen = computed(() => Boolean(proofOrder.value))
-const proofMeta = ref<any>(null)
-const proofImageUrl = ref('')
-const proofLoading = ref(false)
-const proofZoom = ref(1)
-const proofRejectReason = ref('')
-const proofConfirm = ref<'approve' | 'reject' | null>(null)
-const proofActing = ref(false)
-
-const closeProof = () => {
-  if (proofImageUrl.value) URL.revokeObjectURL(proofImageUrl.value)
-  proofImageUrl.value = ''
-  proofOrder.value = null
-  proofMeta.value = null
-  proofZoom.value = 1
-  proofRejectReason.value = ''
-  proofConfirm.value = null
-}
-
-useDialogFocus(proofOpen, proofDialog, closeProof)
-
-const openProof = async (order: any) => {
-  proofOrder.value = order
-  proofMeta.value = null
-  proofZoom.value = 1
-  proofRejectReason.value = ''
-  proofConfirm.value = null
-  proofLoading.value = true
-  try {
-    const [metaRes, blob] = await Promise.all([
-      apiFetch<any>(`/admin/game-orders/${order.id}/payment-proof/meta`),
-      apiFetch<any>(`/admin/game-orders/${order.id}/payment-proof`, { responseType: 'blob' } as any)
-    ])
-    proofMeta.value = metaRes?.data || null
-    if (proofImageUrl.value) URL.revokeObjectURL(proofImageUrl.value)
-    proofImageUrl.value = URL.createObjectURL(blob as unknown as Blob)
-  } catch (err: any) {
-    toast.error(err?.data?.message || t('common.loadFailed'), t('payment.proofTitle'))
-    closeProof()
-  } finally {
-    proofLoading.value = false
-  }
-}
-
-const proofFileSizeLabel = (bytes: number) =>
-  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
-
-const { formatDate } = useFormat()
-const proofUploadedLabel = computed(() => proofMeta.value?.uploaded_at ? formatDate(proofMeta.value.uploaded_at) : '-')
-
-const decideProof = async (decision: 'paid' | 'failed') => {
-  if (!proofOrder.value || proofActing.value) return
-  if (decision === 'failed' && !proofRejectReason.value.trim()) {
-    toast.error(t('payment.rejectReason'), t('common.error'))
-    return
-  }
-  proofActing.value = true
-  try {
-    await apiFetch(`/admin/game-orders/${proofOrder.value.id}/status`, {
-      method: 'PUT',
-      body: { status: decision, reason: proofRejectReason.value.trim() }
-    })
-    toast.success(t('adminOrders.updated'), t('payment.proofTitle'))
-    closeProof()
-    await fetchOrders()
-  } catch (err: any) {
-    toast.error(err?.data?.message || t('adminOrders.updateError'), t('common.error'))
-  } finally {
-    proofActing.value = false
   }
 }
 

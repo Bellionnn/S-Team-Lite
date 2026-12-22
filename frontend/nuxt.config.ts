@@ -6,6 +6,15 @@ export default defineNuxtConfig({
     port: 3000
   },
 
+vite: {
+    server: {
+      allowedHosts: [
+        'overcoat-brethren-rocklike.ngrok-free.dev',
+        '.ngrok-free.dev'
+      ]
+    }
+  },
+
   compatibilityDate: '2024-11-01',
   devtools: { enabled: false },
 

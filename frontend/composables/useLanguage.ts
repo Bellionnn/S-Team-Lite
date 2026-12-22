@@ -1104,7 +1104,12 @@ const translations = {
     'profile.cancel': 'BATAL',
     'profile.saving': 'MENYIMPAN...',
     'profile.save': 'SIMPAN PERUBAHAN →',
-    'profile.footer': '[GS] GAME STORE — TEMUKAN. MAIN. NIKMATI.',
+    'profile.badgeCollection': 'KOLEKSI BADGE',
+    'profile.badgeCount': 'BADGE',
+    'profile.badgeDescription': 'Kumpulan badge yang telah Anda miliki.',
+    'profile.badgeLoading': 'Memuat koleksi badge...',
+    'profile.badgeError': 'Koleksi badge gagal dimuat. Silakan muat ulang halaman.',
+    'profile.noBadges': 'Anda belum memiliki badge. Tukarkan badge melalui Rewards Catalog.','profile.footer': '[GS] GAME STORE — TEMUKAN. MAIN. NIKMATI.',
     'orders.title': 'Pesanan & Pelacakan Saya',
     'orders.tabAll': 'Semua',
     'orders.tabPending': 'Belum Bayar',
@@ -1140,7 +1145,7 @@ const translations = {
     'gameOrders.emptyDescription': 'Transaksi game kamu akan muncul di sini.',
     'gameOrders.paymentMethod': 'Metode pembayaran:',
     'gameOrders.paymentDeadline': 'Batas pembayaran:',
-    'gameOrders.proofUploaded': '✓ Bukti pembayaran sudah diunggah',
+    'gameOrders.proofUploaded': 'âœ“ Bukti pembayaran sudah diunggah',
     'gameOrders.total': 'Total:',
     'gameOrders.changeProof': 'Ganti Bukti',
     'gameOrders.uploadProof': 'Upload Bukti',
@@ -1153,7 +1158,7 @@ const translations = {
     'gameOrders.paymentDeadlineLabel': 'Batas Pembayaran:',
     'gameOrders.totalPayment': 'Total Pembayaran:',
     'gameOrders.note': 'Catatan:',
-    'gameOrders.proofUploadedDetail': '✓ Bukti pembayaran telah diunggah.',
+    'gameOrders.proofUploadedDetail': 'âœ“ Bukti pembayaran telah diunggah.',
     'gameOrders.close': 'Tutup',
     'gameOrders.loadError': 'Gagal memuat riwayat transaksi: ',
     'gameOrders.proofUploadSuccess': 'Bukti pembayaran berhasil diunggah.',
@@ -1290,7 +1295,7 @@ const translations = {
     'voucherAdmin.scope': 'Scope',
     'voucherAdmin.scopeAll': 'Semua Game',
     'voucherAdmin.scopeGames': 'Game Pilihan',
-    'voucherAdmin.scopeCategories': 'Kategori Pilihan',
+    'voucherAdmin.scopeGenres': 'Genre Pilihan',
     'voucherAdmin.assignedUser': 'Pengguna Khusus',
     'voucherAdmin.allUsers': 'Semua pengguna',
     'voucherAdmin.status': 'Status',
@@ -1320,8 +1325,8 @@ const translations = {
     'voucherAdmin.formActive': 'Voucher aktif',
     'voucherAdmin.formAssigned': 'Khusus pengguna (opsional)',
     'voucherAdmin.selectGames': 'Pilih game yang memenuhi syarat',
-    'voucherAdmin.selectCategories': 'Pilih kategori yang memenuhi syarat',
-    'voucherAdmin.categoryMappingNote': 'Scope kategori hanya berlaku untuk game yang sudah dipetakan ke kategori tersebut. Pemetaan game-ke-kategori belum memiliki halaman pengelolaan admin.',
+    'voucherAdmin.selectGenres': 'Pilih genre yang memenuhi syarat',
+    'voucherAdmin.genreMappingNote': 'Scope genre berlaku untuk game yang sudah dipetakan ke genre tersebut melalui tabel game_genres.',
     'voucherAdmin.created': 'Voucher berhasil dibuat',
     'voucherAdmin.updated': 'Voucher berhasil diubah',
     'voucherAdmin.statusChanged': 'Status voucher berhasil diubah',
@@ -2949,7 +2954,12 @@ const translations = {
     'profile.cancel': 'CANCEL',
     'profile.saving': 'SAVING...',
     'profile.save': 'SAVE CHANGES →',
-    'profile.footer': '[GS] GAME STORE — DISCOVER. PLAY. ENJOY.',
+    'profile.badgeCollection': 'BADGE COLLECTION',
+    'profile.badgeCount': 'BADGES',
+    'profile.badgeDescription': 'A collection of badges you have earned.',
+    'profile.badgeLoading': 'Loading your badge collection...',
+    'profile.badgeError': 'Could not load your badges. Please reload the page.',
+    'profile.noBadges': 'You do not own any badges yet. Redeem one from the Rewards Catalog.','profile.footer': '[GS] GAME STORE — DISCOVER. PLAY. ENJOY.',
     'orders.title': 'My Orders & Tracking',
     'orders.tabAll': 'All',
     'orders.tabPending': 'Unpaid',
@@ -2985,7 +2995,7 @@ const translations = {
     'gameOrders.emptyDescription': 'Your game transactions will appear here.',
     'gameOrders.paymentMethod': 'Payment method:',
     'gameOrders.paymentDeadline': 'Payment deadline:',
-    'gameOrders.proofUploaded': '✓ Payment proof has been uploaded',
+    'gameOrders.proofUploaded': 'âœ“ Payment proof has been uploaded',
     'gameOrders.total': 'Total:',
     'gameOrders.changeProof': 'Change Proof',
     'gameOrders.uploadProof': 'Upload Proof',
@@ -2998,7 +3008,7 @@ const translations = {
     'gameOrders.paymentDeadlineLabel': 'Payment Deadline:',
     'gameOrders.totalPayment': 'Total Payment:',
     'gameOrders.note': 'Note:',
-    'gameOrders.proofUploadedDetail': '✓ Payment proof has been uploaded.',
+    'gameOrders.proofUploadedDetail': 'âœ“ Payment proof has been uploaded.',
     'gameOrders.close': 'Close',
     'gameOrders.loadError': 'Failed to load transaction history: ',
     'gameOrders.proofUploadSuccess': 'Payment proof uploaded successfully.',
@@ -3135,7 +3145,7 @@ const translations = {
     'voucherAdmin.scope': 'Scope',
     'voucherAdmin.scopeAll': 'All Games',
     'voucherAdmin.scopeGames': 'Selected Games',
-    'voucherAdmin.scopeCategories': 'Selected Categories',
+    'voucherAdmin.scopeGenres': 'Selected Genres',
     'voucherAdmin.assignedUser': 'Assigned User',
     'voucherAdmin.allUsers': 'All users',
     'voucherAdmin.status': 'Status',
@@ -3165,8 +3175,8 @@ const translations = {
     'voucherAdmin.formActive': 'Voucher active',
     'voucherAdmin.formAssigned': 'Assigned user (optional)',
     'voucherAdmin.selectGames': 'Select eligible games',
-    'voucherAdmin.selectCategories': 'Select eligible categories',
-    'voucherAdmin.categoryMappingNote': 'Category scope only applies to games mapped to those categories. Game-to-category mapping does not have an admin management page yet.',
+    'voucherAdmin.selectGenres': 'Select eligible genres',
+    'voucherAdmin.genreMappingNote': 'Genre scope only applies to games mapped to those genres via game_genres.',
     'voucherAdmin.created': 'Voucher created successfully',
     'voucherAdmin.updated': 'Voucher updated successfully',
     'voucherAdmin.statusChanged': 'Voucher status updated successfully',
@@ -3717,8 +3727,19 @@ export const useLanguage = () => {
   })
 
   // Mengambil teks berdasarkan bahasa yang sedang aktif.
-  const t = (key: keyof typeof translations['Bahasa Indonesia']): string => {
-    return translations[language.value][key] || translations['Bahasa Indonesia'][key] || key
+  const t = (
+    key: keyof typeof translations['Bahasa Indonesia'],
+    params?: Record<string, string | number>
+  ): string => {
+    let result = translations[language.value][key] || translations['Bahasa Indonesia'][key] || key
+
+    if (params) {
+      for (const [name, value] of Object.entries(params)) {
+        result = result.replaceAll(`{${name}}`, String(value))
+      }
+    }
+
+    return result
   }
 
   // Mengubah bahasa yang didukung atau memberi notifikasi untuk bahasa lain.

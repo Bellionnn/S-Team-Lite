@@ -38,8 +38,8 @@ func main() {
 		frontendURL = "http://localhost:3000"
 	}
 	corsConfig.AllowOrigins = []string{
-    frontendURL,
-}
+		frontendURL,
+	}
 	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization", "X-CSRF-Token"}
 	corsConfig.AllowMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 	corsConfig.ExposeHeaders = []string{"X-CSRF-Token"}
@@ -180,6 +180,7 @@ func main() {
 			userGroup.GET("/rewards/items/:id", rewardHandler.GetRewardItem)
 			userGroup.POST("/rewards/redeem", rewardHandler.RedeemReward)
 			userGroup.GET("/rewards/redemptions", rewardHandler.GetRedemptions)
+			userGroup.GET("/rewards/badges", rewardHandler.GetMyBadges)
 			userGroup.GET("/game-library", gameLibraryHandler.GetLibrary)
 			userGroup.POST("/game-library/claim", gameLibraryHandler.ClaimFreeGame)
 			userGroup.POST("/game-library/demos", gameLibraryHandler.AddDemoToLibrary)

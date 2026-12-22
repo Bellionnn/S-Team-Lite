@@ -21,9 +21,9 @@ type Voucher struct {
 	IsActive          bool       `gorm:"not null;default:true;index" json:"is_active"`
 	AssignedUserID    *uint      `gorm:"index" json:"assigned_user_id,omitempty"`
 	AssignedUser      *User      `gorm:"foreignKey:AssignedUserID" json:"assigned_user,omitempty"`
-	Scope             string     `gorm:"size:20;not null;default:all" json:"scope"` // all | games | categories
+	Scope             string     `gorm:"size:20;not null;default:all" json:"scope"` // all | games | genres (categories legacy, tidak berlaku)
 	Games             []Game     `gorm:"many2many:voucher_games;" json:"games,omitempty"`
-	Categories        []Category `gorm:"many2many:voucher_categories;" json:"categories,omitempty"`
+	Genres            []Genre    `gorm:"many2many:voucher_genres;" json:"genres,omitempty"`
 	CreatedAt         time.Time  `json:"created_at"`
 	UpdatedAt         time.Time  `json:"updated_at"`
 }

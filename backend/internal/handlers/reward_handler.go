@@ -670,6 +670,67 @@ func (h *RewardHandler) GetRedemptions(c *gin.Context) {
 	})
 }
 
+// GetMyBadges mengembalikan badge yang dimiliki pengguna yang sedang login.
+func (h *RewardHandler) GetMyBadges(c *gin.Context) {
+	userID := c.MustGet("userID").(uint)
+
+	var ownerships []models.BadgeOwnership
+	if err := database.DB.
+		Where("user_id = ?", userID).
+		Order("created_at DESC").
+		Find(&ownerships).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "Gagal mengambil koleksi badge",
+		})
+		return
+	}
+
+	if len(ownerships) == 0 {
+		c.JSON(http.StatusOK, gin.H{"data": []interface{}{}})
+		return
+	}
+
+	ids := make([]uint, 0, len(ownerships))
+	earnedAt := make(map[uint]time.Time, len(ownerships))
+
+	for _, ownership := range ownerships {
+		ids = append(ids, ownership.RewardItemID)
+		earnedAt[ownership.RewardItemID] = ownership.CreatedAt
+	}
+
+	var items []models.RewardItem
+	if err := database.DB.
+		Where("id IN ? AND reward_type = ?", ids, models.RewardTypeBadge).
+		Find(&items).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "Gagal mengambil data badge",
+		})
+		return
+	}
+
+	itemByID := make(map[uint]models.RewardItem, len(items))
+	for _, item := range items {
+		itemByID[item.ID] = item
+	}
+
+	type ownedBadge struct {
+		models.RewardItem
+		EarnedAt time.Time `json:"earned_at"`
+	}
+
+	result := make([]ownedBadge, 0, len(ownerships))
+	for _, ownership := range ownerships {
+		if item, exists := itemByID[ownership.RewardItemID]; exists {
+			result = append(result, ownedBadge{
+				RewardItem: item,
+				EarnedAt:   earnedAt[item.ID],
+			})
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{"data": result})
+}
+
 // ---- Admin Endpoints ----
 
 func (h *RewardHandler) AdminListRewardItems(c *gin.Context) {

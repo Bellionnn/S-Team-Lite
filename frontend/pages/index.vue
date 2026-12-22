@@ -1,4 +1,4 @@
-﻿
+
 <template>
   <div class="steam-home">
     <TheHeader />
@@ -6003,7 +6003,7 @@ onUnmounted(() => {
   color: var(--gs-color-text-on-accent) !important;
 }
 
-/* Stage G â€” design-system ds-cards integration.
+/* Stage G — design-system ds-cards integration.
    Halftone shadow lives outside the card, so converted cards must not clip it
    and keep the HalftoneCard hover lift above the older transform resets. */
 .steam-home .ds-game-card {
@@ -6198,7 +6198,7 @@ onUnmounted(() => {
 .developer-spotlight-card :deep(.halftone-card__body) { padding: 0.55rem 0.65rem 0.1rem; }
 .developer-spotlight-card :deep(.halftone-card__footer) { padding: 0.35rem 0.65rem 0.75rem; }
 
-/* Stage H â€” hover motion for Browse by Category & Popular New Releases.
+/* Stage H — hover motion for Browse by Category & Popular New Releases.
    Transform/shadow/border only: no size, position, or carousel changes,
    no darkening overlay, and carousel arrows stay perfectly still. */
 .browse-category-section .store-category-card {

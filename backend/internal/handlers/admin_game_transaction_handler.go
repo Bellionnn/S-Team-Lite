@@ -20,29 +20,65 @@ func NewAdminGameTransactionHandler() *AdminGameTransactionHandler {
 }
 
 func (h *AdminGameTransactionHandler) GetAllGameOrders(c *gin.Context) {
-	var transactions []models.GameTransaction
+    var transactions []models.GameTransaction
 
-	query := database.DB.
-		Preload("User").
-		Preload("Items").
-		Order("created_at DESC")
+    query := database.DB.
+        Preload("User").
+        Preload("Items").
+        Order("created_at DESC")
 
-	if status := c.Query("status"); status != "" {
-		query = query.Where("status = ?", status)
-	}
+    if status := c.Query("status"); status != "" {
+        query = query.Where("status = ?", status)
+    }
 
-	if err := query.Find(&transactions).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "Gagal mengambil transaksi game",
-		})
-		return
-	}
+    if err := query.Find(&transactions).Error; err != nil {
+        c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil transaksi game"})
+        return
+    }
 
-	c.JSON(http.StatusOK, gin.H{
-		"data": transactions,
-	})
+    userIDs := make([]uint, 0)
+    gameIDs := make([]uint, 0)
+    seenUsers := make(map[uint]bool)
+    seenGames := make(map[uint]bool)
+
+    for _, transaction := range transactions {
+        for _, item := range transaction.Items {
+            if !seenUsers[transaction.UserID] {
+                userIDs = append(userIDs, transaction.UserID)
+                seenUsers[transaction.UserID] = true
+            }
+            if !seenGames[item.GameID] {
+                gameIDs = append(gameIDs, item.GameID)
+                seenGames[item.GameID] = true
+            }
+        }
+    }
+
+    owned := make(map[[2]uint]bool)
+    if len(userIDs) > 0 && len(gameIDs) > 0 {
+        var libraryItems []models.GameLibrary
+        if err := database.DB.
+            Select("user_id", "game_id").
+            Where("user_id IN ? AND game_id IN ?", userIDs, gameIDs).
+            Find(&libraryItems).Error; err != nil {
+            c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal memeriksa kepemilikan Game Library"})
+            return
+        }
+
+        for _, libraryItem := range libraryItems {
+            owned[[2]uint{libraryItem.UserID, libraryItem.GameID}] = true
+        }
+    }
+
+    for i := range transactions {
+        for j := range transactions[i].Items {
+            key := [2]uint{transactions[i].UserID, transactions[i].Items[j].GameID}
+            transactions[i].Items[j].LibraryOwned = owned[key]
+        }
+    }
+
+    c.JSON(http.StatusOK, gin.H{"data": transactions})
 }
-
 // UpdateStatus memperbarui status transaksi melalui transisi resmi saja:
 // pending -> paid (konfirmasi bukti pembayaran oleh admin), cancelled,
 // atau failed. Status refunded hanya melalui penyelesaian workflow refund

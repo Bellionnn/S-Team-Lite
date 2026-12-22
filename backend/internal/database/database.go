@@ -52,6 +52,7 @@ func ConnectDB(cfg *config.Config) *gorm.DB {
 			&models.VoucherClaim{},
 			&models.BugReport{},
 			&models.GameCategory{},
+			&models.Genre{},
 			&models.RewardPointAccount{},
 			&models.RewardPointLedger{},
 			&models.RewardItem{},

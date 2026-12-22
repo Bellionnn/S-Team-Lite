@@ -109,10 +109,18 @@
             <p v-if="item.description" class="reward-description">{{ item.description }}</p>
 
             <div class="reward-meta">
-              <span class="reward-cost">{{ t('rewards.itemCost', { cost: item.points_cost }) }}</span>
-              <span class="reward-stock" :class="item.stock === 0 ? 'unlimited' : ''">
-                {{ item.stock === 0 ? t('rewards.itemStockUnlimited') : t('rewards.itemStock', { stock: item.stock }) }}
-              </span>
+              <div class="reward-meta-item">
+                <span class="reward-meta-label">{{ t('rewards.itemCostLabel') }}</span>
+                <strong class="reward-cost">
+                  {{ Number(item.points_cost || 0).toLocaleString('id-ID') }} {{ t('rewards.points') }}
+                </strong>
+              </div>
+              <div class="reward-meta-item">
+                <span class="reward-meta-label">{{ t('rewards.itemStockLabel') }}</span>
+                <strong class="reward-stock" :class="{ unlimited: item.stock === 0 }">
+                  {{ item.stock === 0 ? t('rewards.itemStockUnlimited') : `${item.stock} available` }}
+                </strong>
+              </div>
             </div>
 
             <div v-if="item.reward_type === 'voucher' && rewardMetadata(item).discount_value" class="reward-voucher-info">
@@ -355,7 +363,7 @@ const openRedeemConfirm = (item: any) => {
 }
 
 const confirmRedeem = async () => {
-  if (!pendingRedemption.value || redeeming) return
+  if (!pendingRedemption.value || redeeming.value) return
   
   redeeming.value = true
   redeemError.value = ''
@@ -689,20 +697,37 @@ tbody td {
 }
 
 .reward-meta {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 16px 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 8px 16px;
+  padding: 10px 12px;
+  background: var(--gs-color-surface-muted);
+  border: 1px solid var(--gs-color-border);
+  border-radius: 4px;
   font-size: 12px;
+}
+
+.reward-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.reward-meta-label {
   color: var(--gs-color-text-muted);
+  font-size: 11px;
+}
+
+.reward-cost,
+.reward-stock {
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .reward-cost {
-  font-weight: 700;
   color: var(--gs-color-accent);
-}
-
-.reward-stock {
-  font-weight: 700;
 }
 
 .reward-stock.unlimited {
@@ -711,13 +736,37 @@ tbody td {
 
 .reward-voucher-info,
 .reward-badge-info {
-  margin: 4px 16px 8px;
-  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 16px;
+  padding: 10px 12px;
   background: var(--gs-color-surface-muted);
   border: 1px solid var(--gs-color-border);
-  border-radius: 2px;
-  font-size: 11px;
-  color: var(--gs-color-text-muted);
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gs-color-text);
+}
+
+.reward-voucher-info::before {
+  content: "VOUCHER";
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gs-color-accent);
+}
+
+.reward-badge-info {
+  font-weight: 600;
+}
+
+.reward-badge-info::before {
+  content: "BADGE";
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gs-color-primary);
 }
 
 .badge-image {

@@ -23,7 +23,7 @@ const (
 
 	VoucherScopeAll        = "all"
 	VoucherScopeGames      = "games"
-	VoucherScopeCategories = "categories"
+	VoucherScopeGenres     = "genres"
 
 	VoucherStateReserved = "reserved"
 	VoucherStateConsumed = "consumed"
@@ -173,27 +173,27 @@ func voucherEligibleGameIDs(tx *gorm.DB, v *models.Voucher) (map[uint]bool, erro
 			set[game.ID] = true
 		}
 		return set, nil
-	case VoucherScopeCategories:
-		var categories []models.Category
-		if err := tx.Model(v).Association("Categories").Find(&categories); err != nil {
+	case VoucherScopeGenres:
+		var genres []models.Genre
+		if err := tx.Model(v).Association("Genres").Find(&genres); err != nil {
 			return nil, err
 		}
-		categoryIDs := make([]uint, 0, len(categories))
-		for _, category := range categories {
-			categoryIDs = append(categoryIDs, category.ID)
+		genreIDs := make([]uint, 0, len(genres))
+		for _, g := range genres {
+			genreIDs = append(genreIDs, g.ID)
 		}
-		set := make(map[uint]bool)
-		if len(categoryIDs) == 0 {
-			return set, nil
+		if len(genreIDs) == 0 {
+			return make(map[uint]bool), nil
 		}
 		var gameIDs []uint
-		if err := tx.Model(&models.GameCategory{}).
-			Where("category_id IN ?", categoryIDs).
+		if err := tx.Table("game_genres").
+			Where("genre_id IN ?", genreIDs).
 			Pluck("game_id", &gameIDs).Error; err != nil {
 			return nil, err
 		}
-		for _, gameID := range gameIDs {
-			set[gameID] = true
+		set := make(map[uint]bool, len(gameIDs))
+		for _, id := range gameIDs {
+			set[id] = true
 		}
 		return set, nil
 	default:
@@ -513,7 +513,7 @@ type voucherInput struct {
 	AssignedUserID    *uint      `json:"assigned_user_id"`
 	Scope             string     `json:"scope"`
 	GameIDs           []uint     `json:"game_ids"`
-	CategoryIDs       []uint     `json:"category_ids"`
+	GenreIDs          []uint     `json:"genre_ids"`
 }
 
 func validateVoucherInput(input *voucherInput) string {
@@ -544,9 +544,9 @@ func validateVoucherInput(input *voucherInput) string {
 		if len(input.GameIDs) == 0 {
 			return "Voucher scope games wajib memiliki daftar game"
 		}
-	case VoucherScopeCategories:
-		if len(input.CategoryIDs) == 0 {
-			return "Voucher scope categories wajib memiliki daftar kategori"
+	case VoucherScopeGenres:
+		if len(input.GenreIDs) == 0 {
+			return "Voucher scope genres wajib memiliki daftar genre"
 		}
 	default:
 		return "Scope voucher tidak valid"
@@ -590,11 +590,14 @@ func applyVoucherScope(tx *gorm.DB, voucher *models.Voucher, input *voucherInput
 	if err := tx.Model(voucher).Association("Games").Replace(games); err != nil {
 		return err
 	}
-	categories := make([]models.Category, 0, len(input.CategoryIDs))
-	for _, id := range input.CategoryIDs {
-		categories = append(categories, models.Category{ID: id})
+	genres := make([]models.Genre, 0, len(input.GenreIDs))
+	for _, id := range input.GenreIDs {
+		genres = append(genres, models.Genre{ID: id})
 	}
-	return tx.Model(voucher).Association("Categories").Replace(categories)
+	if err := tx.Model(voucher).Association("Genres").Replace(genres); err != nil {
+		return err
+	}
+	return nil
 }
 
 func voucherScopeIDsExist(tx *gorm.DB, input *voucherInput) string {
@@ -605,11 +608,11 @@ func voucherScopeIDsExist(tx *gorm.DB, input *voucherInput) string {
 			return "Ada game pada scope voucher yang tidak ditemukan"
 		}
 	}
-	if input.Scope == VoucherScopeCategories && len(input.CategoryIDs) > 0 {
+	if input.Scope == VoucherScopeGenres && len(input.GenreIDs) > 0 {
 		var count int64
-		tx.Model(&models.Category{}).Where("id IN ?", input.CategoryIDs).Count(&count)
-		if uint64(count) != uint64(len(uniqueUintIDs(input.CategoryIDs))) {
-			return "Ada kategori pada scope voucher yang tidak ditemukan"
+		tx.Model(&models.Genre{}).Where("id IN ?", input.GenreIDs).Count(&count)
+		if uint64(count) != uint64(len(uniqueUintIDs(input.GenreIDs))) {
+			return "Ada genre pada scope voucher yang tidak ditemukan"
 		}
 	}
 	if input.AssignedUserID != nil {
@@ -637,7 +640,7 @@ func uniqueUintIDs(ids []uint) []uint {
 
 // GET /api/admin/vouchers
 func (h *VoucherHandler) AdminListVouchers(c *gin.Context) {
-	query := database.DB.Preload("Games").Preload("Categories").Preload("AssignedUser")
+	query := database.DB.Preload("Games").Preload("AssignedUser")
 	if q := strings.TrimSpace(c.Query("q")); q != "" {
 		query = query.Where("code LIKE ?", "%"+normalizeVoucherCode(q)+"%")
 	}
@@ -665,7 +668,7 @@ func (h *VoucherHandler) AdminCreateVoucher(c *gin.Context) {
 		return
 	}
 	input.GameIDs = uniqueUintIDs(input.GameIDs)
-	input.CategoryIDs = uniqueUintIDs(input.CategoryIDs)
+	input.GenreIDs = uniqueUintIDs(input.GenreIDs)
 
 	tx := database.DB.Begin()
 	defer tx.Rollback()
@@ -704,7 +707,7 @@ func (h *VoucherHandler) AdminCreateVoucher(c *gin.Context) {
 		return
 	}
 
-	if err := database.DB.Preload("Games").Preload("Categories").First(&voucher, voucher.ID).Error; err != nil {
+	if err := database.DB.Preload("Games").First(&voucher, voucher.ID).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil voucher yang dibuat"})
 		return
 	}
@@ -719,7 +722,7 @@ func (h *VoucherHandler) AdminGetVoucher(c *gin.Context) {
 		return
 	}
 	var voucher models.Voucher
-	if err := database.DB.Preload("Games").Preload("Categories").Preload("AssignedUser").
+	if err := database.DB.Preload("Games").Preload("AssignedUser").
 		First(&voucher, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "Voucher tidak ditemukan"})
 		return
@@ -744,7 +747,7 @@ func (h *VoucherHandler) AdminUpdateVoucher(c *gin.Context) {
 		return
 	}
 	input.GameIDs = uniqueUintIDs(input.GameIDs)
-	input.CategoryIDs = uniqueUintIDs(input.CategoryIDs)
+	input.GenreIDs = uniqueUintIDs(input.GenreIDs)
 
 	tx := database.DB.Begin()
 	defer tx.Rollback()
@@ -795,8 +798,7 @@ func (h *VoucherHandler) AdminUpdateVoucher(c *gin.Context) {
 		return
 	}
 
-	if err := database.DB.Preload("Games").Preload("Categories").Preload("AssignedUser").
-		First(&voucher, id).Error; err != nil {
+	if err := database.DB.Preload("Games").First(&voucher, id).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil voucher yang diubah"})
 		return
 	}
@@ -1028,7 +1030,7 @@ type myVoucherResponse struct {
 	IsActive          bool              `json:"is_active"`
 	Scope             string            `json:"scope"`
 	Games             []models.Game     `json:"games,omitempty"`
-	Categories        []models.Category `json:"categories,omitempty"`
+	Genres            []models.Genre    `json:"genres,omitempty"`
 	Source            string            `json:"source"`
 	Status            string            `json:"status"`
 	IsUsable          bool              `json:"is_usable"`
@@ -1082,7 +1084,7 @@ func (h *VoucherHandler) ListMyVouchers(c *gin.Context) {
 		claimedIDs = append(claimedIDs, claim.VoucherID)
 	}
 
-	query := database.DB.Preload("Games").Preload("Categories")
+	query := database.DB.Preload("Games")
 	if len(claimedIDs) > 0 {
 		query = query.Where("assigned_user_id = ? OR id IN ?", userID, claimedIDs)
 	} else {
@@ -1211,14 +1213,13 @@ func (h *VoucherHandler) ListMyVouchers(c *gin.Context) {
 			MaxDiscountAmount: voucher.MaxDiscountAmount,
 			MinimumSpend:      voucher.MinimumSpend,
 			UsageQuota:        voucher.UsageQuota,
-			UsedCount:         voucher.UsedCount,
 			PerUserLimit:      voucher.PerUserLimit,
 			StartsAt:          voucher.StartsAt,
 			EndsAt:            voucher.EndsAt,
 			IsActive:          voucher.IsActive,
 			Scope:             voucher.Scope,
 			Games:             voucher.Games,
-			Categories:        voucher.Categories,
+			Genres:            voucher.Genres,
 			Source:            source,
 			Status:            status,
 			IsUsable:          isUsable,

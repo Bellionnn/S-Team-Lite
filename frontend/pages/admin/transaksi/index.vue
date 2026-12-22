@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="admin-page">
     <AdminSidebar />
 
@@ -84,6 +84,7 @@
                 <th>{{ t('admin.customer') }}</th>
                 <th>{{ t('register.address') }}</th>
                 <th>{{ t('transactions.paymentShipping') }}</th>
+                <th>Bukti Pembayaran</th>
                 <th>{{ t('orders.totalPayment').replace(/:$/, '') }}</th>
                 <th>{{ t('gameCheckout.status') }}</th>
                 <th class="action-column">{{ t('common.actions') }}</th>
@@ -112,6 +113,17 @@
                   <div class="payment-name">{{ paymentLabel(transaction.payment_method) }}</div>
                   <div class="shipping-name">{{ t('digitalGame') }}</div>
                   </td>
+                  <td>
+                    <ComicButton
+                      v-if="transaction.payment_proof"
+                      variant="cream"
+                      size="sm"
+                      @click="openPaymentProof(transaction)"
+                    >
+                      Lihat Bukti
+                    </ComicButton>
+                    <span v-else class="muted">Belum tersedia</span>
+                  </td>
 
                   <td>
                   <div class="total-amount">{{ formatRupiah(transaction.grand_total) }}</div>
@@ -136,9 +148,9 @@
                   </td>
                 </tr>
 
-                <tr v-if="loading || failed"><td colspan="7" class="empty-state">{{ t(loading ? 'genres.loading' : 'common.loadFailed') }}</td></tr>
+                <tr v-if="loading || failed"><td colspan="8" class="empty-state">{{ t(loading ? 'genres.loading' : 'common.loadFailed') }}</td></tr>
                 <tr v-else-if="transactions.length === 0">
-                  <td colspan="7" class="empty-state">
+                  <td colspan="8" class="empty-state">
                     <div class="empty-icon">▤</div>
                     <strong>{{ t('transactions.empty') }}</strong>
                     <p>{{ t('transactions.emptyHint') }}</p>
@@ -296,6 +308,32 @@
       </div>
     </div>
   </div>
+    <div v-if="proofDialogOpen" class="modal-overlay" @click.self="closePaymentProof">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2>Bukti Pembayaran</h2>
+            <p class="modal-invoice">{{ proofMeta?.invoice_number || '' }}</p>
+          </div>
+          <button class="close-button" type="button" aria-label="Tutup" @click="closePaymentProof">×</button>
+        </div>
+        <div class="modal-body">
+          <p v-if="proofLoading">Memuat bukti pembayaran...</p>
+          <p v-else-if="proofError" class="error-message">{{ proofError }}</p>
+          <img v-else-if="proofImageUrl" :src="proofImageUrl" alt="Bukti pembayaran pelanggan" style="display:block;max-width:100%;max-height:65vh;margin:auto;object-fit:contain" />
+          <div v-if="proofMeta" class="proof-metadata">
+            <p><strong>Nama file:</strong> {{ proofMeta.filename }}</p>
+            <p><strong>Metode:</strong> {{ paymentLabel(proofMeta.payment_method) }}</p>
+            <p><strong>Status:</strong> {{ statusLabel(proofMeta.status) }}</p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <ComicButton variant="cream" @click="closePaymentProof">
+            {{ t('orders.close') }}
+          </ComicButton>
+        </div>
+      </div>
+    </div>
 </template>
 
 <script setup lang="ts">
@@ -343,6 +381,20 @@ const statusModalOpen = ref(false)
 const detailModalOpen = ref(false)
 const activeTransaction = ref<any>(null)
 const newStatus = ref('pending')
+const proofDialogOpen = ref(false)
+const proofMeta = ref<any>(null)
+const proofImageUrl = ref('')
+const proofLoading = ref(false)
+const proofError = ref('')
+
+const closePaymentProof = () => {
+  proofDialogOpen.value = false
+  if (proofImageUrl.value) URL.revokeObjectURL(proofImageUrl.value)
+  proofImageUrl.value = ''
+  proofMeta.value = null
+  proofError.value = ''
+}
+
 
 const countByStatus = (status: string) =>
   transactions.value.filter(transaction => transaction.status === status).length
@@ -391,6 +443,30 @@ const openDetail = (transaction: any) => {
   detailModalOpen.value = true
 }
 
+const openPaymentProof = async (transaction: any) => {
+  closePaymentProof()
+  proofDialogOpen.value = true
+  proofLoading.value = true
+
+  try {
+    const id = transaction.id
+    const meta: any = await apiFetch(`/admin/game-orders/${id}/payment-proof/meta`)
+    const blob = await apiFetch<Blob>(`/admin/game-orders/${id}/payment-proof`, {
+      responseType: 'blob'
+    })
+
+    if (!(blob instanceof Blob) || blob.size === 0) {
+      throw new Error('File bukti pembayaran kosong atau tidak valid.')
+    }
+
+    proofMeta.value = meta.data
+    proofImageUrl.value = URL.createObjectURL(blob)
+  } catch (err: any) {
+    proofError.value = err.data?.message || err.message || 'Gagal memuat bukti pembayaran.'
+  } finally {
+    proofLoading.value = false
+  }
+}
 const saveStatus = async () => {
   if (!activeTransaction.value) return
 

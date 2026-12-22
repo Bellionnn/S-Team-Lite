@@ -28,6 +28,7 @@ type GameTransactionItem struct {
 	GameTransactionID uint   `gorm:"not null;index" json:"game_transaction_id"`
 	Game              *Game  `gorm:"foreignKey:GameID" json:"game,omitempty"`
 	GameID            uint   `gorm:"not null;index" json:"game_id"`
+    LibraryOwned bool `gorm:"-" json:"library_owned"`
 	GameName          string `gorm:"size:200;not null" json:"game_name"`
 	// Harga dasar game sebelum diskon (snapshot).
 	BasePrice uint64 `gorm:"not null;default:0" json:"base_price"`

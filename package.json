@@ -1,13 +1,13 @@
 {
-  "name": "shopee-ecommerce-fullstack",
+  "name": "[GS] Game Store-fullstack",
   "version": "1.0.0",
   "private": true,
-  "description": "Aplikasi E-Commerce Shopee Praktik Perkuliahan (Golang Gin + Nuxt 3 + Bun + MySQL)",
+  "description": "Aplikasi E-Commerce [GS] Game Store Praktik Perkuliahan (Golang Gin + Nuxt 3 + Bun + MySQL)",
   "scripts": {
     "dev": "bun run ./scripts/dev-tui.ts",
     "dev:backend": "cd backend && air",
     "dev:frontend": "cd frontend && bun run dev",
     "build": "cd frontend && bun run build"
   },
-  "keywords": ["ecommerce", "golang", "gin", "air", "nuxt", "bun", "shopee"]
+  "keywords": ["ecommerce", "golang", "gin", "air", "nuxt", "bun", "[GS] Game Store"]
 }

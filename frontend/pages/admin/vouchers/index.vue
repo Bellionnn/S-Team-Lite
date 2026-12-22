@@ -96,7 +96,7 @@
                   <td>
                     <span class="scope-cell">{{ scopeLabel(voucher) }}</span>
                     <div v-if="voucher.scope === 'games'" class="cell-sub">{{ (voucher.games || []).map(g => g.name).join(', ') }}</div>
-                    <div v-if="voucher.scope === 'categories'" class="cell-sub">{{ (voucher.categories || []).map(c => c.name).join(', ') }}</div>
+                    <div v-if="voucher.scope === 'genres'" class="cell-sub">{{ (voucher.genres || []).map(g => g.name).join(', ') }}</div>
                   </td>
                   <td>{{ assignedLabel(voucher) }}</td>
                   <td>
@@ -228,8 +228,8 @@
                 {{ t('voucherAdmin.scopeGames') }}
               </label>
               <label>
-                <input v-model="form.scope" type="radio" value="categories" />
-                {{ t('voucherAdmin.scopeCategories') }}
+                <input v-model="form.scope" type="radio" value="genres" />
+                {{ t('voucherAdmin.scopeGenres') }}
               </label>
             </div>
           </div>
@@ -245,16 +245,16 @@
             </div>
           </div>
 
-          <div v-if="form.scope === 'categories'" class="form-field">
-            <span class="field-label">{{ t('voucherAdmin.selectCategories') }} <span>*</span></span>
+          <div v-if="form.scope === 'genres'" class="form-field">
+            <span class="field-label">{{ t('voucherAdmin.selectGenres') }} <span>*</span></span>
             <div class="picker-list">
-              <label v-for="category in categories" :key="category.id" class="picker-item">
-                <input v-model="form.category_ids" type="checkbox" :value="category.id" />
-                <span>{{ category.name }}</span>
+              <label v-for="genre in genres" :key="genre.id" class="picker-item">
+                <input v-model="form.genre_ids" type="checkbox" :value="genre.id" />
+                <span>{{ genre.name }}</span>
               </label>
-              <p v-if="categories.length === 0" class="muted-text">—</p>
+              <p v-if="genres.length === 0" class="muted-text">—</p>
             </div>
-            <small>{{ t('voucherAdmin.categoryMappingNote') }}</small>
+            <small>{{ t('voucherAdmin.genreMappingNote') }}</small>
           </div>
 
           <div class="form-grid">
@@ -342,7 +342,7 @@ const { t } = useLanguage()
 
 const vouchers = ref<any[]>([])
 const games = ref<any[]>([])
-const categories = ref<any[]>([])
+const genres = ref<any[]>([])
 const users = ref<any[]>([])
 
 const modalOpen = ref(false)
@@ -374,7 +374,7 @@ const emptyForm = () => ({
   assigned_user_id: '',
   scope: 'all',
   game_ids: [] as number[],
-  category_ids: [] as number[]
+  genre_ids: [] as number[]
 })
 
 const form = ref(emptyForm())
@@ -403,9 +403,9 @@ const fetchVouchers = async () => {
 
 const fetchOptions = async () => {
   try {
-    const [gamesRes, categoriesRes, usersRes] = await Promise.all([
+    const [gamesRes, genresRes, usersRes] = await Promise.all([
       apiFetch<any>('/admin/games?limit=100&page=1'),
-      apiFetch<any>('/categories'),
+      apiFetch<any>('/admin/genres?limit=100&page=1'),
       apiFetch<any>('/admin/users')
     ])
     let allGames: any[] = Array.isArray(gamesRes?.data) ? gamesRes.data : []
@@ -415,7 +415,13 @@ const fetchOptions = async () => {
       if (Array.isArray(pageRes?.data)) allGames = allGames.concat(pageRes.data)
     }
     games.value = allGames
-    categories.value = Array.isArray(categoriesRes?.data) ? categoriesRes.data : []
+    let allGenres: any[] = Array.isArray(genresRes?.data) ? genresRes.data : []
+    const genrePages = Number(genresRes?.total_pages || 1)
+    for (let page = 2; page <= genrePages; page++) {
+      const pageRes: any = await apiFetch(`/admin/genres?limit=100&page=${page}`)
+      if (Array.isArray(pageRes?.data)) allGenres = allGenres.concat(pageRes.data)
+    }
+    genres.value = allGenres
     users.value = Array.isArray(usersRes?.data) ? usersRes.data : []
   } catch (err: any) {
     console.error('Error voucher options:', err)
@@ -468,7 +474,7 @@ const openEditModal = (voucher: any) => {
     assigned_user_id: voucher.assigned_user_id ? String(voucher.assigned_user_id) : '',
     scope: voucher.scope || 'all',
     game_ids: Array.isArray(voucher.games) ? voucher.games.map((game: any) => game.id) : [],
-    category_ids: Array.isArray(voucher.categories) ? voucher.categories.map((category: any) => category.id) : []
+    genre_ids: Array.isArray(voucher.genres) ? voucher.genres.map((genre: any) => genre.id) : []
   }
   modalOpen.value = true
 }
@@ -482,7 +488,7 @@ const validateForm = () => {
     return false
   }
   if (form.value.scope === 'games' && form.value.game_ids.length === 0) return false
-  if (form.value.scope === 'categories' && form.value.category_ids.length === 0) return false
+  if (form.value.scope === 'genres' && form.value.genre_ids.length === 0) return false
   if (form.value.starts_at && form.value.ends_at && !(new Date(form.value.ends_at) > new Date(form.value.starts_at))) return false
   return true
 }
@@ -509,7 +515,7 @@ const saveVoucher = async () => {
     assigned_user_id: form.value.assigned_user_id ? Number(form.value.assigned_user_id) : null,
     scope: form.value.scope,
     game_ids: form.value.scope === 'games' ? [...form.value.game_ids] : [],
-    category_ids: form.value.scope === 'categories' ? [...form.value.category_ids] : []
+    genre_ids: form.value.scope === 'genres' ? [...form.value.genre_ids] : []
   }
 
   saving.value = true
@@ -590,7 +596,7 @@ const periodLabel = (voucher: any) => {
 
 const scopeLabel = (voucher: any) => {
   if (voucher.scope === 'games') return `${t('voucherAdmin.scopeGames')} (${(voucher.games || []).length})`
-  if (voucher.scope === 'categories') return `${t('voucherAdmin.scopeCategories')} (${(voucher.categories || []).length})`
+  if (voucher.scope === 'genres') return `${t('voucherAdmin.scopeGenres')} (${(voucher.genres || []).length})`
   return t('voucherAdmin.scopeAll')
 }
 

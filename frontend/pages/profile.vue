@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="profile-page">
     <header class="profile-header">
       <NuxtLink to="/" class="brand">
@@ -125,6 +125,35 @@
         </form>
       </section>
 
+      <section class="profile-card badge-collection">
+        <div class="card-heading">
+          <h2>{{ t('profile.badgeCollection') }}</h2>
+          <span class="card-number">{{ badges.length }} {{ t('profile.badgeCount') }}</span>
+        </div>
+
+        <p class="badge-description">{{ t('profile.badgeDescription') }}</p>
+
+        <p v-if="badgesLoading" class="badge-state">{{ t('profile.badgeLoading') }}</p>
+        <p v-else-if="badgesError" class="badge-state badge-error">{{ t('profile.badgeError') }}</p>
+        <p v-else-if="badges.length === 0" class="badge-state">{{ t('profile.noBadges') }}</p>
+
+        <div v-else class="badge-grid">
+          <article v-for="badge in badges" :key="badge.id" class="owned-badge">
+            <div class="owned-badge-image">
+              <img
+                v-if="badgeMetadata(badge).image_url || badge.image_url"
+                :src="badgeMetadata(badge).image_url || badge.image_url"
+                :alt="badgeMetadata(badge).name || badge.name"
+                loading="lazy"
+              />
+              <span v-else class="badge-placeholder">★</span>
+            </div>
+            <h3>{{ badgeMetadata(badge).name || badge.name }}</h3>
+            <p v-if="badge.description">{{ badge.description }}</p>
+            <small>{{ t('profile.badgeEarned') }} {{ formatBadgeDate(badge.earned_at) }}</small>
+          </article>
+        </div>
+      </section>
       <footer class="profile-footer">
         {{ t('profile.footer') }}
       </footer>
@@ -142,6 +171,48 @@ definePageMeta({
 
 const authStore = useAuthStore()
 const { t } = useLanguage()
+const { apiFetch } = useApi()
+
+const badges = ref<any[]>([])
+const badgesLoading = ref(false)
+const badgesError = ref(false)
+
+const badgeMetadata = (badge: any): Record<string, any> => {
+  if (!badge?.metadata) return {}
+  if (typeof badge.metadata === 'object') return badge.metadata
+  try {
+    const parsed = JSON.parse(badge.metadata)
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+const formatBadgeDate = (date: string) => {
+  if (!date) return '-'
+  const parsed = new Date(date)
+  return Number.isNaN(parsed.getTime())
+    ? '-'
+    : parsed.toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      })
+}
+
+const loadMyBadges = async () => {
+  badgesLoading.value = true
+  badgesError.value = false
+
+  try {
+    const response = await apiFetch('/rewards/badges')
+    badges.value = Array.isArray(response?.data) ? response.data : []
+  } catch {
+    badgesError.value = true
+  } finally {
+    badgesLoading.value = false
+  }
+}
 
 // Menyimpan nilai profil yang sedang diedit.
 const form = reactive({
@@ -195,6 +266,7 @@ onMounted(async () => {
   }
 
   fillProfile()
+  await loadMyBadges()
 })
 
 // Mengirim perubahan profil ke backend.
@@ -230,6 +302,7 @@ const saveProfile = async () => {
 
   if (result.success) {
     fillProfile()
+  await loadMyBadges()
   }
 }
 </script>
@@ -534,6 +607,84 @@ const saveProfile = async () => {
   border-color: var(--gs-color-danger);
 }
 
+
+.badge-collection {
+  margin-top: 30px;
+}
+
+.badge-description {
+  margin: 18px 0;
+  color: var(--gs-color-text-muted);
+  font-size: 12px;
+}
+
+.badge-state {
+  padding: 22px 0;
+  color: var(--gs-color-text-muted);
+  font-size: 12px;
+}
+
+.badge-error {
+  color: var(--gs-color-danger);
+}
+
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.owned-badge {
+  min-width: 0;
+  padding: 15px;
+  text-align: center;
+  background: var(--gs-color-surface);
+  border: 1.5px solid var(--gs-color-text);
+  box-shadow: 3px 3px 0 var(--gs-color-text);
+}
+
+.owned-badge-image {
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--gs-color-surface-raised);
+  border: 2px solid var(--gs-color-text);
+}
+
+.owned-badge-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.badge-placeholder {
+  color: var(--gs-color-accent);
+  font-size: 38px;
+}
+
+.owned-badge h3 {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.owned-badge p {
+  margin: 6px 0;
+  color: var(--gs-color-text-muted);
+  font-size: 11px;
+}
+
+.owned-badge small {
+  display: block;
+  margin-top: 12px;
+  color: var(--gs-color-text-muted);
+  font-size: 9px;
+}
 .profile-footer {
   margin-top: 40px;
   color: var(--gs-color-text-muted);
