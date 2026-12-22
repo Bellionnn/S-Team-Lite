@@ -12,17 +12,21 @@ const ALT_BUFFER_OFF = `${ESC}[?1049l`
 const CURSOR_HIDE = `${ESC}[?25l`
 const CURSOR_SHOW = `${ESC}[?25h`
 
-// Shopee Palette
-const SHOPEE_ORANGE = `${ESC}[38;2;238;77;45m`
-const SHOPEE_ORANGE_BG = `${ESC}[48;2;238;77;45m`
-const WHITE_TEXT = `${ESC}[38;2;255;255;255m`
-const FG_GREEN = `${ESC}[32m`
-const FG_RED = `${ESC}[31m`
-const FG_YELLOW = `${ESC}[33m`
-const FG_CYAN = `${ESC}[36m`
-const FG_GRAY = `${ESC}[90m`
-const FG_WHITE = `${ESC}[37m`
+// GS Game Store Palette
+const GS_FOREST_BG = `${ESC}[48;2;15;61;46m`
+const GS_BURGUNDY = `${ESC}[38;2;107;31;51m`
+const GS_BURGUNDY_BG = `${ESC}[48;2;107;31;51m`
+const GS_SAGE = `${ESC}[38;2;143;191;164m`
+const GS_CREAM = `${ESC}[38;2;242;232;213m`
+const GS_CHARCOAL_BG = `${ESC}[48;2;42;43;46m`
 
+const WHITE_TEXT = GS_CREAM
+const FG_GREEN = GS_SAGE
+const FG_RED = GS_BURGUNDY
+const FG_YELLOW = GS_CREAM
+const FG_CYAN = GS_SAGE
+const FG_GRAY = `${ESC}[38;2;143;191;164m`
+const FG_WHITE = GS_CREAM
 interface Service {
   id: 'backend' | 'frontend'
   name: string
@@ -45,7 +49,7 @@ const services: Record<'backend' | 'frontend', Service> = {
     name: 'BACKEND (Golang Gin + Air)',
     dir: path.join(rootDir, 'backend'),
     cmd: 'air',
-    color: FG_CYAN,
+    color: GS_SAGE,
     port: 8080,
     status: 'STARTING',
     process: null,
@@ -58,7 +62,7 @@ const services: Record<'backend' | 'frontend', Service> = {
     name: 'FRONTEND (Nuxt 3 + Bun)',
     dir: path.join(rootDir, 'frontend'),
     cmd: 'bun run dev',
-    color: SHOPEE_ORANGE,
+    color: GS_CREAM,
     port: 3000,
     status: 'STARTING',
     process: null,
@@ -213,7 +217,7 @@ function cleanupAndExit() {
     }
   }
 
-  console.log('\nShopee Dev TUI telah ditutup dengan aman. Sampai jumpa!\n')
+  console.log('\n[GS] Game Store Dev TUI telah ditutup dengan aman. Sampai jumpa!\n')
   process.exit(0)
 }
 
@@ -227,8 +231,8 @@ function renderScreen() {
 
   let buf = `${ESC}[H` // Pindahkan kursor ke 1,1 tanpa kedip
 
-  // 1. Header Bar Shopee
-  const title = ` 🛍️  SHOPEE DEV TUI `
+  // 1. Header Bar GS Game Store
+    const title = `  [GS] GAME STORE  `
   const backStatus = services.backend.status === 'RUNNING'
     ? `${FG_GREEN}● Go Gin (:8080) [ONLINE]${RESET}`
     : `${FG_YELLOW}● Go Gin (:8080) [${services.backend.status}]${RESET}`
@@ -236,7 +240,7 @@ function renderScreen() {
     ? `${FG_GREEN}● Nuxt (:3000) [ONLINE]${RESET}`
     : `${FG_YELLOW}● Nuxt (:3000) [${services.frontend.status}]${RESET}`
 
-  const headerLeft = `${SHOPEE_ORANGE_BG}${WHITE_TEXT}${BOLD}${title}${RESET}  ${backStatus}   ${frontStatus}`
+  const headerLeft = `${GS_FOREST_BG}${WHITE_TEXT}${BOLD}${title}${RESET}  ${backStatus}   ${frontStatus}`
   const headerRight = `${FG_GRAY}[?] Bantuan | [v] ${viewMode} | [Tab] Switch${RESET}`
 
   const leftLen = stripAnsi(headerLeft).length
@@ -291,14 +295,14 @@ function renderScreen() {
 
 function getBoxLines(svc: Service, width: number, height: number, isFocused: boolean): string[] {
   const lines: string[] = []
-  const borderCol = isFocused ? `${SHOPEE_ORANGE}${BOLD}` : FG_GRAY
-  const titleCol = isFocused ? `${SHOPEE_ORANGE}${BOLD}` : BOLD
+  const borderCol = isFocused ? `${GS_BURGUNDY}${BOLD}` : FG_GRAY
+  const titleCol = isFocused ? `${GS_BURGUNDY}${BOLD}` : BOLD
 
   const statusBadge = svc.status === 'RUNNING'
     ? `${FG_GREEN}● ONLINE${RESET}`
     : `${FG_YELLOW}● ${svc.status}${RESET}`
 
-  const focusTag = isFocused ? ` ${SHOPEE_ORANGE_BG}${WHITE_TEXT}${BOLD} AKTIF ${RESET}` : ''
+  const focusTag = isFocused ? ` ${GS_BURGUNDY_BG}${WHITE_TEXT}${BOLD} AKTIF ${RESET}` : ''
   const titleStr = ` ${titleCol}${svc.name}${RESET} (:http://localhost:${svc.port}) ${statusBadge}${focusTag} `
   const titleLen = stripAnsi(titleStr).length
   const topBarLen = Math.max(0, width - titleLen - 4)
@@ -342,7 +346,7 @@ function renderBox(svc: Service, width: number, height: number, isFocused: boole
 
 function renderHelpOverlay(width: number, height: number): string {
   const lines: string[] = []
-  lines.push(`${BOLD}=== BANTUAN TOMBOL PINTAS (HOTKEYS) SHOPEE DEV TUI ===${RESET}\n`)
+  lines.push(`${BOLD}=== BANTUAN TOMBOL PINTAS (HOTKEYS) [GS] GAME STORE ===${RESET}\n`)
   lines.push(`  [Tab]              : Berpindah fokus antara Backend & Frontend`)
   lines.push(`  [1]                : Fokus ke log Backend (Golang Gin + Air)`)
   lines.push(`  [2]                : Fokus ke log Frontend (Nuxt 3 + Bun)`)

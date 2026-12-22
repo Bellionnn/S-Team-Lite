@@ -2,9 +2,8 @@ package handlers
 
 import (
 	"fmt"
-	"math/rand"
 	"net/http"
-	"time"
+	"strings"
 
 	"ecommerce-backend/internal/database"
 	"ecommerce-backend/internal/models"
@@ -34,6 +33,47 @@ func (h *TransactionHandler) Checkout(c *gin.Context) {
 	var input CheckoutInput
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Data pemesanan tidak lengkap (Nama, No HP, Alamat, dan Metode Pembayaran wajib diisi)"})
+		return
+	}
+
+	input.CustomerName = strings.TrimSpace(input.CustomerName)
+	if input.CustomerName == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Nama penerima wajib diisi"})
+		return
+	}
+	if len([]rune(input.CustomerName)) > maxNameRunes {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Nama penerima maksimal 100 karakter"})
+		return
+	}
+
+	input.CustomerPhone = strings.TrimSpace(input.CustomerPhone)
+	if !isValidPhoneDigits(input.CustomerPhone) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Nomor telepon harus terdiri dari 12 sampai 13 digit angka"})
+		return
+	}
+
+	input.ShippingAddress = strings.TrimSpace(input.ShippingAddress)
+	if input.ShippingAddress == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Alamat pengiriman wajib diisi"})
+		return
+	}
+	if len([]rune(input.ShippingAddress)) > maxAddressRunes {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Alamat maksimal 1000 karakter"})
+		return
+	}
+
+	input.PaymentMethod = strings.TrimSpace(input.PaymentMethod)
+	if input.PaymentMethod == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Metode pembayaran wajib diisi"})
+		return
+	}
+	if len([]rune(input.PaymentMethod)) > 50 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Metode pembayaran maksimal 50 karakter"})
+		return
+	}
+	input.ShippingMethod = strings.TrimSpace(input.ShippingMethod)
+	if len([]rune(input.ShippingMethod)) > 50 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Metode pengiriman maksimal 50 karakter"})
 		return
 	}
 
@@ -75,10 +115,8 @@ func (h *TransactionHandler) Checkout(c *gin.Context) {
 
 	grandTotal := totalProductPrice + shippingCost
 
-	// Generate Invoice Number unik
-	now := time.Now()
-	randomNum := rand.Intn(9000) + 1000
-	invoiceNumber := fmt.Sprintf("INV-%s-%d", now.Format("200601021504"), randomNum)
+	// Generate Invoice Number dengan waktu, ID pengguna, dan komponen acak.
+	invoiceNumber := newInvoiceNumber("INV", userID)
 
 	tx := database.DB.Begin()
 

@@ -18,6 +18,10 @@ import (
 func main() {
 	cfg := config.LoadConfig()
 
+	if err := cfg.Validate(); err != nil {
+		log.Fatalf("Konfigurasi tidak valid: %v", err)
+	}
+
 	// Inisialisasi Database (AutoMigrate & seeder hanya jika diminta eksplisit)
 	database.ConnectDB(cfg)
 
@@ -27,13 +31,34 @@ func main() {
 		log.Fatalf("Gagal mengatur trusted proxies: %v", err)
 	}
 
-	r.Static("/uploads", "./uploads")
-	// Konfigurasi CORS agar frontend Nuxt dapat mengakses API
+	// Konfigurasi CORS dengan allowlist dari environment (tidak boleh AllowAllOrigins pada production)
 	corsConfig := cors.DefaultConfig()
-	corsConfig.AllowAllOrigins = true
-	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization"}
+	frontendURL := cfg.FrontendURL
+	if frontendURL == "" {
+		frontendURL = "http://localhost:3000"
+	}
+	corsConfig.AllowOrigins = []string{
+    frontendURL,
+}
+	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization", "X-CSRF-Token"}
 	corsConfig.AllowMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
+	corsConfig.ExposeHeaders = []string{"X-CSRF-Token"}
+	corsConfig.AllowCredentials = true
 	r.Use(cors.New(corsConfig))
+
+	// Header keamanan global
+	r.Use(middleware.SecurityHeaders())
+
+	// Rate limiter untuk endpoint publik (login/register): 10 req per menit per IP
+	authRateLimiter := middleware.NewRateLimiter(10, time.Minute)
+
+	// CSRF protection untuk metode state-changing; exempt endpoint publik
+	csrfExemptPaths := []string{
+		"/api/auth/register",
+		"/api/auth/login",
+		"/api/auth/csrf-token",
+	}
+	r.Use(middleware.CSRFMiddleware(csrfExemptPaths...))
 
 	// Inisialisasi Handler
 	authHandler := handlers.NewAuthHandler(cfg)
@@ -52,6 +77,7 @@ func main() {
 	adminGameTransactionHandler := handlers.NewAdminGameTransactionHandler()
 	adminHandler := handlers.NewAdminHandler()
 	gameHandler := handlers.NewGameHandler()
+	exploreHandler := handlers.NewExploreHandler()
 	adminGameHandler := handlers.NewAdminGameHandler()
 	adminGenreHandler := handlers.NewAdminGenreHandler()
 	adminTagHandler := handlers.NewAdminTagHandler()
@@ -64,7 +90,7 @@ func main() {
 	// Route root / health check
 	r.GET("/", func(c *gin.Context) {
 		c.JSON(200, gin.H{
-			"message": "Shopee E-Commerce API Golang Gin is running!",
+			"message": "[GS] Game Store API is running!",
 			"version": "1.0.0",
 		})
 	})
@@ -72,8 +98,10 @@ func main() {
 	api := r.Group("/api")
 	{
 		// 1. Auth Publik
-		api.POST("/auth/register", authHandler.Register)
-		api.POST("/auth/login", authHandler.Login)
+		api.POST("/auth/register", middleware.RateLimitMiddleware(authRateLimiter), authHandler.Register)
+		api.POST("/auth/login", middleware.RateLimitMiddleware(authRateLimiter), authHandler.Login)
+		api.POST("/auth/logout", middleware.AuthMiddleware(cfg.JWTSecret), authHandler.Logout)
+		api.GET("/auth/csrf-token", authHandler.CSRFToken)
 
 		// 2. Banner Slide Publik
 		api.GET("/slides", slideHandler.GetSlides)
@@ -94,6 +122,12 @@ func main() {
 		// Genre dan Tag
 		api.GET("/genres", gameHandler.GetGenres)
 		api.GET("/tags", gameHandler.GetTags)
+
+		// Halaman eksplorasi publik
+		api.GET("/demos", exploreHandler.GetDemos)
+		api.GET("/similar-games", exploreHandler.GetSimilarGames)
+		api.GET("/studios", exploreHandler.GetStudios)
+		api.GET("/community/reviews", exploreHandler.GetCommunityReviews)
 
 		// Game Events (publik)
 		api.GET("/game-events", gameEventHandler.GetGameEventsPublic)
@@ -303,6 +337,7 @@ func main() {
 
 			for range ticker.C {
 				gameTransactionHandler.AutoExpireOrders()
+				middleware.PurgeExpiredMembers(time.Now())
 			}
 		}()
 	}

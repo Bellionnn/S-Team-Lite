@@ -29,9 +29,32 @@ func NewGameHandler() *GameHandler {
 	return &GameHandler{}
 }
 
+// effectivePriceExpression menghitung harga efektif di SQL dengan prioritas
+// yang sama seperti effectiveGamePrice: gratis = 0, seasonal sale aktif
+// menggantikan diskon reguler (tidak ditumpuk), lalu diskon reguler.
+const effectivePriceExpression = `CAST(CASE
+	WHEN games.is_free = 1 OR games.price = 0 THEN 0
+	ELSE COALESCE(
+		(SELECT MIN(CASE
+			WHEN ss.discount_type = 'fixed' THEN GREATEST(CAST(games.price AS SIGNED) - CAST(ss.discount_value AS SIGNED), 0)
+			ELSE GREATEST(CAST(games.price AS SIGNED) - LEAST(
+				FLOOR(LEAST(ss.discount_value, 100) * CAST(games.price AS SIGNED) / 100),
+				IF(ss.max_discount_amount > 0, ss.max_discount_amount, games.price)
+			), 0)
+		END)
+		FROM seasonal_sale_games ssg
+		JOIN seasonal_sales ss ON ss.id = ssg.seasonal_sale_id
+		WHERE ssg.game_id = games.id
+		  AND ss.status = 'published'
+		  AND ss.starts_at <= NOW(3)
+		  AND ss.ends_at >= NOW(3)),
+		CASE WHEN games.discount_price > 0 AND games.discount_price < games.price THEN games.discount_price ELSE games.price END
+	)
+END AS UNSIGNED)`
+
 // GetGames menampilkan katalog game publik dengan filter dan pagination.
 func (h *GameHandler) GetGames(c *gin.Context) {
-	const effectivePrice = "CASE WHEN games.is_free THEN 0 WHEN games.discount_price > 0 AND games.discount_price < games.price THEN games.discount_price ELSE games.price END"
+	effectivePrice := effectivePriceExpression
 	db := database.DB.Model(&models.Game{}).
 		Where("games.status = ?", "published").
 		Where(fullGameContentTypeCondition)
@@ -63,6 +86,38 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 		).Where("tags.slug = ?", tag)
 	}
 
+	// Filter developer / publisher (nama studio persis).
+	if developer := strings.TrimSpace(c.Query("developer")); developer != "" {
+		db = db.Where("TRIM(games.developer) = ?", developer)
+	}
+	if publisher := strings.TrimSpace(c.Query("publisher")); publisher != "" {
+		db = db.Where("TRIM(games.publisher) = ?", publisher)
+	}
+
+	// Filter status rilis (upcoming / released).
+	if releaseStatus := strings.TrimSpace(c.Query("release_status")); releaseStatus != "" {
+		switch releaseStatus {
+		case "upcoming":
+			db = db.Where("games.release_date IS NOT NULL AND games.release_date > ?", time.Now())
+		case "released":
+			db = db.Where("games.release_date IS NOT NULL AND games.release_date <= ?", time.Now())
+		default:
+			c.JSON(http.StatusBadRequest, gin.H{"message": "release_status harus upcoming atau released"})
+			return
+		}
+	}
+
+	// Filter game yang dirilis dalam N hari terakhir.
+	if rawDays := strings.TrimSpace(c.Query("released_days")); rawDays != "" {
+		days, err := strconv.Atoi(rawDays)
+		if err != nil || days < 1 {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "released_days tidak valid"})
+			return
+		}
+		now := time.Now()
+		db = db.Where("games.release_date IS NOT NULL AND games.release_date <= ? AND games.release_date >= ?", now, now.AddDate(0, 0, -days))
+	}
+
 	// Filter harga minimum.
 	if minPrice := c.Query("min_price"); minPrice != "" {
 		value, err := strconv.ParseUint(minPrice, 10, 64)
@@ -85,6 +140,19 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 		}
 		db = db.Where(
 			effectivePrice+" <= ?",
+			value,
+		)
+	}
+
+	// Filter harga efektif di bawah nilai tertentu (strictly less than).
+	if belowPrice := c.Query("below_price"); belowPrice != "" {
+		value, err := strconv.ParseUint(belowPrice, 10, 64)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "below_price tidak valid"})
+			return
+		}
+		db = db.Where(
+			effectivePrice+" < ?",
 			value,
 		)
 	}
@@ -122,9 +190,12 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 		db = db.Where("games.rating_average >= ?", value)
 	}
 
-	// Filter game diskon.
+	// Filter game diskon (harga efektif lebih rendah dari harga dasar).
 	if onSale := c.Query("on_sale"); onSale == "true" {
-		db = db.Where("games.discount_price > 0 AND games.discount_price < games.price")
+		db = db.Where("games.is_free = ? AND "+effectivePrice+" > 0 AND "+effectivePrice+" < games.price", false)
+	} else if onSale != "" && onSale != "false" {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "on_sale harus true atau false"})
+		return
 	}
 
 	// Pagination.
@@ -150,15 +221,19 @@ func (h *GameHandler) GetGames(c *gin.Context) {
 	// Sorting.
 	switch c.DefaultQuery("sort", "latest") {
 	case "latest":
-		db = db.Order("games.created_at DESC")
+		db = db.Order("games.created_at DESC").Order("games.id DESC")
+	case "release_date", "release_date_desc":
+		db = db.Order("games.release_date IS NULL ASC").Order("games.release_date DESC").Order("games.name ASC")
+	case "release_date_asc":
+		db = db.Order("games.release_date IS NULL ASC").Order("games.release_date ASC").Order("games.name ASC")
 	case "popular":
-		db = db.Order("games.rating_count DESC").Order("games.rating_average DESC")
+		db = db.Order("games.rating_count DESC").Order("games.rating_average DESC").Order("games.name ASC")
 	case "price_asc":
-		db = db.Order(effectivePrice + " ASC")
+		db = db.Order(effectivePrice + " ASC").Order("games.name ASC")
 	case "price_desc":
-		db = db.Order(effectivePrice + " DESC")
+		db = db.Order(effectivePrice + " DESC").Order("games.name ASC")
 	case "rating":
-		db = db.Order("games.rating_average DESC").Order("games.rating_count DESC")
+		db = db.Order("games.rating_average DESC").Order("games.rating_count DESC").Order("games.name ASC")
 	case "name":
 		db = db.Order("games.name ASC")
 	default:
@@ -230,6 +305,9 @@ func (h *GameHandler) GetFeaturedGames(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil game unggulan"})
 		return
 	}
+
+	// Featured memakai aturan harga efektif yang sama dengan katalog dan checkout.
+	attachGamePricing(games, time.Now())
 
 	// Add is_owned field for authenticated users
 	if userID, exists := c.Get("userID"); exists {
@@ -334,16 +412,77 @@ func (h *GameHandler) GetGameDetail(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"data": game})
 }
 
-// GetGenres menampilkan seluruh genre.
-func (h *GameHandler) GetGenres(c *gin.Context) {
-	var genres []models.Genre
+type genreWithStats struct {
+	ID            uint      `json:"id"`
+	Name          string    `json:"name"`
+	Slug          string    `json:"slug"`
+	Description   string    `json:"description"`
+	GameCount     int64     `json:"game_count"`
+	CoverImageURL string    `json:"cover_image_url"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
 
-	if err := database.DB.Order("name ASC").Find(&genres).Error; err != nil {
+// GetGenres menampilkan seluruh genre beserta jumlah game Full Game published.
+func (h *GameHandler) GetGenres(c *gin.Context) {
+	var genres []genreWithStats
+	query := `SELECT gr.id, gr.name, gr.slug, gr.description,
+		(SELECT COUNT(*) FROM game_genres gg JOIN games g ON g.id = gg.game_id
+		 WHERE gg.genre_id = gr.id AND g.status = 'published'
+		   AND (g.content_type = 'full' OR g.content_type IS NULL OR g.content_type = '')) AS game_count,
+		COALESCE((SELECT COALESCE(NULLIF(g.header_image_url, ''), NULLIF(g.cover_image_url, ''))
+		 FROM game_genres gg JOIN games g ON g.id = gg.game_id
+		 WHERE gg.genre_id = gr.id AND g.status = 'published'
+		   AND (g.content_type = 'full' OR g.content_type IS NULL OR g.content_type = '')
+		   AND COALESCE(NULLIF(g.header_image_url, ''), NULLIF(g.cover_image_url, '')) IS NOT NULL
+		 ORDER BY g.is_featured DESC, g.rating_count DESC, g.rating_average DESC, g.id ASC LIMIT 1), '') AS cover_image_url,
+		gr.created_at, gr.updated_at
+		FROM genres gr ORDER BY gr.name ASC`
+	if err := database.DB.Raw(query).Scan(&genres).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil genre"})
 		return
 	}
+	if genres == nil {
+		genres = []genreWithStats{}
+	}
 
 	c.JSON(http.StatusOK, gin.H{"data": genres})
+}
+
+type tagWithStats struct {
+	ID            uint      `json:"id"`
+	Name          string    `json:"name"`
+	Slug          string    `json:"slug"`
+	GameCount     int64     `json:"game_count"`
+	CoverImageURL string    `json:"cover_image_url"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+// GetTags menampilkan seluruh tag beserta jumlah game Full Game published.
+func (h *GameHandler) GetTags(c *gin.Context) {
+	var tags []tagWithStats
+	query := `SELECT t.id, t.name, t.slug,
+		(SELECT COUNT(*) FROM game_tags gt JOIN games g ON g.id = gt.game_id
+		 WHERE gt.tag_id = t.id AND g.status = 'published'
+		   AND (g.content_type = 'full' OR g.content_type IS NULL OR g.content_type = '')) AS game_count,
+		COALESCE((SELECT COALESCE(NULLIF(g.header_image_url, ''), NULLIF(g.cover_image_url, ''))
+		 FROM game_tags gt JOIN games g ON g.id = gt.game_id
+		 WHERE gt.tag_id = t.id AND g.status = 'published'
+		   AND (g.content_type = 'full' OR g.content_type IS NULL OR g.content_type = '')
+		   AND COALESCE(NULLIF(g.header_image_url, ''), NULLIF(g.cover_image_url, '')) IS NOT NULL
+		 ORDER BY g.is_featured DESC, g.rating_count DESC, g.rating_average DESC, g.id ASC LIMIT 1), '') AS cover_image_url,
+		t.created_at, t.updated_at
+		FROM tags t ORDER BY t.name ASC`
+	if err := database.DB.Raw(query).Scan(&tags).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil tag"})
+		return
+	}
+	if tags == nil {
+		tags = []tagWithStats{}
+	}
+
+	c.JSON(http.StatusOK, gin.H{"data": tags})
 }
 
 // gameReviewResponse membatasi data akun yang dikirim melalui endpoint review.
@@ -557,16 +696,4 @@ func recalculateGameRating(gameID uint) error {
 			"rating_average": result.Average,
 			"rating_count":   result.Count,
 		}).Error
-}
-
-// GetTags menampilkan seluruh tag.
-func (h *GameHandler) GetTags(c *gin.Context) {
-	var tags []models.Tag
-
-	if err := database.DB.Order("name ASC").Find(&tags).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil tag"})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{"data": tags})
 }

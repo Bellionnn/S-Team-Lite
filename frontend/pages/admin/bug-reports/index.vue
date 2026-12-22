@@ -125,7 +125,7 @@
     </main>
 
     <div v-if="detail" class="modal-overlay" @click.self="closeDetail">
-        <section class="modal" role="dialog" aria-modal="true" :aria-label="t('adminBugReports.detailTitle')">
+        <section ref="detailDialog" class="modal" role="dialog" aria-modal="true" :aria-label="t('adminBugReports.detailTitle')">
           <div class="modal-head">
             <div>
               <h2>{{ t('adminBugReports.detailTitle') }} #{{ detail.id }}</h2>
@@ -199,6 +199,7 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 import { useFormat } from '~/composables/useFormat'
+import { useDialogFocus } from '~/composables/useDialogFocus'
 import ComicButton from '~/components/comic/ComicButton.vue'
 
 interface Reporter {
@@ -262,6 +263,8 @@ const limit = 20
 const pagination = ref<Pagination>({ page: 1, limit, total: 0, total_pages: 0 })
 
 const detail = ref<BugReportItem | null>(null)
+const detailDialog = ref<HTMLElement | null>(null)
+const detailOpen = computed(() => Boolean(detail.value))
 const detailLoading = ref(false)
 const selectedStatus = ref('')
 const updating = ref(false)
@@ -356,6 +359,8 @@ function closeDetail() {
   detail.value = null
   selectedStatus.value = ''
 }
+
+useDialogFocus(detailOpen, detailDialog, closeDetail)
 
 async function updateStatus() {
   if (updating.value || !detail.value || !selectedStatus.value) return

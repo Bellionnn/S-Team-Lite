@@ -336,7 +336,7 @@ func reserveVoucher(tx *gorm.DB, userID uint, rawCode string, lines []voucherCar
 	}
 
 	var voucher models.Voucher
-	if err := tx.Set("gorm:query_option", "FOR UPDATE").
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("code = ?", code).First(&voucher).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, "Voucher tidak ditemukan", http.StatusNotFound

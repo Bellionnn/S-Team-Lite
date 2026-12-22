@@ -1,14 +1,11 @@
+const apiProxyTarget = process.env.NUXT_API_PROXY_TARGET || 'http://localhost:8080'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   devServer: {
     port: 3000
   },
 
-  vite: {
-    server: {
-      allowedHosts: ['overcoat-brethren-rocklike.ngrok-free.dev']
-    }
-  },
   compatibilityDate: '2024-11-01',
   devtools: { enabled: false },
 
@@ -23,11 +20,14 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
   ],
 
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/explore.css'],
 
   app: {
     head: {
       title: '[GS] Game Store - Digital Games Marketplace',
+      htmlAttrs: {
+        lang: 'id'
+      },
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
@@ -44,14 +44,23 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'X-XSS-Protection': '1; mode=block',
+        'Permissions-Policy': 'geolocation=(), microphone=(), camera=()'
+      }
+    },
     '/api/**': {
-      proxy: 'http://localhost:8080/api/**'
+      proxy: `${apiProxyTarget}/api/**`
     }
   },
 
   runtimeConfig: {
     public: {
-      apiBase: '/api'
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || '/api'
     }
   }
 })

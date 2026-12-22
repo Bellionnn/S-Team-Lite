@@ -13,6 +13,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // Enam status transaksi resmi (Stage I). Frontend bukan sumber kebenaran:
@@ -104,7 +105,7 @@ func refundPolicy() (windowDays int, maxPlaytimeMinutes int) {
 
 // evaluateRefundEligibility memeriksa kelayakan berdasarkan data yang
 // benar-benar tersedia. Sistem saat ini tidak memiliki pelacakan playtime
-// tepercaya, sehingga playtime nil menghasilkan Unverified — bukan 0 jam
+// tepercaya, sehingga playtime nil menghasilkan Unverified â€” bukan 0 jam
 // dan bukan klaim otomatis < 2 jam.
 func evaluateRefundEligibility(purchaseAt, now time.Time, playtimeMinutes *int, windowDays, maxPlaytimeMinutes int) (result string, notes string) {
 	withinWindow := now.Sub(purchaseAt) <= time.Duration(windowDays)*24*time.Hour
@@ -167,7 +168,7 @@ func (h *RefundHandler) CreateRefundRequest(c *gin.Context) {
 	defer tx.Rollback()
 
 	var order models.GameTransaction
-	if err := tx.Set("gorm:query_option", "FOR UPDATE").Preload("Items").
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Preload("Items").
 		Where("id = ? AND user_id = ?", orderID, userID).First(&order).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "Transaksi tidak ditemukan"})
 		return
@@ -351,7 +352,7 @@ func loadRefundRequestForAction(c *gin.Context, tx *gorm.DB) (*models.RefundRequ
 	adminID := c.MustGet("userID").(uint)
 
 	var req models.RefundRequest
-	if err := tx.Set("gorm:query_option", "FOR UPDATE").First(&req, id).Error; err != nil {
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&req, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "Pengajuan refund tidak ditemukan"})
 		return nil, 0, false
 	}

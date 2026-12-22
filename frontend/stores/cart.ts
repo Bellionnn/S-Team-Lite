@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { watch } from 'vue'
 import { useAuthStore } from './auth'
 
 export interface CartProduct {
@@ -112,6 +113,15 @@ export const useCartStore = defineStore('cart', () => {
     items.value = []
     subtotal.value = 0
   }
+
+  // Bersihkan state keranjang saat sesi berakhir agar data pengguna sebelumnya
+  // tidak tertinggal di memori klien.
+  watch(
+    () => authStore.sessionKey,
+    session => {
+      if (!session) clearCart()
+    }
+  )
 
   return {
     items,

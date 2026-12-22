@@ -18,7 +18,7 @@
           {{ t('adminLogin.description') }}
         </p>
 
-        <div v-if="errorMessage" class="admin-error">
+        <div v-if="errorMessage" class="admin-error" role="alert" aria-live="polite">
           {{ errorMessage }}
         </div>
 

@@ -68,56 +68,43 @@
           </div>
         </div>
 
-        <template v-if="isAutomatedOrder && order.status === 'pending'">
-          <div class="sim-panel">
-            <span class="demo-badge">{{ t('payment.demoBadge') }}</span>
-            <p>{{ t('payment.simNote') }}</p>
-            <p v-if="simulating" role="status">{{ t('payment.processing') }}</p>
-            <div class="sim-actions">
-              <ComicButton variant="primary" :disabled="simulating" @click="runSimulation('success')">
-                {{ t('payment.scenarioSuccess') }}
-              </ComicButton>
-              <ComicButton variant="cream" :disabled="simulating" @click="runSimulation('failure')">
-                {{ t('payment.scenarioFailure') }}
-              </ComicButton>
-            </div>
-          </div>
-        </template>
-        <p v-else-if="isAutomatedOrder && order.status === 'paid'" class="result-banner result-banner--success" role="status">
+        <p v-if="order.status === 'paid'" class="result-banner result-banner--success" role="status">
           {{ t('payment.successDemo') }}
         </p>
-        <p v-else-if="isAutomatedOrder && order.status === 'failed'" class="result-banner result-banner--failed" role="alert">
+        <p v-else-if="order.status === 'failed'" class="result-banner result-banner--failed" role="alert">
           {{ t('payment.failedDemo') }}
         </p>
 
-        <template v-if="!isAutomatedOrder">
-        <div v-if="order.status === 'pending'" class="manual-instructions">
-          <span class="demo-badge">{{ t('payment.demoBadge') }}</span>
-          <p>{{ t('payment.manualInstructions') }}</p>
-          <p>{{ t('payment.manualNote') }}</p>
-        </div>
+        <template v-if="order.status === 'pending'">
+          <div class="manual-instructions">
+            <span class="demo-badge">{{ t('payment.demoBadge') }}</span>
+            <p>{{ t('payment.manualInstructions') }}</p>
+            <p>{{ t('payment.manualNote') }}</p>
+          </div>
 
-        <h3>{{ t('gameCheckout.uploadTitle') }}</h3>
-        <p class="muted">{{ t('gameCheckout.uploadHint') }}</p>
+          <h3>{{ t('gameCheckout.uploadTitle') }}</h3>
+          <p class="muted">{{ t('gameCheckout.uploadHint') }}</p>
 
-        <div v-if="order.payment_proof" class="uploaded-proof">
-          <p>{{ t('gameCheckout.proofUploadedLabel') }}</p>
-        </div>
+          <div v-if="order.payment_proof" class="uploaded-proof">
+            <p>{{ t('gameCheckout.proofUploadedLabel') }}</p>
+            <p class="muted">{{ t('payment.awaiting') }}</p>
+          </div>
 
-        <div class="upload-row">
-          <input
-            type="file"
-            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-            @change="onFileChange"
-          />
-          <ComicButton
-            variant="primary"
-            :disabled="!paymentFile || uploading"
-            @click="uploadProof"
-          >
-            {{ uploading ? t('gameCheckout.uploading') : t('gameOrders.uploadProof') }}
-          </ComicButton>
-        </div>
+          <div class="upload-row">
+            <input
+              type="file"
+              :aria-label="t('gameCheckout.uploadTitle')"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              @change="onFileChange"
+            />
+            <ComicButton
+              variant="primary"
+              :disabled="!paymentFile || uploading"
+              @click="uploadProof"
+            >
+              {{ uploading ? t('gameCheckout.uploading') : t('gameOrders.uploadProof') }}
+            </ComicButton>
+          </div>
         </template>
 
         <NuxtLink to="/game-orders" class="secondary-link">{{ t('gameCheckout.viewOrders') }}</NuxtLink>
@@ -284,6 +271,7 @@ interface CartGame {
   developer?: string
   price: number
   discount_price: number
+  effective_price?: number
   is_free: boolean
   cover_image_url?: string
   header_image_url?: string
@@ -350,25 +338,6 @@ function statusLabel(status: string) {
   }
 }
 
-const isAutomatedOrder = computed(() =>
-  order.value?.payment_method === 'simulated_card' || order.value?.payment_method === 'simulated_ewallet'
-)
-
-const simulating = ref(false)
-async function runSimulation(scenario: 'success' | 'failure') {
-  if (!order.value || simulating.value) return
-  simulating.value = true
-  try {
-    const response = await api.post<any>(`/game-orders/${order.value.id}/simulate-payment`, { scenario })
-    order.value = response?.data || order.value
-    toast.success(scenario === 'success' ? t('payment.successDemo') : t('payment.failedDemo'))
-  } catch (error: any) {
-    toast.error(error?.data?.message || error?.message || t('common.loadFailed'))
-  } finally {
-    simulating.value = false
-  }
-}
-
 const subtotal = computed(() =>
   cartItems.value.reduce((sum, item) => sum + priceOf(item.game) * item.quantity, 0)
 )
@@ -384,7 +353,7 @@ let appliedCartSignature = ''
 
 const cartSignature = computed(() =>
   cartItems.value
-    .map(item => `${item.id}:${item.quantity}:${item.game?.price ?? ''}:${item.game?.discount_price ?? ''}:${item.game?.is_free ? 1 : 0}`)
+    .map(item => `${item.id}:${item.quantity}:${item.game?.price ?? ''}:${item.game?.discount_price ?? ''}:${item.game?.effective_price ?? ''}:${item.game?.is_free ? 1 : 0}`)
     .join('|')
 )
 

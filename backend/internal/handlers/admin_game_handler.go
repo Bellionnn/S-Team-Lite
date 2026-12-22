@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -263,10 +264,12 @@ func (h *AdminGameHandler) GetGames(c *gin.Context) {
 		Preload("Tags").
 		Preload("BaseGame").
 		Order("created_at DESC").
-		Offset((page - 1) * limit).
-		Limit(limit).
-		Find(&games).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil game"})
+                Order("id DESC").
+                Offset((page - 1) * limit).
+                Limit(limit).
+                Find(&games).Error; err != nil {
+                log.Printf("[AdminGameHandler.GetGames] page=%d limit=%d error=%v", page, limit, err)
+                c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil game"})
 		return
 	}
 

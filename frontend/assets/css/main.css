@@ -93,8 +93,12 @@
 
   /* Motion */
   --gs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --gs-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --gs-dur-fast: 160ms;
   --gs-dur-med: 280ms;
+  --gs-dur-slow: 420ms;
+  --gs-stagger: 55ms;
+  --gs-motion-distance: 8px;
 
   /* Bridge --manga-* ke palet Warm Light */
   --manga-paper: var(--gs-color-background);
@@ -345,5 +349,81 @@ input, select, textarea { accent-color: var(--gs-color-accent); }
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+  *, *::before, *::after {
+    transition-delay: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Page transitions: subtle enter slide, short leave; no layout shift. Cross-fade overlap with in-out mode. */
+.page-enter-active,
+.page-leave-active {
+  position: absolute;
+  inset: 0;
+  transition: opacity 140ms ease, transform 240ms var(--gs-ease-spring);
+}
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+}
+.page-enter-from {
+  transform: translateY(var(--gs-motion-distance));
+}
+.page-leave-to {
+  transform: translateY(calc(var(--gs-motion-distance) * -0.4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none !important;
+  }
+  .page-enter-from,
+  .page-leave-to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ============================================================
+   MOTION FOUNDATION
+   Konsisten dengan token --gs-ease / --gs-dur-* di atas.
+   Semua utilitas hanya memakai transform/opacity; tidak mengubah layout.
+   ============================================================ */
+.gs-enter {
+  animation: gs-enter var(--gs-dur-med) var(--gs-ease) both;
+}
+.gs-fade {
+  animation: gs-fade var(--gs-dur-med) var(--gs-ease) both;
+}
+
+/* Stagger hanya untuk anak langsung; pembatalan otomatis saat filter/pagination
+   karena Vue mereuse DOM dan animation tidak diulang pada update yang sama. */
+.gs-stagger > * {
+  animation: gs-enter var(--gs-dur-med) var(--gs-ease) backwards;
+}
+.gs-stagger > *:nth-child(1) { animation-delay: calc(var(--gs-stagger) * 1); }
+.gs-stagger > *:nth-child(2) { animation-delay: calc(var(--gs-stagger) * 2); }
+.gs-stagger > *:nth-child(3) { animation-delay: calc(var(--gs-stagger) * 3); }
+.gs-stagger > *:nth-child(4) { animation-delay: calc(var(--gs-stagger) * 4); }
+.gs-stagger > *:nth-child(5) { animation-delay: calc(var(--gs-stagger) * 5); }
+.gs-stagger > *:nth-child(6) { animation-delay: calc(var(--gs-stagger) * 6); }
+.gs-stagger > *:nth-child(7) { animation-delay: calc(var(--gs-stagger) * 7); }
+.gs-stagger > *:nth-child(8) { animation-delay: calc(var(--gs-stagger) * 8); }
+.gs-stagger > *:nth-child(n + 9) { animation-delay: calc(var(--gs-stagger) * 8); }
+
+@keyframes gs-enter {
+  from { opacity: 0; transform: translateY(var(--gs-motion-distance)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes gs-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-enter, .gs-fade, .gs-stagger > * {
+    animation: none !important;
   }
 }

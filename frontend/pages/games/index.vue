@@ -6,9 +6,19 @@
     <main class="mx-auto w-[calc(100%-40px)] max-w-[1200px] pb-16 pt-7">
       <!-- Catalog title -->
       <div class="mb-6">
+        <NuxtLink
+          to="/explore"
+          data-testid="back-link"
+          class="mb-2 inline-flex items-center gap-1 text-xs font-black uppercase tracking-wide text-[var(--gs-color-accent)] hover:underline"
+        >
+          &larr; {{ exploreCopy.shared.backToExplore }}
+        </NuxtLink>
         <h1 class="break-words text-2xl font-black text-[var(--gs-color-text)]">
           {{ catalogTitle }}
         </h1>
+        <p class="mt-1 text-sm font-semibold text-[var(--gs-color-text-muted)]">
+          {{ exploreCopy.games.desc }}
+        </p>
       </div>
       <!-- Main catalog layout -->
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_240px]">
@@ -32,6 +42,8 @@
                   min="0"
                   max="1000000"
                   step="10000"
+                  :aria-label="t('maxPriceLabel')"
+                  :aria-valuetext="formatRupiah(sidebarSelections.maxPrice)"
                   class="w-full cursor-pointer accent-[var(--gs-color-accent)]"
                   @change="filters.minPrice = ''; filters.maxPrice = sidebarSelections.maxPrice === 1000000 ? '' : String(sidebarSelections.maxPrice); filters.pricePreset = ''; applyFilters()"
                 />
@@ -43,6 +55,7 @@
 
               <select
                 v-model="filters.pricePreset"
+                :aria-label="t('pricePresetLabel')"
                 class="w-full border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface-raised)] px-2 py-1.5 text-xs font-bold text-[var(--gs-color-text)] outline-none focus:border-[var(--gs-color-accent)]"
                 @change="applyPricePreset"
               >
@@ -175,6 +188,25 @@
               </div>
             </div>
            </details>
+           <details class="sidebar-accordion group" open>
+             <summary class="block w-full cursor-pointer list-none border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-2 text-[11px] font-black uppercase leading-4 text-[var(--gs-color-text-on-accent)] shadow-[3px_3px_0_var(--gs-color-accent)] transition-all duration-200 hover:bg-[var(--gs-color-accent-hover)] hover:-translate-y-0.5">
+               {{ exploreCopy.releases.statusLabel }}
+             </summary>
+             <div class="space-y-2 border-x-2 border-b-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-3 text-xs font-semibold text-[var(--gs-color-text-muted)]">
+               <label class="flex cursor-pointer items-center gap-2">
+                 <input type="radio" value="" v-model="filters.releaseStatus" class="accent-[var(--gs-color-accent)]" data-testid="browse-status-all" @change="applyFilters" />
+                 <span>{{ exploreCopy.releases.statusAll }}</span>
+               </label>
+               <label class="flex cursor-pointer items-center gap-2">
+                 <input type="radio" value="upcoming" v-model="filters.releaseStatus" class="accent-[var(--gs-color-accent)]" data-testid="browse-status-upcoming" @change="applyFilters" />
+                 <span>{{ exploreCopy.releases.statusUpcoming }}</span>
+               </label>
+               <label class="flex cursor-pointer items-center gap-2">
+                 <input type="radio" value="released" v-model="filters.releaseStatus" class="accent-[var(--gs-color-accent)]" data-testid="browse-status-released" @change="applyFilters" />
+                 <span>{{ exploreCopy.releases.statusReleased }}</span>
+               </label>
+             </div>
+           </details>
            </aside>
 
         <!-- Game catalog -->
@@ -209,6 +241,8 @@
             @change="applyFilters"
           >
             <option value="latest">{{ t('header.newReleases') }}</option>
+            <option value="release_date">{{ exploreCopy.releases.sortNewest }}</option>
+            <option value="release_date_asc">{{ exploreCopy.releases.sortUpcoming }}</option>
             <option value="popular">{{ t('catalog.mostPopular') }}</option>
             <option value="rating">{{ t('catalog.highestRating') }}</option>
             <option value="price_asc">{{ t('catalog.priceLowHigh') }}</option>
@@ -242,7 +276,7 @@
 
 <!-- Active filters -->
           <div
-          v-if="filters.genre || filters.tag || filters.priceType || filters.minPrice || filters.maxPrice || filters.minRating || filters.onSale || filters.platform || route.query.q"
+          v-if="filters.genre || filters.tag || filters.priceType || filters.minPrice || filters.maxPrice || filters.minRating || filters.onSale || filters.platform || filters.releaseStatus || filters.developer || filters.publisher || route.query.q"
             class="mb-4 flex flex-wrap items-center gap-2 text-xs"
           >
         <span class="font-bold text-[var(--gs-color-text-muted)]">{{ t('catalog.activeFilters') }}</span>
@@ -290,6 +324,27 @@
               class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
             >
               {{ platformLabel(filters.platform) }}
+            </span>
+
+            <span
+              v-if="filters.releaseStatus"
+              class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
+            >
+              {{ filters.releaseStatus === 'upcoming' ? exploreCopy.releases.statusUpcoming : exploreCopy.releases.statusReleased }}
+            </span>
+
+            <span
+              v-if="filters.developer"
+              class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
+            >
+              {{ exploreCopy.shared.developer }}: {{ filters.developer }}
+            </span>
+
+            <span
+              v-if="filters.publisher"
+              class="border border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] px-2 py-1 font-bold text-[var(--gs-color-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
+            >
+              {{ exploreCopy.shared.publisher }}: {{ filters.publisher }}
             </span>
 
             <ComicButton variant="ghost" size="sm" @click="resetFilters">
@@ -345,7 +400,7 @@
             <div v-for="game in games" :key="game.id" class="relative min-w-0">
             <NuxtLink
               :to="`/games/${game.slug}`"
-              class="group relative z-0 flex min-w-0 flex-col gap-3 overflow-visible border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] p-3 shadow-[3px_3px_0_var(--gs-color-accent)] transition-all duration-200 hover:z-50 hover:-translate-x-1 hover:-translate-y-1 hover:bg-[var(--gs-color-surface)] hover:shadow-[7px_7px_0_var(--gs-color-accent)] sm:flex-row sm:items-center sm:gap-4" @mouseenter="startGameHover(game)" @mouseleave="stopGameHover"
+              class="group relative z-0 flex min-w-0 flex-col gap-3 overflow-visible border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] p-3 shadow-[3px_3px_0_var(--gs-color-accent)] transition-all duration-200 hover:z-50 hover:-translate-x-1 hover:-translate-y-1 hover:bg-[var(--gs-color-surface)] hover:shadow-[7px_7px_0_var(--gs-color-accent)] sm:flex-row sm:items-center sm:gap-4" @mouseenter="startGameHover(game)" @mouseleave="stopGameHover" @click="onGameCardClick(game, $event)"
             >
               <!-- Game image -->
               <div class="relative aspect-video w-full shrink-0 overflow-hidden border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-surface)] sm:w-[184px]">
@@ -363,11 +418,12 @@
                   {{ game.name }}
                 </div>
 
+                <GameRibbon :game="game" />
                 <span
-                  v-if="!game.is_free && game.discount_price > 0 && game.discount_price < game.price"
-                  class="absolute right-1.5 top-1.5 border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-1 text-xs font-black text-[var(--gs-color-text-on-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
+                  v-if="hasDiscount(game)"
+                  class="absolute right-1.5 top-1.5 z-[20] border-2 border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-1 text-xs font-black text-[var(--gs-color-text-on-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]"
                 >
-                  -{{ calcDiscountPercent(game.price, game.discount_price) }}%
+                  -{{ discountPercent(game) }}%
                 </span>
               </div>
 
@@ -484,18 +540,18 @@
                     </span>
 
                     <div
-                      v-else-if="game.discount_price > 0 && game.discount_price < game.price"
+                      v-else-if="hasDiscount(game)"
                       class="flex items-center gap-2"
                     >
                       <span class="border border-[var(--gs-color-border)] bg-[var(--gs-color-accent)] px-2 py-1.5 text-xs font-black text-[var(--gs-color-text-on-accent)] shadow-[2px_2px_0_var(--gs-color-accent)] rounded-[var(--gs-radius-chip,_var(--gs-radius-btn))]">
-                        -{{ calcDiscountPercent(game.price, game.discount_price) }}%
+                        -{{ discountPercent(game) }}%
                       </span>
                       <span class="flex flex-col items-end">
                         <del class="text-[11px] font-semibold text-[var(--gs-color-text-muted)]">
-                          {{ formatRupiah(game.price) }}
+                          {{ formatRupiah(basePriceOf(game)) }}
                         </del>
                         <strong class="text-sm font-black text-[var(--gs-color-text)]">
-                          {{ formatRupiah(game.discount_price) }}
+                          {{ formatRupiah(effectivePriceOf(game)) }}
                         </strong>
                       </span>
                     </div>
@@ -504,7 +560,7 @@
                       v-else
                       class="text-sm font-black text-[var(--gs-color-text)]"
                     >
-                      {{ formatRupiah(game.price) }}
+                      {{ formatRupiah(effectivePriceOf(game)) }}
                     </span>
                   </div>
                 </div>
@@ -632,6 +688,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import ComicButton from '~/components/comic/ComicButton.vue'
+import { getBasePrice, getDiscountPercent, getEffectivePrice, hasEffectiveDiscount } from '~/utils/explore'
 
 interface Genre {
   id: number
@@ -666,9 +723,14 @@ interface Game {
   release_date?: string | null
   price: number
   discount_price: number
+  base_price?: number
+  effective_price?: number
+  seasonal_sale_id?: number
   currency: string
   is_free: boolean
+  content_type?: string
   cover_image_url?: string
+  header_image_url?: string
   rating_average: number
   rating_count: number
   genres?: Genre[]
@@ -694,7 +756,17 @@ interface GenreResponse {
 
 const { apiFetch } = useApi()
 const { formatRupiah, calcDiscountPercent, locale, formatRating, formatNumber, platformLabel } = useFormat()
+const exploreCopy = useExploreCopy()
+const effectivePriceOf = (game: Game) => getEffectivePrice(game as any)
+const basePriceOf = (game: Game) => getBasePrice(game as any)
+const hasDiscount = (game: Game) => hasEffectiveDiscount(game as any)
+const discountPercent = (game: Game) => getDiscountPercent(game as any)
 const wishlistStore = useWishlistStore()
+const { rememberGameCardMorph } = useSharedGameTransition()
+const onGameCardClick = (game: Game, event: MouseEvent) => {
+  const link = event.currentTarget as HTMLElement | null
+  rememberGameCardMorph(game.slug, link?.querySelector('img') || null, event)
+}
 const filterPanel = ref<HTMLElement | null>(null)
 const { t } = useLanguage()
 type TranslationKey = Parameters<typeof t>[0]
@@ -708,6 +780,7 @@ const platforms = ref<string[]>([])
 const loading = ref(false)
 const errorMessage = ref('')
 const searchInput = ref('')
+const isFirstMount = ref(true)
 
 const hoveredGameId = ref<number | null>(null)
 const activeScreenshotIndex = ref(0)
@@ -803,6 +876,9 @@ const filters = reactive({
   minRating: '',
   onSale: false,
   platform: '',
+  releaseStatus: '',
+  developer: '',
+  publisher: '',
   sort: 'latest'
 })
 
@@ -870,7 +946,10 @@ const loadGenres = async () => {
 let requestId = 0
 const loadGames = async () => {
   const current = ++requestId
-  loading.value = true
+  if (!isFirstMount.value) {
+    loading.value = true
+  }
+  isFirstMount.value = false
   errorMessage.value = ''
 
   try {
@@ -916,6 +995,18 @@ const loadGames = async () => {
 
     if (filters.platform) {
       query.platform = filters.platform
+    }
+
+    if (filters.releaseStatus) {
+      query.release_status = filters.releaseStatus
+    }
+
+    if (filters.developer) {
+      query.developer = filters.developer
+    }
+
+    if (filters.publisher) {
+      query.publisher = filters.publisher
     }
 
     const response = await apiFetch<GameListResponse>('/games', {
@@ -1017,6 +1108,18 @@ const updateRouteFromFilters = async () => {
     query.platform = filters.platform
   }
 
+  if (filters.releaseStatus) {
+    query.release_status = filters.releaseStatus
+  }
+
+  if (filters.developer) {
+    query.developer = filters.developer
+  }
+
+  if (filters.publisher) {
+    query.publisher = filters.publisher
+  }
+
   if (pagination.page > 1) {
     query.page = String(pagination.page)
   }
@@ -1045,9 +1148,11 @@ const changePage = async (page: number) => {
   pagination.page = page
   await updateRouteFromFilters()
 
+  const prefersReducedMotion = import.meta.client
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   window.scrollTo({
     top: 0,
-    behavior: 'smooth'
+    behavior: prefersReducedMotion ? 'auto' : 'smooth'
   })
 }
 
@@ -1062,6 +1167,9 @@ const resetFilters = async () => {
   filters.minRating = ''
   filters.onSale = false
   filters.platform = ''
+  filters.releaseStatus = ''
+  filters.developer = ''
+  filters.publisher = ''
   filters.sort = 'latest'
 
   await applyFilters()
@@ -1088,6 +1196,9 @@ const syncFiltersFromRoute = () => {
   filters.minRating = queryValue(route.query.min_rating)
   filters.onSale = queryValue(route.query.on_sale) === 'true'
   filters.platform = queryValue(route.query.platform)
+  filters.releaseStatus = queryValue(route.query.release_status)
+  filters.developer = queryValue(route.query.developer)
+  filters.publisher = queryValue(route.query.publisher)
 
   if (filters.priceType === 'free') {
     filters.pricePreset = 'free'

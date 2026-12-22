@@ -1,6 +1,6 @@
 
 <template>
-  <header class="steam-header" :class="{ 'nav-floating': isStoreNavFloating }">
+  <header class="steam-header" :class="{ 'nav-floating': isStoreNavFloating, 'mobile-nav-open': mobileNavOpen }">
     <!-- TOP NAVIGATION -->
     <div class="top-bar">
       <div class="top-inner">
@@ -8,6 +8,19 @@
           
           <span class="brand-name"><span style="color:var(--gs-color-accent)">[GS]</span> <span style="color:var(--gs-color-text-on-accent)">Game Store</span></span>
         </NuxtLink>
+
+        <button
+          class="nav-hamburger"
+          type="button"
+          :aria-expanded="mobileNavOpen"
+          aria-controls="mobile-store-menu"
+          :aria-label="mobileNavOpen ? t('header.closeMenu') : t('header.openMenu')"
+          @click="toggleMobileNav"
+        >
+          <span class="nav-hamburger-bar" aria-hidden="true" />
+          <span class="nav-hamburger-bar" aria-hidden="true" />
+          <span class="nav-hamburger-bar" aria-hidden="true" />
+        </button>
 
         <nav class="main-nav">
           <NuxtLink to="/games" :class="{ active: route.path === '/games' || route.path.startsWith('/games/') }">{{ t('header.store') }}</NuxtLink>
@@ -20,10 +33,14 @@
 
           <template v-if="authStore.isAuthenticated">
             <div class="utility-dropdown">
-              <button
+<button
                 class="utility-button notification-button"
                 type="button"
                 :aria-label="t('header.notifications')"
+                :aria-expanded="activeUtilityMenu === 'notifications'"
+                aria-haspopup="true"
+                aria-controls="utility-notifications"
+                data-utility-trigger="notifications"
                 @click="toggleUtilityMenu('notifications')"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -32,20 +49,29 @@
                 <span class="notification-dot"></span>
               </button>
 
-              <div
-                v-if="activeUtilityMenu === 'notifications'"
-                class="utility-menu notification-menu"
-              >
-                <strong>{{ t('header.notifications') }}</strong>
-                <p>{{ t('header.caughtUp') }}</p>
-                <span class="notification-demo">{{ t('header.demoNotifications') }}</span>
-              </div>
+<Transition name="header-pop">
+                <div
+                  v-if="activeUtilityMenu === 'notifications'"
+                  id="utility-notifications"
+                  class="utility-menu notification-menu"
+                  tabindex="-1"
+                  @keydown="onMenuKeydown($event, $event.currentTarget)"
+                >
+                  <strong>{{ t('header.notifications') }}</strong>
+                  <p>{{ t('header.caughtUp') }}</p>
+                  <span class="notification-demo">{{ t('header.demoNotifications') }}</span>
+                </div>
+              </Transition>
             </div>
 
             <div class="profile-dropdown">
-              <button
+<button
   class="profile-trigger"
   type="button"
+  :aria-expanded="activeUtilityMenu === 'account' || activeUtilityMenu === 'account-language'"
+  aria-haspopup="true"
+  aria-controls="utility-account"
+  data-utility-trigger="account"
   @click="toggleUtilityMenu('account')"
 >
   <span class="profile-name">
@@ -65,9 +91,13 @@
   </span>
 </NuxtLink>
 
+<Transition name="header-pop">
               <div
                 v-if="activeUtilityMenu === 'account' || activeUtilityMenu === 'account-language'"
+                id="utility-account"
                 class="profile-menu"
+                tabindex="-1"
+                @keydown="onMenuKeydown($event, $event.currentTarget)"
               >
                 <NuxtLink :to="profilePath" @click="activeUtilityMenu = ''">
                   {{ authStore.isAdmin ? t('admin.dashboard') : t('header.viewProfile') }}
@@ -136,58 +166,77 @@
                   class="profile-menu-button signout-button"
                   @click="authStore.logout()"
                 >
-                  {{ t('header.signOut') }}
+{{ t('header.signOut') }}
                 </button>
               </div>
+              </Transition>
             </div>
           </template>
 
           <template v-else>
             <div class="utility-dropdown">
-              <button
+<button
                 type="button"
                 class="guest-signin"
+                :aria-expanded="activeUtilityMenu === 'signin'"
+                aria-haspopup="true"
+                aria-controls="utility-signin"
+                data-utility-trigger="signin"
                 @click="toggleUtilityMenu('signin')"
               >
                 {{ t('header.signIn') }} <span>▾</span>
               </button>
 
-              <div
-                v-if="activeUtilityMenu === 'signin'"
-                class="utility-menu signin-menu"
-              >
-                <strong>{{ t('header.signInTitle') }}</strong>
-                <NuxtLink to="/login" @click="activeUtilityMenu = ''">
-                  {{ t('header.user') }}
-                </NuxtLink>
-                <NuxtLink to="/admin/login" @click="activeUtilityMenu = ''">
-                  {{ t('header.admin') }}
-                </NuxtLink>
-              </div>
+              <Transition name="header-pop">
+                <div
+                  v-if="activeUtilityMenu === 'signin'"
+                  id="utility-signin"
+                  class="utility-menu signin-menu"
+                  tabindex="-1"
+                  @keydown="onMenuKeydown($event, $event.currentTarget)"
+                >
+                  <strong>{{ t('header.signInTitle') }}</strong>
+                  <NuxtLink to="/login" @click="activeUtilityMenu = ''">
+                    {{ t('header.user') }}
+                  </NuxtLink>
+                  <NuxtLink to="/admin/login" @click="activeUtilityMenu = ''">
+                    {{ t('header.admin') }}
+                  </NuxtLink>
+                </div>
+              </Transition>
             </div>
 
             <div class="utility-dropdown">
-              <button
+<button
                 class="utility-button language-button"
                 type="button"
+                :aria-expanded="activeUtilityMenu === 'language'"
+                aria-haspopup="true"
+                aria-controls="utility-language"
+                data-utility-trigger="language"
                 @click="toggleUtilityMenu('language')"
               >
                 {{ selectedLanguage }} <span>▾</span>
               </button>
 
-              <div
-                v-if="activeUtilityMenu === 'language'"
-                class="utility-menu language-menu"
-              >
-                <button
-                  v-for="language in ['English', 'Bahasa Indonesia', '日本語']"
-                  :key="language"
-                  type="button"
-                  @click="chooseLanguage(language)"
+              <Transition name="header-pop">
+                <div
+                  v-if="activeUtilityMenu === 'language'"
+                  id="utility-language"
+                  class="utility-menu language-menu"
+                  tabindex="-1"
+                  @keydown="onMenuKeydown($event, $event.currentTarget)"
                 >
-                  {{ language }}
-                </button>
-              </div>
+                  <button
+                    v-for="language in ['English', 'Bahasa Indonesia', '日本語']"
+                    :key="language"
+                    type="button"
+                    @click="chooseLanguage(language)"
+                  >
+                    {{ language }}
+                  </button>
+                </div>
+              </Transition>
             </div>
           </template>
         </div>
@@ -195,34 +244,34 @@
     </div>
 
         <!-- STORE NAVIGATION -->
-    <div class="store-nav-wrap" :class="{ 'is-floating': isStoreNavFloating, 'is-visible': isStoreNavVisible }">
+    <div class="store-nav-wrap" :class="{ 'is-floating': isStoreNavFloating, 'is-visible': isStoreNavVisible, 'is-transitioning': isStoreNavTransitioning }" @transitionend="endStoreNavTransition" @focusin="revealStoreNav">
       <nav class="store-nav">
         <div class="dropdown-wrap">
-          <button class="nav-item" :class="{ 'menu-active': activeMenu === 'browse' }" @click="toggleMenu('browse')">
+<button class="nav-item" :class="{ 'menu-active': activeMenu === 'browse' }" :aria-expanded="activeMenu === 'browse'" aria-haspopup="true" aria-controls="mega-menu" data-menu-trigger="browse" @click="toggleMenu('browse')">
             {{ t('header.browse') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
 
         <div class="dropdown-wrap">
-          <button class="nav-item" :class="{ 'menu-active': activeMenu === 'recommendations' }" @click="toggleMenu('recommendations')">
+<button class="nav-item" :class="{ 'menu-active': activeMenu === 'recommendations' }" :aria-expanded="activeMenu === 'recommendations'" aria-haspopup="true" aria-controls="mega-menu" data-menu-trigger="recommendations" @click="toggleMenu('recommendations')">
             {{ t('header.recommendations') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
 
         <div class="dropdown-wrap">
-          <button class="nav-item" :class="{ 'menu-active': activeMenu === 'categories' }" @click="toggleMenu('categories')">
+<button class="nav-item" :class="{ 'menu-active': activeMenu === 'categories' }" :aria-expanded="activeMenu === 'categories'" aria-haspopup="true" aria-controls="mega-menu" data-menu-trigger="categories" @click="toggleMenu('categories')">
             {{ t('header.categories') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
 
         <div class="dropdown-wrap">
-          <button class="nav-item" :class="{ 'menu-active': activeMenu === 'ways' }" @click="toggleMenu('ways')">
+<button class="nav-item" :class="{ 'menu-active': activeMenu === 'ways' }" :aria-expanded="activeMenu === 'ways'" aria-haspopup="true" aria-controls="mega-menu" data-menu-trigger="ways" @click="toggleMenu('ways')">
             {{ t('header.waysToPlay') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
 
         <div class="dropdown-wrap">
-          <button class="nav-item" :class="{ 'menu-active': activeMenu === 'special' }" @click="toggleMenu('special')">
+<button class="nav-item" :class="{ 'menu-active': activeMenu === 'special' }" :aria-expanded="activeMenu === 'special'" aria-haspopup="true" aria-controls="mega-menu" data-menu-trigger="special" @click="toggleMenu('special')">
             {{ t('header.specialSections') }} <span class="nav-arrow" aria-hidden="true"></span>
           </button>
         </div>
@@ -326,19 +375,19 @@
       </nav>
 
       <Transition name="mega-fade">
-        <div v-if="activeMenu" class="mega-panel" @click.stop>
+        <div v-if="activeMenu" id="mega-menu" ref="megaPanel" class="mega-panel" role="group" aria-label="Store sections" tabindex="-1" @click.stop @keydown="onMenuKeydown($event, megaPanel)">
           <div class="mega-inner">
 
             <!-- BROWSE -->
             <div v-if="activeMenu === 'browse'" class="mega-browse">
-              <div class="mega-left-links">
+              <div class="mega-left-links gs-stagger">
                 <NuxtLink to="/" @click="closeStoreMenu">{{ t('header.storeHome') }}</NuxtLink>
                 <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">{{ t('header.newReleases') }}</NuxtLink>
                 <NuxtLink to="/#calendar" @click="closeStoreMenu">{{ t('calendarTitle') }}</NuxtLink>
                 <NuxtLink to="/games" @click="closeStoreMenu">{{ t('catalog.allGames') }}</NuxtLink>
               </div>
 
-              <div class="mega-browse-center">
+              <div class="mega-browse-center gs-stagger">
                 <NuxtLink to="/games?sort=popular" class="mega-feature-link" @click="closeStoreMenu">
   <img v-if="storeGames[0]?.cover_image_url" :src="storeGames[0].cover_image_url" alt="" />
                   <span>{{ t('catalog.mostPopular') }}</span>
@@ -349,14 +398,15 @@
 </NuxtLink>
               </div>
 
-              <div class="mega-link-column">
+              <div class="mega-link-column gs-stagger">
                 <h3>{{ t('header.topDestinations') }}</h3>
                 <NuxtLink to="/games?is_free=true" @click="closeStoreMenu">{{ t('header.freeToPlay') }}</NuxtLink>
-                <NuxtLink to="/library" @click="closeStoreMenu">{{ t('header.demos') }}</NuxtLink>
+                <NuxtLink to="/demos" @click="closeStoreMenu">{{ t('header.demos') }}</NuxtLink>
+                <NuxtLink to="/early-access" @click="closeStoreMenu">{{ t('header.earlyAccess') }}</NuxtLink>
                 <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">{{ t('header.newsUpdates') }}</NuxtLink>
               </div>
 
-              <div class="mega-link-column">
+              <div class="mega-link-column gs-stagger">
                 <h3>{{ t('header.myAccount') }}</h3>
                 <NuxtLink to="/language-preferences" @click="closeStoreMenu">{{ t('manageLanguagePreferences') }}</NuxtLink>
                 <NuxtLink to="/wishlist" @click="closeStoreMenu">{{ t('header.myWishlist') }}</NuxtLink>
@@ -369,7 +419,7 @@
 
             <!-- RECOMMENDATIONS -->
             <div v-else-if="activeMenu === 'recommendations'" class="mega-recommendations">
-              <div class="mega-recommended">
+              <div class="mega-recommended gs-stagger">
                 <h3>{{ t('header.recommendedForYou') }}</h3>
                 <NuxtLink
                   v-for="game in storeGames.slice(0, 3)"
@@ -388,7 +438,7 @@
                 <p v-if="!storeGames.length" class="mega-muted">{{ t('header.noGames') }}</p>
               </div>
 
-              <div class="mega-calendar">
+              <div class="mega-calendar gs-stagger">
                 <h3>{{ t('header.personalCalendar') }}</h3>
                 <div class="mega-calendar-content">
                   <p>{{ t('header.calendarDescription') }}</p>
@@ -398,7 +448,7 @@
                 </div>
               </div>
 
-              <div class="mega-link-column mega-recommendation-links">
+              <div class="mega-link-column mega-recommendation-links gs-stagger">
                 <NuxtLink to="/games?sort=popular" @click="closeStoreMenu">{{ t('catalog.mostPopular') }}</NuxtLink>
                 <NuxtLink v-if="authStore.isAuthenticated" to="/#community-reviews" @click="closeStoreMenu">{{ t('header.communityRecommendations') }}</NuxtLink>
                 <NuxtLink to="/games?sort=latest" @click="closeStoreMenu">{{ t('header.newReleases') }}</NuxtLink>
@@ -410,7 +460,7 @@
             <div v-else-if="activeMenu === 'categories'" class="mega-categories">
               <h3 class="mega-section-title">{{ t('header.topCategories') }}</h3>
 
-              <div class="mega-category-cards">
+              <div class="mega-category-cards gs-stagger">
                 <NuxtLink
                   v-for="category in topCategories"
                   :key="category.id"
@@ -430,7 +480,7 @@
 
                             <div class="mega-tags">
                 <div class="mega-tags-row">
-                  <div class="mega-tags-grid" :class="{ expanded: showAllTags }">
+                  <div class="mega-tags-grid gs-stagger" :class="{ expanded: showAllTags }">
                     <NuxtLink
                       v-for="genre in genres"
                       :key="genre.id"
@@ -461,7 +511,7 @@
             <div v-else-if="activeMenu === 'ways'" class="mega-ways">
               <div class="mega-ways-main">
                 <h3>{{ t('header.waysToPlayGames') }}</h3>
-                <div class="mega-way-buttons">
+                <div class="mega-way-buttons gs-stagger">
                 <NuxtLink to="/deck-compatibility" @click="closeStoreMenu"><span>{{ t('header.greatOnDeck') }}</span></NuxtLink>
                   <NuxtLink
                     v-for="item in [
@@ -477,7 +527,7 @@
                 </div>
               </div>
 
-              <div class="mega-link-column mega-ways-links">
+              <div class="mega-link-column mega-ways-links gs-stagger">
                 <NuxtLink
                   v-for="item in [
                     { key: 'header.localNetwork', href: '/games?tag=lan' },
@@ -496,22 +546,22 @@
 
             <!-- SPECIAL SECTIONS -->
             <div v-else-if="activeMenu === 'special'" class="mega-special">
-              <div class="mega-special-main">
+              <div class="mega-special-main gs-stagger">
                 <h3>{{ t('header.specialSelection') }}</h3>
-                <div class="mega-way-buttons">
-                  <NuxtLink to="/library" @click="closeStoreMenu"><span>{{ t('header.demos') }}</span></NuxtLink>
+                <div class="mega-way-buttons gs-stagger">
+                  <NuxtLink to="/demos" @click="closeStoreMenu"><span>{{ t('header.demos') }}</span></NuxtLink>
+                  <NuxtLink to="/early-access" @click="closeStoreMenu"><span>{{ t('header.earlyAccess') }}</span></NuxtLink>
                   <NuxtLink to="/games?tag=dlc" @click="closeStoreMenu"><span>{{ t('header.dlc') }}</span></NuxtLink>
-                  <NuxtLink to="/games" @click="closeStoreMenu"><span>{{ t('header.earlyAccess') }}</span></NuxtLink>
                   <NuxtLink to="/#discounts" @click="closeStoreMenu"><span>{{ t('header.saleEvents') }}</span></NuxtLink>
                 </div>
               </div>
 
-              <div class="mega-link-column">
+              <div class="mega-link-column gs-stagger">
                 <NuxtLink to="/seasonal-sales" @click="closeStoreMenu">{{ t('seasonalSales.title') }}</NuxtLink>
                 <NuxtLink to="/rewards" @click="closeStoreMenu">{{ t('header.gsRewards') }}</NuxtLink>
               </div>
 
-              <div class="mega-link-column">
+              <div class="mega-link-column gs-stagger">
                 <NuxtLink to="/games?platform=mac" @click="closeStoreMenu">macOS</NuxtLink>
                 <NuxtLink to="/games?platform=linux" @click="closeStoreMenu">Linux</NuxtLink>
               </div>
@@ -521,13 +571,55 @@
         </div>
       </Transition>
     </div>
+
+    <Teleport to="body">
+      <Transition name="nav-sheet-backdrop">
+        <div
+          v-if="mobileNavOpen"
+          class="mobile-nav-backdrop"
+          aria-hidden="true"
+          @click="closeMobileNav"
+        />
+      </Transition>
+      <Transition name="nav-sheet">
+        <div
+          v-if="mobileNavOpen"
+          id="mobile-store-menu"
+          ref="mobileNavPanel"
+          class="mobile-nav-sheet"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="t('header.menu')"
+          tabindex="-1"
+        >
+          <div class="mobile-nav-sheet__head">
+            <strong>{{ t('header.menu') }}</strong>
+            <button
+              type="button"
+              class="mobile-nav-sheet__close"
+              :aria-label="t('header.closeMenu')"
+              @click="closeMobileNav"
+            >
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+          <nav class="mobile-nav-links" :aria-label="t('header.menu')">
+            <NuxtLink to="/games" :class="{ active: route.path === '/games' || route.path.startsWith('/games/') }" @click="closeMobileNav">{{ t('header.store') }}</NuxtLink>
+            <NuxtLink to="/community" :class="{ active: route.path === '/community' }" @click="closeMobileNav">{{ t('header.community') }}</NuxtLink>
+            <NuxtLink to="/about" :class="{ active: route.path === '/about' }" @click="closeMobileNav">{{ t('header.about') }}</NuxtLink>
+            <NuxtLink to="/support" :class="{ active: route.path === '/support' }" @click="closeMobileNav">{{ t('header.support') }}</NuxtLink>
+          </nav>
+        </div>
+      </Transition>
+    </Teleport>
   </header>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import ComicBadge from '~/components/comic/ComicBadge.vue'
+import { useDialogFocus } from '~/composables/useDialogFocus'
 
 interface Genre {
   id: number
@@ -589,16 +681,72 @@ const storeGamePrice = (game: StoreGame) => {
 const searchQuery = ref('')
 const activeMenu = ref('')
 const activeUtilityMenu = ref('')
+const mobileNavOpen = ref(false)
+const mobileNavPanel = ref<HTMLElement | null>(null)
+const megaPanel = ref<HTMLElement | null>(null)
 // Menghubungkan header dengan pengaturan bahasa global.
 const { language: selectedLanguage, setLanguage, t } = useLanguage()
 const toast = useToast()
 const profilePath = computed(() => authStore.isAdmin ? '/admin' : '/profile')
 
+const closeMobileNav = () => {
+  mobileNavOpen.value = false
+}
+
+const handleMobileNavResize = () => {
+  if (mobileNavOpen.value && window.innerWidth > 600) closeMobileNav()
+}
+
+const toggleMobileNav = () => {
+  if (mobileNavOpen.value) {
+    closeMobileNav()
+    return
+  }
+  closeStoreMenu()
+  activeUtilityMenu.value = ''
+  closeSearch()
+  mobileNavOpen.value = true
+}
+
+useDialogFocus(mobileNavOpen, mobileNavPanel, closeMobileNav)
+
 const isStoreNavFloating = ref(false)
 const isStoreNavVisible = ref(true)
+const isStoreNavTransitioning = ref(false)
+const prefersReducedMotion = ref(false)
+let reducedMotionQuery: MediaQueryList | null = null
+let storeNavTransitionTimer: ReturnType<typeof setTimeout> | undefined
 let lastStoreNavScrollY = 0
 let storeNavScrollDirection = 0
 let storeNavScrollDistance = 0
+
+const onReducedMotionChange = () => {
+  prefersReducedMotion.value = reducedMotionQuery?.matches ?? false
+}
+
+const revealStoreNav = () => {
+  if (!isStoreNavFloating.value || isStoreNavVisible.value) return
+  isStoreNavVisible.value = true
+  beginStoreNavTransition()
+}
+
+const endStoreNavTransition = (event?: TransitionEvent) => {
+  if (event && (event.target !== event.currentTarget || !['transform', 'opacity'].includes(event.propertyName))) return
+  if (storeNavTransitionTimer) {
+    clearTimeout(storeNavTransitionTimer)
+    storeNavTransitionTimer = undefined
+  }
+  isStoreNavTransitioning.value = false
+}
+
+const beginStoreNavTransition = () => {
+  isStoreNavTransitioning.value = true
+  if (storeNavTransitionTimer) clearTimeout(storeNavTransitionTimer)
+  storeNavTransitionTimer = setTimeout(() => {
+    storeNavTransitionTimer = undefined
+    isStoreNavTransitioning.value = false
+  }, 450)
+}
 
 const getStoreNavHideThreshold = () => {
   const banner = document.querySelector<HTMLElement>('.publisher-banner-section')
@@ -609,9 +757,28 @@ const getStoreNavHideThreshold = () => {
 
   return window.scrollY + bannerRect.top + bannerRect.height / 2
 }
+const isHeaderInteractionActive = () => {
+  if (activeMenu.value || activeUtilityMenu.value || searchOpen.value || mobileNavOpen.value) return true
+  const active = document.activeElement
+  return active instanceof Element && !!active.closest('.steam-header')
+}
+
 const handleStoreNavScroll = () => {
   const currentY = window.scrollY
   const hideThreshold = getStoreNavHideThreshold()
+  const previousFloating = isStoreNavFloating.value
+  const previousVisible = isStoreNavVisible.value
+
+  if (prefersReducedMotion.value || isHeaderInteractionActive()) {
+    isStoreNavFloating.value = currentY >= 80
+    isStoreNavVisible.value = true
+    storeNavScrollDistance = 0
+    lastStoreNavScrollY = currentY
+    if (previousFloating !== isStoreNavFloating.value || previousVisible !== isStoreNavVisible.value) {
+      if (!prefersReducedMotion.value) beginStoreNavTransition()
+    }
+    return
+  }
 
   const scrollDelta = currentY - lastStoreNavScrollY
   const direction = scrollDelta > 0 ? 1 : scrollDelta < 0 ? -1 : 0
@@ -639,7 +806,43 @@ const handleStoreNavScroll = () => {
     }
   }
 
+  if (previousFloating !== isStoreNavFloating.value || previousVisible !== isStoreNavVisible.value) {
+    beginStoreNavTransition()
+  }
+
   lastStoreNavScrollY = currentY
+}
+
+const focusFirstInPanel = (panel: HTMLElement | null) => {
+  if (!import.meta.client || !panel) return
+  nextTick(() => {
+    const focusable = panel.querySelector<HTMLElement>('a[href], button:not([disabled])')
+    ;(focusable || panel)?.focus()
+  })
+}
+
+const onMenuKeydown = (event: KeyboardEvent, panel: HTMLElement | null) => {
+  if (!panel) return
+  const focusable = Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'))
+  if (!focusable.length) return
+
+  const current = document.activeElement as HTMLElement | null
+  const index = focusable.indexOf(current)
+
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    const delta = event.key === 'ArrowDown' ? 1 : -1
+    const nextIndex = index < 0
+      ? (event.key === 'ArrowDown' ? 0 : focusable.length - 1)
+      : (index + delta + focusable.length) % focusable.length
+    focusable[nextIndex]?.focus()
+  } else if (event.key === 'Home') {
+    event.preventDefault()
+    focusable[0]?.focus()
+  } else if (event.key === 'End') {
+    event.preventDefault()
+    focusable[focusable.length - 1]?.focus()
+  }
 }
 
 const accountInitials = computed(() => {
@@ -647,13 +850,55 @@ const accountInitials = computed(() => {
   return name.trim().slice(0, 2).toUpperCase()
 })
 
-const toggleMenu = (menu: string) => {
+const toggleMenu = async (menu: string) => {
+  activeUtilityMenu.value = ''
+  if (mobileNavOpen.value) closeMobileNav()
   activeMenu.value = activeMenu.value === menu ? '' : menu
+  if (activeMenu.value) {
+    await nextTick()
+    focusFirstInPanel(megaPanel.value)
+  }
 }
 
 const closeStoreMenu = () => {
   activeMenu.value = ''
   showAllTags.value = false
+}
+
+const closeStoreMenuAndFocus = () => {
+  if (!activeMenu.value) return
+  const menu = activeMenu.value
+  activeMenu.value = ''
+  showAllTags.value = false
+  document.querySelector<HTMLElement>(`[data-menu-trigger="${menu}"]`)?.focus()
+}
+
+const closeUtilityMenuAndFocus = () => {
+  if (!activeUtilityMenu.value) return
+  const menu = activeUtilityMenu.value === 'account-language' ? 'account' : activeUtilityMenu.value
+  activeUtilityMenu.value = ''
+  document.querySelector<HTMLElement>(`[data-utility-trigger="${menu}"]`)?.focus()
+}
+
+const handleEscape = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape') return
+  // useDialogFocus menangani Escape + focus trap saat bottom sheet mobile terbuka.
+  if (mobileNavOpen.value) return
+  if (activeMenu.value) {
+    event.preventDefault()
+    closeStoreMenuAndFocus()
+    return
+  }
+  if (activeUtilityMenu.value) {
+    event.preventDefault()
+    closeUtilityMenuAndFocus()
+    return
+  }
+  if (searchOpen.value) {
+    event.preventDefault()
+    closeSearch()
+    searchBoxRef.value?.querySelector<HTMLInputElement>('input')?.focus()
+  }
 }
 
 const handleStoreMenuOutsideClick = (event: MouseEvent) => {
@@ -668,6 +913,16 @@ const handleStoreMenuOutsideClick = (event: MouseEvent) => {
   }
 }
 
+const handleUtilityMenuOutsideClick = (event: MouseEvent) => {
+  if (!activeUtilityMenu.value) return
+  const target = event.target as Node
+  const dropdowns = document.querySelectorAll('.utility-dropdown, .profile-dropdown')
+  for (const dropdown of dropdowns) {
+    if (dropdown.contains(target)) return
+  }
+  activeUtilityMenu.value = ''
+}
+
 // --- Homepage search autocomplete (Stage H) ---
 // Sumber data: katalog publik yang sudah ada (/games, hanya game published).
 // Fokus/input kosong memakai cache game populer yang sudah dimuat header;
@@ -680,6 +935,9 @@ const searchError = ref(false)
 const searchResults = ref<StoreGame[]>([])
 const highlightedIndex = ref(-1)
 let searchTimer: ReturnType<typeof setTimeout> | undefined
+let searchEscapeGuard = false
+let searchEscapeValue = ''
+let searchEscapeGuardTimer: ReturnType<typeof setTimeout> | undefined
 let searchSeq = 0
 
 const trimmedQuery = computed(() => searchQuery.value.trim())
@@ -732,7 +990,13 @@ function openSearch() {
   }
 }
 
-function onSearchInput() {
+function onSearchInput(event?: Event) {
+  if (searchEscapeGuard && !searchQuery.value) {
+    searchQuery.value = searchEscapeValue
+    const input = event?.target as HTMLInputElement | null
+    if (input && input.value !== searchEscapeValue) input.value = searchEscapeValue
+    return
+  }
   searchOpen.value = true
   highlightedIndex.value = -1
   if (searchTimer) clearTimeout(searchTimer)
@@ -758,6 +1022,15 @@ function onSearchKeydown(event: KeyboardEvent) {
       Math.max(0, highlightedIndex.value + delta)
     )
   } else if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    searchEscapeValue = searchQuery.value
+    searchEscapeGuard = true
+    if (searchEscapeGuardTimer) clearTimeout(searchEscapeGuardTimer)
+    searchEscapeGuardTimer = setTimeout(() => {
+      searchEscapeGuard = false
+      searchEscapeGuardTimer = undefined
+    }, 0)
     closeSearch()
   }
 }
@@ -773,30 +1046,54 @@ function submitSearch() {
   searchStore()
 }
 
-watch(() => route.fullPath, closeSearch)
+watch(() => route.fullPath, () => {
+  closeSearch()
+  closeStoreMenu()
+  activeUtilityMenu.value = ''
+  if (mobileNavOpen.value) closeMobileNav()
+})
 const searchStore = () => {
   const q = searchQuery.value.trim()
   navigateTo(q ? { path: '/games', query: { q } } : '/games')
   activeMenu.value = ''
 }
 
-const toggleUtilityMenu = (menu: string) => {
-  activeUtilityMenu.value =
-    activeUtilityMenu.value === menu ? '' : menu
+const toggleUtilityMenu = async (menu: string) => {
+  activeMenu.value = ''
+  if (mobileNavOpen.value) closeMobileNav()
+  activeUtilityMenu.value = activeUtilityMenu.value === menu ? '' : menu
+  if (activeUtilityMenu.value) {
+    await nextTick()
+    const panel = document.getElementById(
+      menu === 'account-language' ? 'utility-account' : `utility-${menu}`
+    )
+    focusFirstInPanel(panel)
+  }
 }
 
 const chooseLanguage = (language: string) => {
+  const menu = activeUtilityMenu.value === 'account-language' ? 'account' : activeUtilityMenu.value
   setLanguage(language)
   activeUtilityMenu.value = ''
+  if (menu) {
+    document.querySelector<HTMLElement>(`[data-utility-trigger="${menu}"]`)?.focus()
+  }
 }
 
 onMounted(async () => {
+  reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  prefersReducedMotion.value = reducedMotionQuery.matches
+  reducedMotionQuery.addEventListener('change', onReducedMotionChange)
+
   lastStoreNavScrollY = window.scrollY
   isStoreNavFloating.value = window.scrollY >= 80
   isStoreNavVisible.value = true
 
   window.addEventListener('scroll', handleStoreNavScroll, { passive: true })
+  window.addEventListener('resize', handleMobileNavResize)
   document.addEventListener('click', handleStoreMenuOutsideClick)
+  document.addEventListener('click', handleUtilityMenuOutsideClick)
+  document.addEventListener('keydown', handleEscape)
 
   try {
     const response = await apiFetch<GenreResponse>('/genres')
@@ -817,8 +1114,17 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', handleStoreNavScroll)
+  window.removeEventListener('resize', handleMobileNavResize)
   document.removeEventListener('click', handleStoreMenuOutsideClick)
+  document.removeEventListener('click', handleUtilityMenuOutsideClick)
+  document.removeEventListener('keydown', handleEscape)
+  if (reducedMotionQuery) {
+    reducedMotionQuery.removeEventListener('change', onReducedMotionChange)
+    reducedMotionQuery = null
+  }
   if (searchTimer) clearTimeout(searchTimer)
+  if (searchEscapeGuardTimer) clearTimeout(searchEscapeGuardTimer)
+  if (storeNavTransitionTimer) clearTimeout(storeNavTransitionTimer)
   searchSeq++
 })
 </script>
@@ -854,7 +1160,9 @@ onBeforeUnmount(() => {
 
 .steam-header {
   position: relative;
-  z-index: 100;
+  /* Sejumlah halaman memberi z-index pada anak langsungnya; header harus tetap
+     berada di atas konten agar dropdown profil/utilitas tidak tertutup. */
+  z-index: 100 !important;
   color: var(--gs-color-text-on-accent);
   font-family: Arial, Helvetica, sans-serif;
   max-width: 100%;
@@ -1000,6 +1308,10 @@ onBeforeUnmount(() => {
   transition:
     transform 0.38s cubic-bezier(0.22, 0.61, 0.36, 1),
     opacity 0.28s ease;
+  will-change: auto;
+}
+
+.store-nav-wrap.is-transitioning {
   will-change: transform, opacity;
 }
 
@@ -1382,8 +1694,9 @@ onBeforeUnmount(() => {
   isolation: isolate;
   color: var(--gs-color-text);
   background: var(--gs-color-surface-raised);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  /* Backdrop blur dihapus: panel memakai background solid opaque sehingga
+     blur di belakang panel tidak terlihat, tetapi tetap membebani kompositor.
+     Blur dekoratif tetap di ::before. */
   border: 1.5px solid var(--gs-color-text-on-accent);
   border-top: 2px solid var(--gs-color-accent);
   box-shadow: 0 12px 28px rgba(18, 18, 18, 0.18);
@@ -1413,13 +1726,13 @@ onBeforeUnmount(() => {
 
 .mega-fade-enter-active,
 .mega-fade-leave-active {
-  transition: opacity 0.24s ease;
+  transition: opacity 180ms ease, transform 220ms var(--gs-ease);
 }
 
 .mega-fade-enter-from,
 .mega-fade-leave-to {
   opacity: 0;
-  
+  transform: translateY(-4px);
 }
 
 .mega-panel h3 {
@@ -2015,6 +2328,18 @@ onBeforeUnmount(() => {
   .store-search {
     min-width: 150px;
   }
+
+  /* Di mobile utility-actions menjadi baris penuh; dropdown item kiri
+     (Masuk/Notifikasi) harus menempel kiri agar tidak keluar viewport. */
+  .utility-actions > .utility-dropdown:first-child .utility-menu {
+    right: auto;
+    left: 0;
+    max-width: calc(100vw - 32px);
+  }
+
+  .utility-actions .utility-menu {
+    max-width: calc(100vw - 32px);
+  }
 }
 
 /* ACCOUNT MENU */
@@ -2418,6 +2743,16 @@ onBeforeUnmount(() => {
   background: var(--gs-color-accent);
 }
 
+.header-pop-enter-active,
+.header-pop-leave-active {
+  transition: opacity 140ms ease, transform 140ms var(--gs-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.header-pop-enter-from,
+.header-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
 @media (max-width: 850px) {
   .store-nav {
     flex-wrap: wrap;
@@ -2430,16 +2765,275 @@ onBeforeUnmount(() => {
   }
 }
 
+.mega-panel a:focus-visible,
+.utility-menu a:focus-visible,
+.profile-menu a:focus-visible,
+.profile-menu button:focus-visible,
+.nav-item:focus-visible,
+.profile-trigger:focus-visible,
+.utility-button:focus-visible,
+.guest-signin:focus-visible,
+.search-retry:focus-visible,
+.search-view-all:focus-visible {
+  outline: 2px solid var(--gs-color-accent-hover);
+  outline-offset: 2px;
+}
+
+.nav-hamburger {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 1.5px solid rgba(242, 232, 213, 0.65);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gs-color-text-on-accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.nav-hamburger:hover {
+  border-color: var(--gs-color-secondary);
+  background: rgba(242, 232, 213, 0.08);
+}
+
+.nav-hamburger:focus-visible {
+  outline: 2px solid var(--gs-color-text-on-accent);
+  outline-offset: 2px;
+}
+
+.nav-hamburger-bar {
+  display: block;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gs-color-text-on-accent);
+  transition: transform 220ms var(--gs-ease), opacity 160ms ease;
+}
+
+.nav-hamburger[aria-expanded="true"] .nav-hamburger-bar:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.nav-hamburger[aria-expanded="true"] .nav-hamburger-bar:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0.4);
+}
+
+.nav-hamburger[aria-expanded="true"] .nav-hamburger-bar:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+.mobile-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  /* Di bawah header (z-index 100) agar tombol X pada top bar tetap bisa diklik;
+     konten halaman tetap tertutup dan gelap. Sheet sendiri di atas segalanya. */
+  z-index: 90;
+  background: rgba(42, 43, 46, 0.55);
+}
+
+.mobile-nav-sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1401;
+  max-height: min(80vh, 520px);
+  overflow-y: auto;
+  padding: 0.9rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
+  border-top: 3px solid var(--gs-color-accent);
+  border-radius: 18px 18px 0 0;
+  background: var(--gs-color-surface-raised);
+  box-shadow: 0 -12px 32px rgba(18, 18, 18, 0.28);
+  color: var(--gs-color-text);
+  outline: none;
+}
+
+.mobile-nav-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.45rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--gs-color-border);
+  color: var(--gs-color-text-muted);
+  font-family: var(--gs-font-heading);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mobile-nav-sheet__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--gs-color-border);
+  border-radius: 999px;
+  background: var(--gs-color-surface);
+  color: var(--gs-color-text);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 160ms var(--gs-ease-spring), background-color 160ms ease, color 160ms ease;
+}
+
+.mobile-nav-sheet__close:hover {
+  background: var(--gs-color-accent);
+  color: var(--gs-color-text-on-accent);
+  transform: scale(1.04);
+}
+
+.mobile-nav-sheet__close:focus-visible {
+  outline: 2px solid var(--gs-color-focus);
+  outline-offset: 2px;
+}
+
+.mobile-nav-links {
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-nav-links a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--gs-color-border);
+  border-left: 4px solid transparent;
+  color: var(--gs-color-text);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.mobile-nav-links a:last-child {
+  border-bottom: 0;
+}
+
+.mobile-nav-links a:hover {
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-accent);
+}
+
+.mobile-nav-links a.active {
+  border-left-color: var(--gs-color-accent);
+  color: var(--gs-color-accent);
+}
+
+.mobile-nav-links a:focus-visible {
+  outline: 2px solid var(--gs-color-focus);
+  outline-offset: -2px;
+}
+
+.nav-sheet-enter-active,
+.nav-sheet-leave-active {
+  transition: transform 260ms var(--gs-ease), opacity 200ms ease;
+}
+
+.nav-sheet-enter-from,
+.nav-sheet-leave-to {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+.nav-sheet-backdrop-enter-active,
+.nav-sheet-backdrop-leave-active {
+  transition: opacity 200ms ease;
+}
+
+.nav-sheet-backdrop-enter-from,
+.nav-sheet-backdrop-leave-to {
+  opacity: 0;
+}
+
+@media (max-width: 600px) {
+  .nav-hamburger {
+    display: inline-flex;
+  }
+
+  .main-nav {
+    display: none;
+  }
+
+  .steam-header.mobile-nav-open .store-nav-wrap {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .mega-fade-enter-active,
+  .mega-fade-leave-active {
+    transition: none;
+  }
+
+  .mega-fade-enter-from,
+  .mega-fade-leave-to {
+    transform: none;
+  }
+
   .search-dropdown-enter-active,
   .search-dropdown-leave-active,
   .search-result,
-  .search-result-cover img {
+  .search-result-cover img,
+  .header-pop-enter-active,
+  .header-pop-leave-active {
     transition: none;
   }
 
   .search-result:hover .search-result-cover img,
   .search-result.active .search-result-cover img {
+    transform: none;
+  }
+
+  .header-pop-enter-from,
+  .header-pop-leave-to {
+    transform: none;
+  }
+
+  .store-nav-wrap,
+  .store-nav-wrap.is-transitioning,
+  .nav-hamburger,
+  .nav-hamburger-bar,
+  .mobile-nav-sheet__close,
+  .mobile-nav-links a,
+  .nav-sheet-enter-active,
+  .nav-sheet-leave-active,
+  .nav-sheet-backdrop-enter-active,
+  .nav-sheet-backdrop-leave-active {
+    transition: none;
+  }
+
+  .nav-sheet-enter-from,
+  .nav-sheet-leave-to {
+    transform: none;
+  }
+
+  .nav-item:hover,
+  .main-nav a:hover,
+  .brand:hover,
+  .guest-signin:hover,
+  .game-cart-link:hover,
+  .mega-link-column a:hover,
+  .mega-left-links a:hover,
+  .mega-recommendation-links a:hover,
+  .mega-ways-links a:hover,
+  .mobile-nav-sheet__close:hover {
     transform: none;
   }
 }

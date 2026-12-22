@@ -75,14 +75,14 @@
       </section>
     </main>
 
-    <div v-if="detail" class="modal-overlay" @click.self="detail = null">
-        <section class="modal" role="dialog" aria-modal="true" :aria-label="t('refund.adminTitle')">
+    <div v-if="detail" class="modal-overlay" @click.self="closeDetail">
+        <section ref="detailDialog" class="modal" role="dialog" aria-modal="true" :aria-label="t('refund.adminTitle')">
           <div class="modal-head">
             <div>
               <h2>{{ detail.game_name }}</h2>
               <p class="muted">{{ detail.invoice_number }} · {{ refundStatusLabel(detail.status) }}</p>
             </div>
-            <ComicButton variant="cream" size="sm" @click="detail = null">{{ t('profile.cancel') }}</ComicButton>
+            <ComicButton variant="cream" size="sm" @click="closeDetail">{{ t('profile.cancel') }}</ComicButton>
           </div>
 
           <p v-if="detailLoading" class="state">{{ t('genres.loading') }}</p>
@@ -163,6 +163,7 @@
 import { useAuthStore } from '~/stores/auth'
 import ComicButton from '~/components/comic/ComicButton.vue'
 import { useFormat } from '~/composables/useFormat'
+import { useDialogFocus } from '~/composables/useDialogFocus'
 
 const authStore = useAuthStore()
 const { apiFetch } = useApi()
@@ -181,6 +182,12 @@ const txStatusFilter = ref('')
 const query = ref('')
 
 const detail = ref<any>(null)
+const detailDialog = ref<HTMLElement | null>(null)
+const detailOpen = computed(() => Boolean(detail.value))
+const closeDetail = () => {
+  detail.value = null
+}
+useDialogFocus(detailOpen, detailDialog, closeDetail)
 const statusHistory = ref<any[]>([])
 const detailLoading = ref(false)
 const acting = ref(false)

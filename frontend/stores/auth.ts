@@ -1,6 +1,4 @@
-﻿import { defineStore } from 'pinia'
-
-export interface User {
+﻿export interface User {
   id: number
   name: string
   display_name: string
@@ -19,27 +17,11 @@ interface ProfileUpdate {
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  const { apiFetch } = useApi()
+  const { apiFetch, ensureCsrfToken } = useApi()
 
-  const tokenCookie = useCookie<string | null>('duka_token', {
-    maxAge: 60 * 60 * 24 * 7,
-    sameSite: 'lax'
-  })
-
-  const userCookie = useCookie<User | null>('duka_user', {
-    maxAge: 60 * 60 * 24 * 7,
-    sameSite: 'lax'
-  })
-
-  const legacyTokenCookie = useCookie<string | null>('shopee_token', {
-    maxAge: 60 * 60 * 24 * 7,
-    sameSite: 'lax'
-  })
-
-  const legacyUserCookie = useCookie<User | null>('shopee_user', {
-    maxAge: 60 * 60 * 24 * 7,
-    sameSite: 'lax'
-  })
+  const user = ref<User | null>(null)
+  const initialized = ref(false)
+  const loading = ref(false)
 
   const normalizeUser = (data: any): User => ({
     ...data,
@@ -49,34 +31,22 @@ export const useAuthStore = defineStore('auth', () => {
     address: data.address || ''
   })
 
-  const token = ref<string | null>(
-    tokenCookie.value || legacyTokenCookie.value || null
-  )
-
-  const initialUser = userCookie.value || legacyUserCookie.value
-  const user = ref<User | null>(
-    initialUser ? normalizeUser(initialUser) : null
-  )
-
-  const loading = ref(false)
-
-  const isAuthenticated = computed(() => !!token.value)
+  const isAuthenticated = computed(() => !!user.value)
   const isAdmin = computed(() => user.value?.role === 'admin')
+  // Identitas sesi untuk store lain (token sesi kini HttpOnly, tidak dapat dibaca JS).
+  const sessionKey = computed(() => user.value?.id ?? null)
 
-  const saveUser = (newUser: any) => {
-    const normalized = normalizeUser(newUser)
-
-    user.value = normalized
-    userCookie.value = normalized
-    legacyUserCookie.value = normalized
+  // Cookie auth lama (JS-readable) tidak dipakai lagi; bersihkan bila masih ada.
+  const clearLegacyCookies = () => {
+    if (!import.meta.client) return
+    const expired = 'expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax'
+    for (const name of ['duka_token', 'duka_user', 'shopee_token', 'shopee_user']) {
+      document.cookie = `${name}=; ${expired}`
+    }
   }
 
-  const setAuth = (newToken: string, newUser: User) => {
-    token.value = newToken
-    tokenCookie.value = newToken
-    legacyTokenCookie.value = newToken
-
-    saveUser(newUser)
+  const setUser = (newUser: any) => {
+    user.value = newUser ? normalizeUser(newUser) : null
   }
 
   const login = async (credentials: {
@@ -91,7 +61,9 @@ export const useAuthStore = defineStore('auth', () => {
         body: credentials
       })
 
-      setAuth(res.token, res.user)
+      setUser(res.user)
+      initialized.value = true
+      await ensureCsrfToken(true)
 
       return {
         success: true,
@@ -124,7 +96,9 @@ export const useAuthStore = defineStore('auth', () => {
         body: data
       })
 
-      setAuth(res.token, res.user)
+      setUser(res.user)
+      initialized.value = true
+      await ensureCsrfToken(true)
 
       return {
         success: true,
@@ -151,7 +125,7 @@ export const useAuthStore = defineStore('auth', () => {
       })
 
       if (res?.user) {
-        saveUser(res.user)
+        setUser(res.user)
       }
 
       return {
@@ -169,38 +143,39 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  const logout = (redirectTo = '/') => {
-    token.value = null
-    user.value = null
+  const logout = async (redirectTo = '/') => {
+    try {
+      await apiFetch('/auth/logout', { method: 'POST' })
+    } catch {
+      // Abaikan gagal API logout; state klien tetap dibersihkan.
+    }
 
-    tokenCookie.value = null
-    userCookie.value = null
-    legacyTokenCookie.value = null
-    legacyUserCookie.value = null
+    user.value = null
+    initialized.value = true
+    clearLegacyCookies()
 
     return navigateTo(redirectTo)
   }
 
   const fetchMe = async () => {
-    if (!token.value) return
-
     try {
+      if (import.meta.client) clearLegacyCookies()
       const res: any = await apiFetch('/auth/me')
-
-      if (res?.user) {
-        saveUser(res.user)
-      }
+      setUser(res?.user || null)
     } catch {
-      logout()
+      setUser(null)
+    } finally {
+      initialized.value = true
     }
   }
 
   return {
-    token,
     user,
+    initialized,
     loading,
     isAuthenticated,
     isAdmin,
+    sessionKey,
     login,
     register,
     updateProfile,

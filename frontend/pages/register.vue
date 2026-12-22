@@ -26,29 +26,34 @@
 
       <!-- Right Register Card -->
       <div class="relative bg-gs-surface-raised p-8 w-full max-w-md border-[3px] border-gs-text shadow-[10px_10px_0_var(--gs-color-text)] before:content-[quote( )] before:absolute before:top-2 before:right-2 before:w-3 before:h-3 before:bg-gs-accent before:border before:border-gs-text">
-        <h2 class="text-2xl font-black text-gs-text mb-5 uppercase border-b-[3px] border-gs-accent pb-3 tracking-tight">{{ t('register.title') }}</h2>
+        <h1 style="font-family: var(--gs-font-heading)" class="text-2xl font-black text-gs-text mb-5 uppercase border-b-[3px] border-gs-accent pb-3 tracking-tight">{{ t('register.title') }}</h1>
 
-        <div v-if="errorMessage" class="mb-4 p-3 bg-gs-background border border-gs-accent border-l-4 text-gs-danger text-xs">
+        <div v-if="errorMessage" class="mb-4 p-3 bg-gs-background border border-gs-accent border-l-4 text-gs-danger text-xs" role="alert" aria-live="polite">
           {{ errorMessage }}
         </div>
 
         <form @submit.prevent="handleRegister" class="space-y-3.5 text-xs">
           <div>
-            <label class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.fullName') }}</label>
+            <label for="register-name" class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.fullName') }}</label>
             <input
+              id="register-name"
               v-model="name"
               type="text"
+              autocomplete="name"
               required
+              maxlength="100"
               :placeholder="t('register.fullNamePlaceholder')"
               class="w-full px-3.5 py-2.5 border-2 border-gs-text rounded-none bg-gs-surface text-gs-text focus:outline-none focus:border-gs-accent focus:ring-2 focus:ring-gs-accent focus:bg-gs-surface-raised text-sm transition-all"
             />
           </div>
 
           <div>
-            <label class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.email') }}</label>
+            <label for="register-email" class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.email') }}</label>
             <input
+              id="register-email"
               v-model="email"
               type="email"
+              autocomplete="email"
               required
               :placeholder="t('register.emailPlaceholder')"
               class="w-full px-3.5 py-2.5 border-2 border-gs-text rounded-none bg-gs-surface text-gs-text focus:outline-none focus:border-gs-accent focus:ring-2 focus:ring-gs-accent focus:bg-gs-surface-raised text-sm transition-all"
@@ -56,45 +61,56 @@
           </div>
 
           <div>
-            <label class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.phone') }}</label>
+            <label for="register-phone" class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.phone') }}</label>
             <input
+              id="register-phone"
               v-model="phone"
               type="tel"
               inputmode="numeric"
-              maxlength="20"
+              autocomplete="tel"
+              maxlength="13"
               :placeholder="t('register.phonePlaceholder')"
-              @input="phone = phone.replace(/[^0-9]/g, '').slice(0, 20)"
+              @input="phone = phone.replace(/[^0-9]/g, '').slice(0, 13)"
               class="w-full px-3.5 py-2.5 border-2 border-gs-text rounded-none bg-gs-surface text-gs-text focus:outline-none focus:border-gs-accent focus:ring-2 focus:ring-gs-accent focus:bg-gs-surface-raised text-sm transition-all"
             />
           </div>
 
           <div>
-            <label class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.address') }}</label>
+            <label for="register-address" class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.address') }}</label>
             <input
+              id="register-address"
               v-model="address"
               type="text"
+              autocomplete="street-address"
+              maxlength="1000"
               :placeholder="t('register.addressPlaceholder')"
               class="w-full px-3.5 py-2.5 border-2 border-gs-text rounded-none bg-gs-surface text-gs-text focus:outline-none focus:border-gs-accent focus:ring-2 focus:ring-gs-accent focus:bg-gs-surface-raised text-sm transition-all"
             />
           </div>
 
           <div>
-            <label class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.password') }}</label>
+            <label for="register-password" class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.password') }}</label>
             <input
+              id="register-password"
               v-model="password"
               type="password"
               required
+              minlength="8"
+              autocomplete="new-password"
               :placeholder="t('register.passwordPlaceholder')"
               class="w-full px-3.5 py-2.5 border-2 border-gs-text rounded-none bg-gs-surface text-gs-text focus:outline-none focus:border-gs-accent focus:ring-2 focus:ring-gs-accent focus:bg-gs-surface-raised text-sm transition-all"
             />
           </div>
 
           <div>
-            <label class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.confirmPassword') }}</label>
+            <label for="register-confirm-password" class="block text-gs-text font-black mb-1 uppercase tracking-wide">{{ t('register.confirmPassword') }}</label>
             <input
+              id="register-confirm-password"
               v-model="confirmPassword"
               type="password"
               required
+              minlength="8"
+              autocomplete="new-password"
               :placeholder="t('register.confirmPasswordPlaceholder')"
               class="w-full px-3.5 py-2.5 border-2 border-gs-text rounded-none bg-gs-surface text-gs-text focus:outline-none focus:border-gs-accent focus:ring-2 focus:ring-gs-accent focus:bg-gs-surface-raised text-sm transition-all"
             />
@@ -144,6 +160,30 @@ const loading = ref(false)
 const errorMessage = ref('')
 
 const handleRegister = async () => {
+  const trimmedName = name.value.trim()
+  const trimmedPhone = phone.value.trim()
+  const trimmedAddress = address.value.trim()
+
+  if (!trimmedName) {
+    errorMessage.value = t('register.nameRequired')
+    return
+  }
+  if (trimmedName.length > 100) {
+    errorMessage.value = t('validation.nameTooLong')
+    return
+  }
+  if (trimmedPhone && !/^\d{12,13}$/.test(trimmedPhone)) {
+    errorMessage.value = t('validation.phone')
+    return
+  }
+  if (trimmedAddress.length > 1000) {
+    errorMessage.value = t('validation.addressTooLong')
+    return
+  }
+  if (password.value.length < 8) {
+    errorMessage.value = t('register.passwordTooShort')
+    return
+  }
   if (password.value !== confirmPassword.value) {
     errorMessage.value = t('register.passwordMismatch')
     return
@@ -153,11 +193,11 @@ const handleRegister = async () => {
   errorMessage.value = ''
 
   const res = await authStore.register({
-    name: name.value,
-    email: email.value,
+    name: trimmedName,
+    email: email.value.trim(),
     password: password.value,
-    phone: phone.value,
-    address: address.value
+    phone: trimmedPhone,
+    address: trimmedAddress
   })
 
   loading.value = false

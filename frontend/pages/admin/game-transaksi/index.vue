@@ -110,8 +110,8 @@
       </section>
     </main>
 
-    <div v-if="activeOrder" class="modal-overlay" @click.self="activeOrder = null">
-      <section class="modal">
+    <div v-if="activeOrder" class="modal-overlay" @click.self="closeActiveOrder">
+      <section ref="activeOrderDialog" class="modal" role="dialog" aria-modal="true" :aria-label="t('adminOrders.updateTitle')">
         <h2>{{ t('adminOrders.updateTitle') }}</h2>
         <p class="invoice">{{ activeOrder.invoice_number }}</p>
 
@@ -133,7 +133,7 @@
         </template>
 
         <div class="modal-actions">
-          <ComicButton variant="cream" @click="activeOrder = null">{{ t('profile.cancel') }}</ComicButton>
+          <ComicButton variant="cream" @click="closeActiveOrder">{{ t('profile.cancel') }}</ComicButton>
           <ComicButton variant="primary" :disabled="saving" @click="saveStatus">
             {{ saving ? t('common.saving') : t('adminOrders.save') }}
           </ComicButton>
@@ -142,7 +142,7 @@
     </div>
 
     <div v-if="proofOrder" class="modal-overlay" @click.self="closeProof">
-      <section class="modal proof-modal" role="dialog" aria-modal="true" :aria-label="t('payment.proofTitle')">
+      <section ref="proofDialog" class="modal proof-modal" role="dialog" aria-modal="true" :aria-label="t('payment.proofTitle')">
         <div class="proof-head">
           <h2>{{ t('payment.proofTitle') }}</h2>
           <ComicButton variant="cream" size="sm" @click="closeProof">{{ t('profile.cancel') }}</ComicButton>
@@ -211,6 +211,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import { useFormat } from '~/composables/useFormat'
+import { useDialogFocus } from '~/composables/useDialogFocus'
 import ComicButton from '~/components/comic/ComicButton.vue'
 
 const authStore = useAuthStore()
@@ -235,6 +236,12 @@ const statusLabel = (status: string) => {
 const orders = ref<any[]>([])
 const selectedStatus = ref('all')
 const activeOrder = ref<any>(null)
+const activeOrderDialog = ref<HTMLElement | null>(null)
+const activeOrderOpen = computed(() => Boolean(activeOrder.value))
+const closeActiveOrder = () => {
+  activeOrder.value = null
+}
+useDialogFocus(activeOrderOpen, activeOrderDialog, closeActiveOrder)
 const newStatus = ref('pending')
 const saving = ref(false)
 
@@ -286,7 +293,7 @@ const saveStatus = async () => {
       body: { status: newStatus.value, reason: statusReason.value.trim() }
     })
 
-    activeOrder.value = null
+    closeActiveOrder()
     await fetchOrders()
     toast.success(t('adminOrders.updated'), t('admin.gameOrders'))
   } catch (err: any) {
@@ -298,6 +305,8 @@ const saveStatus = async () => {
 
 // Stage J — payment proof viewer (metadata + zoom + approve/reject beralasan)
 const proofOrder = ref<any>(null)
+const proofDialog = ref<HTMLElement | null>(null)
+const proofOpen = computed(() => Boolean(proofOrder.value))
 const proofMeta = ref<any>(null)
 const proofImageUrl = ref('')
 const proofLoading = ref(false)
@@ -315,6 +324,8 @@ const closeProof = () => {
   proofRejectReason.value = ''
   proofConfirm.value = null
 }
+
+useDialogFocus(proofOpen, proofDialog, closeProof)
 
 const openProof = async (order: any) => {
   proofOrder.value = order

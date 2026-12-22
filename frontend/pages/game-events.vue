@@ -2,7 +2,9 @@
   <div class="gs-light min-h-screen font-sans text-[var(--gs-color-text)]">
     <TheHeader />
 
+    <main>
     <SectionHeading
+      :level="1"
       :title="t('gameEvents.title')"
       :subtitle="t('gameEvents.subtitle')"
       class="mb-8"
@@ -122,6 +124,7 @@
         </template>
       </HalftoneCard>
     </div>
+    </main>
   </div>
 </template>
 

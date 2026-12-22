@@ -1,9 +1,14 @@
 <template>
-  <aside class="gs-sidebar w-64 min-h-screen flex flex-col justify-between flex-shrink-0 bg-[var(--gs-color-surface-raised)] text-[var(--gs-color-text)] border-r border-[var(--gs-color-border)]" :class="{ expanded }" @keydown.esc="expanded = false">
-    <button class="gs-menu-toggle" type="button" :aria-expanded="expanded" @click="expanded = !expanded">
-      <span>[GS] {{ t('admin.controlPanel') }}</span><span aria-hidden="true">{{ expanded ? '×' : '☰' }}</span>
+  <aside class="gs-sidebar w-64 min-h-screen flex flex-col justify-between flex-shrink-0 bg-[var(--gs-color-surface-raised)] text-[var(--gs-color-text)] border-r border-[var(--gs-color-border)]" :class="{ expanded }" @keydown.esc="collapseSidebar">
+    <button ref="toggleButton" class="gs-menu-toggle" type="button" :aria-expanded="expanded" aria-controls="admin-sidebar-panel" @click="expanded = !expanded">
+      <span>[GS] {{ t('admin.controlPanel') }}</span>
+      <span class="gs-hamburger" aria-hidden="true">
+        <span class="gs-hamburger-bar"></span>
+        <span class="gs-hamburger-bar"></span>
+        <span class="gs-hamburger-bar"></span>
+      </span>
     </button>
-    <div>
+    <div id="admin-sidebar-panel">
       <div class="px-5 py-6 bg-[var(--gs-color-surface-raised)] border-b-[4px] border-[var(--gs-color-secondary)] shadow-[0_5px_0_var(--gs-color-accent)]">
         <div class="flex items-center gap-3">
           <div>
@@ -207,6 +212,15 @@ const { t } = useLanguage()
 
 const authStore = useAuthStore()
 const expanded = ref(false)
+const toggleButton = ref<HTMLElement | null>(null)
+
+const collapseSidebar = () => {
+  if (!expanded.value) return
+  expanded.value = false
+  if (import.meta.client && window.matchMedia('(max-width: 960px)').matches) {
+    toggleButton.value?.focus()
+  }
+}
 
 const logout = () => {
   authStore.logout('/admin/login')
@@ -215,8 +229,87 @@ const logout = () => {
 
 <style scoped>
 .gs-sidebar :focus-visible { outline: 2px solid var(--gs-color-focus); outline-offset: 2px; }
-.gs-menu-toggle { display: none; }
+.gs-menu-toggle { display: none; width: 100%; border: 0; cursor: pointer; font: inherit; text-align: left; }
 .gs-sidebar nav { font-size: 13px; }
+.gs-sidebar.expanded > div:first-of-type { animation: sidebar-panel-in 260ms var(--gs-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)); }
+
+@keyframes sidebar-panel-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Hamburger to X animation (mobile sidebar toggle). Pure transform/opacity,
+   no layout change. Reduced-motion disables the morph. */
+.gs-hamburger {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 22px;
+  height: 16px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.gs-hamburger-bar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  background: currentColor;
+  border-radius: 2px;
+  transform-origin: center;
+  transition:
+    transform 180ms var(--gs-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    opacity 180ms var(--gs-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.gs-hamburger-bar:nth-child(1) { transform: translateY(0); }
+.gs-hamburger-bar:nth-child(2) { transform: translateY(0); opacity: 1; }
+.gs-hamburger-bar:nth-child(3) { transform: translateY(0); }
+.gs-menu-toggle[aria-expanded="true"] .gs-hamburger-bar:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+.gs-menu-toggle[aria-expanded="true"] .gs-hamburger-bar:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.gs-menu-toggle[aria-expanded="true"] .gs-hamburger-bar:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-hamburger-bar { transition: none; }
+  .gs-menu-toggle[aria-expanded="true"] .gs-hamburger-bar:nth-child(1) { transform: none; }
+  .gs-menu-toggle[aria-expanded="true"] .gs-hamburger-bar:nth-child(2) { opacity: 1; transform: none; }
+  .gs-menu-toggle[aria-expanded="true"] .gs-hamburger-bar:nth-child(3) { transform: none; }
+  .gs-sidebar.expanded > div:first-of-type { animation: none; }
+}
+
+/* Side rail marker: active indicator on the current admin nav link. */
+.gs-sidebar nav .is-active,
+.gs-sidebar nav .router-link-active,
+.gs-sidebar nav a[aria-current="page"] {
+  position: relative;
+}
+.gs-sidebar nav .is-active::before,
+.gs-sidebar nav .router-link-active::before,
+.gs-sidebar nav a[aria-current="page"]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--gs-color-text-on-accent);
+  border-radius: 0 2px 2px 0;
+  transform: scaleY(1);
+  transform-origin: center;
+  transition: transform 180ms var(--gs-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), opacity 180ms ease;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gs-sidebar nav .is-active::before,
+  .gs-sidebar nav .router-link-active::before,
+  .gs-sidebar nav a[aria-current="page"]::before {
+    transition: none;
+  }
+}
+
+@media (hover: none) {
+  .gs-sidebar a:hover { transform: none !important; }
+}
+
 @media (max-width: 960px) {
   .gs-sidebar { width: 100%; min-height: 0; border: 0; border-bottom: 2px solid var(--gs-color-secondary); }
   .gs-sidebar:not(.expanded) > div { display: none; }

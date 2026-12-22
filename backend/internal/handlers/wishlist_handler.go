@@ -44,6 +44,9 @@ func (h *WishlistHandler) GetWishlist(c *gin.Context) {
 		return
 	}
 
+	// Samakan harga efektif (seasonal sale/diskon reguler) dengan katalog.
+	attachGamePricing(games, time.Now())
+
 	var entries []models.GameWishlist
 	if len(games) > 0 {
 		gameIDs := make([]uint, len(games))

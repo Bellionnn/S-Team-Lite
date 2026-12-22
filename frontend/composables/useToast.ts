@@ -6,11 +6,68 @@ export interface Toast {
   duration?: number
 }
 
+interface ToastTimerEntry {
+  timerId: ReturnType<typeof setTimeout> | null
+  remaining: number
+  startedAt: number
+  paused: boolean
+  pauseCount: number
+}
+
+const toastTimers = new Map<string, ToastTimerEntry>()
+
 export const useToast = () => {
   const toasts = useState<Toast[]>('global_toasts', () => [])
 
+  const clearScheduledTimer = (entry: ToastTimerEntry) => {
+    if (entry.timerId) {
+      clearTimeout(entry.timerId)
+      entry.timerId = null
+    }
+  }
+
   const remove = (id: string) => {
+    const entry = toastTimers.get(id)
+    if (entry) {
+      clearScheduledTimer(entry)
+      toastTimers.delete(id)
+    }
     toasts.value = toasts.value.filter((t) => t.id !== id)
+  }
+
+  const schedule = (id: string) => {
+    const entry = toastTimers.get(id)
+    if (!entry || entry.paused) return
+    if (entry.remaining <= 0) {
+      remove(id)
+      return
+    }
+    clearScheduledTimer(entry)
+    entry.startedAt = Date.now()
+    entry.timerId = setTimeout(() => {
+      toastTimers.delete(id)
+      remove(id)
+    }, entry.remaining)
+  }
+
+  const pause = (id: string) => {
+    const entry = toastTimers.get(id)
+    if (!entry) return
+    entry.pauseCount += 1
+    if (entry.timerId) {
+      entry.remaining = Math.max(0, entry.remaining - (Date.now() - entry.startedAt))
+      clearScheduledTimer(entry)
+    }
+    entry.paused = true
+  }
+
+  const resume = (id: string) => {
+    const entry = toastTimers.get(id)
+    if (!entry || !entry.paused) return
+    entry.pauseCount = Math.max(0, entry.pauseCount - 1)
+    if (entry.pauseCount > 0) return
+    entry.paused = false
+    schedule(id)
   }
 
   const add = (toast: Omit<Toast, 'id'>) => {
@@ -24,9 +81,15 @@ export const useToast = () => {
     toasts.value.push(newToast)
 
     if (duration > 0) {
-      setTimeout(() => {
-        remove(id)
-      }, duration)
+      const entry: ToastTimerEntry = {
+        timerId: null,
+        remaining: duration,
+        startedAt: 0,
+        paused: false,
+        pauseCount: 0
+      }
+      toastTimers.set(id, entry)
+      schedule(id)
     }
     return id
   }
@@ -55,6 +118,8 @@ export const useToast = () => {
     toasts,
     add,
     remove,
+    pause,
+    resume,
     showToast,
     success,
     error,

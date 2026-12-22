@@ -232,15 +232,15 @@
     <div
       v-if="modalOpen"
       class="fixed inset-0 z-50 bg-[rgba(42,43,46,0.75)] backdrop-blur-sm flex items-center justify-center p-3 md:p-6"
-      @click.self="modalOpen = false"
+      @click.self="closeGameModal"
     >
-      <section class="admin-modal w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-sm shadow-2xl">
+      <section ref="gameModalDialog" class="admin-modal w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-sm shadow-2xl" role="dialog" aria-modal="true" :aria-label="isEdit ? t('adminGames.edit') : t('adminGames.new')">
         <div class="sticky top-0 z-10 bg-[var(--gs-color-surface-muted)] border-b-[3px] border-[var(--gs-color-accent)] px-6 py-5 flex items-center justify-between">
           <div>
             <p class="text-[10px] uppercase tracking-[0.2em] text-[var(--gs-color-accent)] font-extrabold">{{ t('genres.catalog') }}</p>
             <h2 class="text-[20px] font-normal text-[var(--gs-color-text)] mt-1">{{ isEdit ? t('adminGames.edit') : t('adminGames.new') }}</h2>
           </div>
-          <button @click="modalOpen = false" :aria-label="t('profile.cancel')" class="text-[var(--gs-color-accent)] opacity-70 hover:opacity-100 text-2xl">×</button>
+          <button @click="closeGameModal" :aria-label="t('profile.cancel')" class="text-[var(--gs-color-accent)] opacity-70 hover:opacity-100 text-2xl">×</button>
         </div>
 
         <form @submit.prevent="saveGame" class="p-6 space-y-6">
@@ -415,7 +415,7 @@
           </div>
 
           <div class="pt-5 border-t border-[var(--gs-color-border)] flex flex-wrap justify-end gap-3">
-            <ComicButton variant="cream" @click="modalOpen = false">
+            <ComicButton variant="cream" @click="closeGameModal">
               {{ t('profile.cancel') }}
             </ComicButton>
             <ComicButton type="submit" variant="primary" :disabled="saving">
@@ -429,15 +429,15 @@
     <div
       v-if="mediaManagerOpen"
       class="fixed inset-0 z-50 bg-[rgba(42,43,46,0.75)] backdrop-blur-sm flex items-center justify-center p-3 md:p-6"
-      @click.self="mediaManagerOpen = false"
+      @click.self="closeMediaManager"
     >
-      <section class="admin-modal w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-sm shadow-2xl" role="dialog" aria-modal="true" :aria-label="t('adminGames.mediaManager')">
+      <section ref="mediaManagerDialog" class="admin-modal w-full max-w-4xl max-h-[94vh] overflow-y-auto rounded-sm shadow-2xl" role="dialog" aria-modal="true" :aria-label="t('adminGames.mediaManager')">
         <div class="sticky top-0 z-10 bg-[var(--gs-color-surface-muted)] border-b-[3px] border-[var(--gs-color-accent)] px-6 py-5 flex items-center justify-between">
           <div>
             <p class="text-[10px] uppercase tracking-[0.2em] text-[var(--gs-color-accent)] font-extrabold">{{ t('adminGames.mediaManager') }}</p>
             <h2 class="text-[20px] font-normal text-[var(--gs-color-text)] mt-1">{{ mediaGame?.name || '' }}</h2>
           </div>
-          <ComicButton variant="cream" size="sm" @click="mediaManagerOpen = false">{{ t('profile.cancel') }}</ComicButton>
+          <ComicButton variant="cream" size="sm" @click="closeMediaManager">{{ t('profile.cancel') }}</ComicButton>
         </div>
 
         <div class="px-6 py-5 space-y-8">
@@ -537,6 +537,7 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 import { useFormat } from '~/composables/useFormat'
+import { useDialogFocus } from '~/composables/useDialogFocus'
 import ComicButton from '~/components/comic/ComicButton.vue'
 
 const authStore = useAuthStore()
@@ -581,6 +582,11 @@ const statusCounts = computed(() => ({
 }))
 
 const modalOpen = ref(false)
+const gameModalDialog = ref<HTMLElement | null>(null)
+const closeGameModal = () => {
+  modalOpen.value = false
+}
+useDialogFocus(modalOpen, gameModalDialog, closeGameModal)
 const isEdit = ref(false)
 const editId = ref<number | null>(null)
 
@@ -591,6 +597,11 @@ interface GameRequirementItem {
   processor: string; memory: string; graphics: string; direct_x: string; storage: string; additional_notes: string
 }
 const mediaManagerOpen = ref(false)
+const mediaManagerDialog = ref<HTMLElement | null>(null)
+const closeMediaManager = () => {
+  mediaManagerOpen.value = false
+}
+useDialogFocus(mediaManagerOpen, mediaManagerDialog, closeMediaManager)
 const mediaGame = ref<any | null>(null)
 const mediaItems = ref<GameMediaItem[]>([])
 const requirementItems = ref<GameRequirementItem[]>([])
@@ -954,7 +965,7 @@ const saveGame = async () => {
       toast.success(t('adminGames.created'), t('dashboard.games'))
     }
 
-    modalOpen.value = false
+    closeGameModal()
     await fetchGames()
   } catch (err: any) {
     toast.error(err.data?.error || t('adminGames.saveError'), t('common.error'))

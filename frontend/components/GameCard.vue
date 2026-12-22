@@ -2,7 +2,7 @@
 <template>
   <NuxtLink
     :to="`/games/${game.slug}`"
-    class="game-card group block overflow-hidden bg-[#141416] transition duration-200 hover:bg-[#26262b] hover:shadow-[6px_6px_0_#b9000e]"
+    class="game-card group block overflow-hidden bg-[#141416] transition duration-200 hover:bg-[#26262b] hover:shadow-[6px_6px_0_#b9000e] motion-safe:hover:-translate-y-1 motion-safe:active:translate-y-0"
   >
     <!-- Game Cover -->
     <div class="relative aspect-[16/9] overflow-hidden bg-[#0b0b0d]">
@@ -40,7 +40,7 @@
       <!-- Wishlist -->
       <button
         type="button"
-        class="absolute right-2 top-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#0b0b0d]/90 text-[#f2ead9] shadow-lg transition hover:bg-[#e60012] hover:text-white"
+        class="absolute right-2 top-2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#0b0b0d]/90 text-[#f2ead9] shadow-lg transition hover:bg-[#e60012] hover:text-white active:scale-90"
         :class="{ 'text-[#e60012]': wishlistStore.isInWishlist(game.id) }"
         :disabled="wishlistStore.isLoading || wishlistStore.pending"
         :aria-pressed="wishlistStore.isInWishlist(game.id)"
@@ -49,7 +49,9 @@
         @click.stop.prevent="wishlistStore.toggleWishlist(game)"
       >
         <svg
-          class="h-5 w-5"
+          :key="wishlistStore.isInWishlist(game.id) ? 'filled' : 'outline'"
+          class="h-5 w-5 wishlist-icon"
+          :class="{ 'wishlist-icon--active': wishlistStore.isInWishlist(game.id) }"
           viewBox="0 0 24 24"
           :fill="wishlistStore.isInWishlist(game.id) ? 'currentColor' : 'none'"
           stroke="currentColor"
@@ -58,6 +60,55 @@
           <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
         </svg>
       </button>
+
+      <!-- Kebab Pop: contextual action menu for the game card -->
+      <div class="absolute right-14 top-2 z-30">
+        <button
+          ref="kebabButton"
+          type="button"
+          class="flex h-11 w-11 items-center justify-center rounded-full bg-[#0b0b0d]/90 text-[#f2ead9] shadow-lg transition hover:bg-[#e60012] hover:text-white active:scale-90"
+          :aria-expanded="kebabOpen"
+          :aria-haspopup="true"
+          :aria-label="t('gameDetail.moreActions')"
+          :aria-controls="`kebab-menu-${game.id}`"
+          data-kebab-trigger
+          @click.stop.prevent="toggleKebab"
+          @keydown.escape="closeKebab"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="1" />
+            <circle cx="17" cy="12" r="1" />
+            <circle cx="7" cy="12" r="1" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Teleported so the menu is never clipped by the card's overflow. -->
+      <Teleport to="body">
+        <Transition name="kebab-pop" mode="out-in">
+          <div
+            v-if="kebabOpen"
+            ref="kebabPanel"
+            :id="`kebab-menu-${game.id}`"
+            class="kebab-panel"
+            :style="kebabStyle"
+            role="menu"
+            tabindex="-1"
+            @click.stop
+            @keydown="onKebabKeydown"
+          >
+            <button type="button" role="menuitem" @click.stop.prevent="selectKebab('detail')">
+              {{ t('library.viewDetails') }}
+            </button>
+            <button type="button" role="menuitem" @click.stop.prevent="selectKebab('wishlist')">
+              {{ wishlistStore.isInWishlist(game.id) ? t('gameDetail.onWishlist') : t('gameDetail.addToWishlist') }}
+            </button>
+            <button type="button" role="menuitem" @click.stop.prevent="selectKebab('share')">
+              {{ t('wishlist.share') }}
+            </button>
+          </div>
+        </Transition>
+      </Teleport>
 
       <!-- Owned badge -->
       <ComicBadge
@@ -179,7 +230,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { navigateTo } from '#app'
 import ComicBadge from '~/components/comic/ComicBadge.vue'
 
 interface GameGenre {
@@ -215,8 +267,145 @@ const props = defineProps<{
 
 const { formatRupiah, calcDiscountPercent, formatRating, formatNumber } = useFormat()
 const { t } = useLanguage()
+const { success: toastSuccess, error: toastError } = useToast()
 
 const imageFailed = ref(false)
+const kebabOpen = ref(false)
+const kebabButton = ref<HTMLElement | null>(null)
+const kebabPanel = ref<HTMLElement | null>(null)
+const kebabStyle = ref<Record<string, string>>({})
+
+// Posisi menu memakai fixed + getBoundingClientRect agar tidak terpotong
+// oleh overflow-hidden milik kartu maupun kontainer grid.
+const positionKebab = () => {
+  const button = kebabButton.value
+  if (!button) return
+  const rect = button.getBoundingClientRect()
+  const width = kebabPanel.value?.offsetWidth || 176
+  const height = kebabPanel.value?.offsetHeight || 0
+  const margin = 8
+  const left = Math.min(
+    Math.max(margin, rect.right - width),
+    Math.max(margin, window.innerWidth - width - margin)
+  )
+  let top = rect.bottom + 6
+  if (height && top + height > window.innerHeight - margin) {
+    top = Math.max(margin, rect.top - height - 6)
+  }
+  kebabStyle.value = { top: `${Math.round(top)}px`, left: `${Math.round(left)}px` }
+}
+
+const handleKebabOutsideClick = (event: MouseEvent) => {
+  const target = event.target as Node
+  if (kebabButton.value?.contains(target) || kebabPanel.value?.contains(target)) return
+  closeKebab()
+}
+
+const addKebabListeners = () => {
+  document.addEventListener('mousedown', handleKebabOutsideClick)
+  window.addEventListener('resize', positionKebab)
+  window.addEventListener('scroll', positionKebab, true)
+}
+
+const removeKebabListeners = () => {
+  document.removeEventListener('mousedown', handleKebabOutsideClick)
+  window.removeEventListener('resize', positionKebab)
+  window.removeEventListener('scroll', positionKebab, true)
+}
+
+const closeKebab = (restoreFocus = true) => {
+  const wasOpen = kebabOpen.value
+  kebabOpen.value = false
+  removeKebabListeners()
+  if (wasOpen && restoreFocus) kebabButton.value?.focus()
+}
+
+const toggleKebab = () => {
+  if (kebabOpen.value) {
+    closeKebab()
+    return
+  }
+  positionKebab()
+  kebabOpen.value = true
+  addKebabListeners()
+  nextTick(() => {
+    positionKebab()
+    const first = kebabPanel.value?.querySelector<HTMLElement>('[role="menuitem"]')
+    ;(first || kebabPanel.value || kebabButton.value)?.focus()
+  })
+}
+
+const onKebabKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    closeKebab()
+    return
+  }
+
+  const items = Array.from(kebabPanel.value?.querySelectorAll<HTMLElement>('[role="menuitem"]') || [])
+  if (!items.length) return
+
+  // Menu bukan dialog modal: Tab harus bisa keluar, bukan mengurung fokus.
+  if (event.key === 'Tab') {
+    event.preventDefault()
+    const trigger = kebabButton.value
+    closeKebab(false)
+    if (!trigger) return
+    const focusables = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter(element => element.getClientRects().length > 0)
+    const index = focusables.indexOf(trigger)
+    const next = focusables[index + (event.shiftKey ? -1 : 1)]
+    ;(next || trigger).focus()
+    return
+  }
+
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  const index = items.indexOf(document.activeElement as HTMLElement)
+  let next = 0
+  if (event.key === 'ArrowDown') next = index < 0 ? 0 : (index + 1) % items.length
+  else if (event.key === 'ArrowUp') next = index < 0 ? items.length - 1 : (index - 1 + items.length) % items.length
+  else if (event.key === 'End') next = items.length - 1
+  items[next]?.focus()
+}
+
+const shareGame = async () => {
+  const url = `${window.location.origin}/games/${props.game.slug}`
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: props.game.name, url })
+      return
+    } catch (error) {
+      // Pengguna menutup share sheet: jangan salin tautan diam-diam.
+      if ((error as DOMException)?.name === 'AbortError') return
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url)
+    toastSuccess(t('wishlist.shareSuccess'))
+  } catch {
+    toastError(t('wishlist.shareError'))
+  }
+}
+
+const selectKebab = (action: string) => {
+  closeKebab()
+  if (action === 'detail') {
+    navigateTo(`/games/${props.game.slug}`)
+  } else if (action === 'wishlist') {
+    wishlistStore.toggleWishlist(props.game)
+  } else if (action === 'share') {
+    void shareGame()
+  }
+}
+
+onBeforeUnmount(() => {
+  closeKebab(false)
+})
 const wishlistStore = useWishlistStore()
 const authStore = useAuthStore()
 
@@ -267,5 +456,81 @@ const salePrice = computed(() =>
 .game-card:focus-visible {
   outline: 2px solid #f2ead9;
   outline-offset: 2px;
+}
+
+.wishlist-icon--active {
+  transform-origin: center;
+  animation: wishlist-pop 420ms var(--gs-ease, ease);
+}
+
+@keyframes wishlist-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.35) rotate(-8deg); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wishlist-icon--active { animation: none; }
+}
+
+/* Kebab Pop: contextual action menu on game card (teleported to body). */
+.kebab-panel {
+  position: fixed;
+  z-index: 900;
+  min-width: 168px;
+  max-width: calc(100vw - 16px);
+  padding: 6px 0;
+  border: 1px solid var(--gs-color-border);
+  border-radius: var(--gs-radius-btn);
+  background: var(--gs-color-surface-raised);
+  box-shadow: 0 6px 16px rgba(18, 18, 18, 0.16);
+  color: var(--gs-color-text);
+  outline: none;
+}
+.kebab-panel [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gs-color-text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.kebab-panel [role="menuitem"]:hover,
+.kebab-panel [role="menuitem"]:focus-visible {
+  background: var(--gs-color-surface-muted);
+  color: var(--gs-color-accent-hover);
+  outline: 2px solid var(--gs-color-focus);
+  outline-offset: -2px;
+}
+
+.kebab-pop-enter-active,
+.kebab-pop-leave-active {
+  transition: opacity 120ms ease, transform 160ms var(--gs-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.kebab-pop-enter-from {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+}
+.kebab-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kebab-pop-enter-active,
+  .kebab-pop-leave-active {
+    transition: none;
+  }
+  .kebab-pop-enter-from,
+  .kebab-pop-leave-to {
+    transform: none;
+  }
 }
 </style>

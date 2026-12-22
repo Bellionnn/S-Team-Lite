@@ -1,11 +1,11 @@
-<template>
+﻿<template>
   <div class="profile-page">
     <header class="profile-header">
       <NuxtLink to="/" class="brand">
         <span class="brand-mark">[GS]</span>
         <span>GAME STORE</span>
       </NuxtLink>
-      <NuxtLink to="/" class="back-link">← {{ t('profile.backToStore') }}</NuxtLink>
+      <NuxtLink to="/" class="back-link">&larr; {{ t('profile.backToStore') }}</NuxtLink>
     </header>
 
     <main class="profile-container">
@@ -73,6 +73,7 @@
               id="avatar"
               v-model="form.avatar"
               type="url"
+              maxlength="500"
               placeholder="https://example.com/avatar.jpg"
               @input="avatarError = false"
             />
@@ -95,9 +96,13 @@
               id="phone"
               v-model="form.phone"
               type="tel"
-              maxlength="20"
+              inputmode="numeric"
+              maxlength="13"
+              aria-describedby="profile-phone-hint"
               :placeholder="t('profile.phonePlaceholder')"
+              @input="form.phone = form.phone.replace(/[^0-9]/g, '').slice(0, 13)"
             />
+            <small id="profile-phone-hint">{{ t('profile.phoneHint') }}</small>
           </div>
 
           <div class="field">
@@ -180,12 +185,9 @@ const fillProfile = () => {
 
 // Memastikan halaman hanya dapat diakses akun pengguna.
 onMounted(async () => {
-  if (!authStore.token) {
-    await navigateTo('/login')
-    return
+  if (!authStore.initialized) {
+    await authStore.fetchMe()
   }
-
-  await authStore.fetchMe()
 
   if (!authStore.isAuthenticated || authStore.user?.role !== 'user') {
     await navigateTo('/login')
@@ -200,11 +202,27 @@ const saveProfile = async () => {
   notice.value = ''
   noticeType.value = ''
 
+  const displayName = form.display_name.trim()
+  const avatar = form.avatar.trim()
+  const phone = form.phone.trim()
+  const address = form.address.trim()
+
+  if (phone && !/^\d{12,13}$/.test(phone)) {
+    notice.value = t('validation.phone')
+    noticeType.value = 'error'
+    return
+  }
+  if (address.length > 1000) {
+    notice.value = t('validation.addressTooLong')
+    noticeType.value = 'error'
+    return
+  }
+
   const result = await authStore.updateProfile({
-    display_name: form.display_name,
-    avatar: form.avatar,
-    phone: form.phone,
-    address: form.address
+    display_name: displayName,
+    avatar,
+    phone,
+    address
   })
 
   notice.value = result.message

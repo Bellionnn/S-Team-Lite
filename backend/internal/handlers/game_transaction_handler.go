@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"net/http"
@@ -17,6 +19,18 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
+
+// newInvoiceNumber menghasilkan nomor invoice dengan waktu, ID pengguna, dan
+// komponen acak kriptografis 64-bit. Unik secara aplikasi; constraint UNIQUE di
+// database tetap memerlukan perubahan skema (paket persetujuan DB).
+func newInvoiceNumber(prefix string, userID uint) string {
+	now := time.Now()
+	random := make([]byte, 8)
+	if _, err := rand.Read(random); err != nil {
+		return fmt.Sprintf("%s-%s-%d-%d", prefix, now.Format("20060102150405"), userID, now.UnixNano())
+	}
+	return fmt.Sprintf("%s-%s-%d-%s", prefix, now.Format("20060102150405"), userID, strings.ToUpper(hex.EncodeToString(random)))
+}
 
 // AutoExpireOrders mengubah transaksi pending yang melewati payment
 // deadline menjadi expired. Idempotent: hanya baris pending yang berubah,
@@ -90,7 +104,7 @@ func (h *GameTransactionHandler) Checkout(c *gin.Context) {
 	}
 
 	var cartItems []models.GameCartItem
-	if err := tx.Set("gorm:query_option", "FOR UPDATE").
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 		Preload("Game").
 		Where("user_id = ?", userID).
 		Find(&cartItems).Error; err != nil {
@@ -169,7 +183,7 @@ func (h *GameTransactionHandler) Checkout(c *gin.Context) {
 	}
 	finalTotal := total - discountAmount
 
-	invoice := fmt.Sprintf("GME-%s-%d-%d", time.Now().Format("20060102150405"), userID, time.Now().UnixNano()%1000000)
+	invoice := newInvoiceNumber("GME", userID)
 	transaction := models.GameTransaction{
 		InvoiceNumber:   invoice,
 		UserID:          userID,
@@ -426,6 +440,8 @@ func (h *GameTransactionHandler) GetPaymentProof(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"message": "File bukti pembayaran tidak ditemukan"})
 		return
 	}
+	c.Header("Cache-Control", "private, no-store")
+	c.Header("X-Content-Type-Options", "nosniff")
 	c.File(resolved)
 }
 
@@ -490,11 +506,19 @@ func (h *GameTransactionHandler) AdminPaymentProofMeta(c *gin.Context) {
 // kepemilikan, metode, status pending, dan deadline dari database lalu
 // menjalankan transisi resmi. Pemanggilan ulang pada transaksi terminal
 // hasil simulasi mengembalikan keadaan terakhir (idempotent per transaksi).
+// Endpoint ini terbatas pada admin agar pengguna tidak dapat mengonfirmasi
+// pembayaran sendiri tanpa bukti pembayaran yang sah.
 func (h *GameTransactionHandler) SimulatePayment(c *gin.Context) {
-	userID := c.MustGet("userID").(uint)
+	actorID := c.MustGet("userID").(uint)
+	isAdmin := userIsAdmin(c)
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "ID transaksi tidak valid"})
+		return
+	}
+
+	if !isAdmin {
+		c.JSON(http.StatusForbidden, gin.H{"message": "Pembayaran simulasi hanya dapat dilakukan oleh admin"})
 		return
 	}
 
@@ -519,8 +543,8 @@ func (h *GameTransactionHandler) SimulatePayment(c *gin.Context) {
 	defer tx.Rollback()
 
 	var order models.GameTransaction
-	if err := tx.Set("gorm:query_option", "FOR UPDATE").Preload("Items").
-		Where("id = ? AND user_id = ?", id, userID).First(&order).Error; err != nil {
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Preload("Items").
+		Where("id = ?", id).First(&order).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "Transaksi tidak ditemukan"})
 		return
 	}
@@ -565,7 +589,7 @@ func (h *GameTransactionHandler) SimulatePayment(c *gin.Context) {
 	}
 
 	if input.Scenario == "failure" {
-		if err := transitionTransactionStatus(tx, &order, StatusFailed, "simulated_payment_failure", userID, "Pembayaran simulasi ditolak oleh penyedia simulasi (DEMO)"); err != nil {
+		if err := transitionTransactionStatus(tx, &order, StatusFailed, "simulated_payment_failure", actorID, "Pembayaran simulasi ditolak oleh penyedia simulasi (DEMO)"); err != nil {
 			c.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 			return
 		}
@@ -581,7 +605,7 @@ func (h *GameTransactionHandler) SimulatePayment(c *gin.Context) {
 		return
 	}
 
-	if err := transitionTransactionStatus(tx, &order, StatusPaid, "simulated_payment_success", userID, "Pembayaran simulasi berhasil (DEMO)"); err != nil {
+	if err := transitionTransactionStatus(tx, &order, StatusPaid, "simulated_payment_success", actorID, "Pembayaran simulasi berhasil (DEMO)"); err != nil {
 		c.JSON(http.StatusConflict, gin.H{"message": err.Error()})
 		return
 	}

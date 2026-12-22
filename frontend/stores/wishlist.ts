@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia'
+﻿import { defineStore } from 'pinia'
 import { watch } from 'vue'
 import { useToast } from '~/composables/useToast'
 import { useApi } from '~/composables/useApi'
@@ -61,22 +61,22 @@ export const useWishlistStore = defineStore('wishlist', () => {
 
     isLoading.value = true
     failed.value = false
-    const session = authStore.token
+    const session = authStore.sessionKey
 
     try {
       const response = await api.apiFetch<WishlistResponse>('/wishlist')
-      if (session !== authStore.token) return false
+      if (session !== authStore.sessionKey) return false
       items.value = Array.isArray(response.data) ? response.data : []
       isLoaded.value = true
       return true
     } catch (error: any) {
-      if (session !== authStore.token) return false
+      if (session !== authStore.sessionKey) return false
       failed.value = true
       isLoaded.value = false
       showToast(t('common.loadFailed'), 'error', t('wishlist.title'))
       return false
     } finally {
-      if (session === authStore.token) isLoading.value = false
+      if (session === authStore.sessionKey) isLoading.value = false
     }
   }
 
@@ -97,14 +97,14 @@ export const useWishlistStore = defineStore('wishlist', () => {
       return await removeFromWishlist(game.id)
     }
 
-    const session = authStore.token
+    const session = authStore.sessionKey
     pending.value = true
     try {
       await api.apiFetch(`/wishlist/${game.id}`, {
         method: 'POST'
       })
 
-      if (session !== authStore.token) return false
+      if (session !== authStore.sessionKey) return false
       items.value.push(game)
       showToast(t('wishlist.addedGame').replace('{name}', game.name), 'success')
       return true
@@ -129,14 +129,14 @@ export const useWishlistStore = defineStore('wishlist', () => {
     }
 
     if (pending.value || isLoading.value) return false
-    const session = authStore.token
+    const session = authStore.sessionKey
     pending.value = true
     try {
       await api.apiFetch(`/wishlist/${gameId}`, {
         method: 'DELETE'
       })
 
-      if (session !== authStore.token) return false
+      if (session !== authStore.sessionKey) return false
       const removed = items.value.find(game => game.id === gameId)
       items.value = items.value.filter(game => game.id !== gameId)
 
@@ -155,7 +155,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
 
   async function clearWishlist() {
     if (!authStore.isAuthenticated || pending.value || isLoading.value) return false
-    const session = authStore.token
+    const session = authStore.sessionKey
     pending.value = true
 
     const gameIds = items.value.map(game => game.id)
@@ -167,7 +167,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
         )
       )
 
-      if (session !== authStore.token) return false
+      if (session !== authStore.sessionKey) return false
       if (results.some(result => result.status === 'rejected')) {
         await fetchWishlist(true)
         showToast(t('wishlist.failed'), 'error')
@@ -182,7 +182,7 @@ export const useWishlistStore = defineStore('wishlist', () => {
   }
 
   watch(
-    () => authStore.token,
+    () => authStore.sessionKey,
     token => {
       isLoading.value = false
       failed.value = false

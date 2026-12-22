@@ -12,7 +12,7 @@
         <span class="text-gs-text font-medium">{{ t('checkout.breadcrumbCheckout') }}</span>
       </nav>
 
-      <!-- 1. Delivery & Shipping Address -->
+      <!-- 1. Address & Contact Information -->
       <div class="bg-gs-surface-raised rounded-none shadow-gs-card border border-gs-border overflow-hidden">
         <div class="h-1 bg-gs-accent"></div>
         <div class="p-6">
@@ -30,6 +30,7 @@
               <input
                 v-model="customerName"
                 type="text"
+                maxlength="100"
                 :placeholder="t('checkout.recipientNamePlaceholder')"
                 class="w-full px-3.5 py-2 border border-gs-border rounded bg-gs-surface-raised focus:outline-none focus:border-gs-accent"
               />
@@ -38,9 +39,12 @@
               <label class="block text-gs-text font-bold mb-1">{{ t('checkout.phone') }}</label>
               <input
                 v-model="customerPhone"
-                type="text"
+                type="tel"
+                inputmode="numeric"
+                maxlength="13"
                 :placeholder="t('checkout.phonePlaceholder')"
                 class="w-full px-3.5 py-2 border border-gs-border rounded bg-gs-surface-raised focus:outline-none focus:border-gs-accent"
+                @input="customerPhone = customerPhone.replace(/[^0-9]/g, '').slice(0, 13)"
               />
             </div>
             <div class="md:col-span-2">
@@ -48,6 +52,7 @@
               <textarea
                 v-model="shippingAddress"
                 rows="2"
+                maxlength="1000"
                 :placeholder="t('checkout.addressPlaceholder')"
                 class="w-full px-3.5 py-2 border border-gs-border rounded bg-gs-surface-raised focus:outline-none focus:border-gs-accent"
               ></textarea>
@@ -268,25 +273,41 @@ onMounted(async () => {
 })
 
 const submitOrder = async () => {
-  if (!customerName.value.trim()) {
+  const name = customerName.value.trim()
+  const phone = customerPhone.value.trim()
+  const address = shippingAddress.value.trim()
+
+  if (!name) {
     showToast(t('checkout.nameRequired'), 'warning', t('checkout.requiredTitle'))
     return
   }
-  if (!customerPhone.value.trim()) {
+  if (name.length > 100) {
+    showToast(t('validation.nameTooLong'), 'warning', t('checkout.requiredTitle'))
+    return
+  }
+  if (!phone) {
     showToast(t('checkout.phoneRequired'), 'warning', t('checkout.requiredTitle'))
     return
   }
-  if (!shippingAddress.value.trim()) {
+  if (!/^\d{12,13}$/.test(phone)) {
+    showToast(t('validation.phone'), 'warning', t('checkout.requiredTitle'))
+    return
+  }
+  if (!address) {
     showToast(t('checkout.addressRequired'), 'warning', t('checkout.requiredTitle'))
+    return
+  }
+  if (address.length > 1000) {
+    showToast(t('validation.addressTooLong'), 'warning', t('checkout.requiredTitle'))
     return
   }
 
   processingOrder.value = true
   try {
     const payload = {
-      customer_name: customerName.value.trim(),
-      customer_phone: customerPhone.value.trim(),
-      shipping_address: shippingAddress.value.trim(),
+      customer_name: name,
+      customer_phone: phone,
+      shipping_address: address,
       shipping_method: selectedCourier.value,
       payment_method: selectedPayment.value,
       notes: notes.value.trim()

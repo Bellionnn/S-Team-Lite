@@ -1,4 +1,4 @@
-﻿
+
 <template>
   <div class="min-h-screen bg-gs-background text-gs-text flex flex-col">
     <TheHeader />
@@ -179,15 +179,6 @@
                 />
               </label>
 
-              <ComicButton
-                v-if="order.status === 'pending' && isSimulatedMethod(order.payment_method)"
-                variant="primary"
-                size="sm"
-                @click="openSimulation(order)"
-              >
-                {{ t('payment.payNow') }}
-              </ComicButton>
-
               <ComicButton variant="cream" size="sm" @click="openDetail(order)">
                 {{ t('gameOrders.details') }}
               </ComicButton>
@@ -230,13 +221,20 @@
     <div
       v-if="selectedOrder"
       class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
-      @click.self="selectedOrder = null"
+      @click.self="closeDetail"
     >
-      <div class="bg-gs-surface-raised border-2 border border-gs-text max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-[5px_5px_0_var(--gs-color-accent)] space-y-5 text-xs">
+      <div
+        ref="detailDialog"
+        role="dialog"
+        aria-modal="true"
+        :aria-labelledby="dialogTitleId"
+        tabindex="-1"
+        class="bg-gs-surface-raised border-2 border border-gs-text max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-[5px_5px_0_var(--gs-color-accent)] space-y-5 text-xs"
+      >
         <!-- Header modal dan nomor invoice -->
         <div class="flex items-center justify-between pb-4 border-b border-gs-surface-muted">
           <div>
-            <h3 class="font-bold text-lg text-gs-text">
+            <h3 :id="dialogTitleId" class="font-bold text-lg text-gs-text">
               {{ t('gameOrders.modalTitle') }}
             </h3>
             <p class="font-mono text-gs-text-muted mt-1">
@@ -245,7 +243,7 @@
           </div>
 
           <button
-            @click="selectedOrder = null"
+            @click="closeDetail"
             :aria-label="t('gameOrders.close')"
             class="text-gs-text-muted hover:text-gs-accent text-xl font-bold"
           >
@@ -347,7 +345,7 @@
 
         <!-- Tombol penutup modal -->
         <div class="pt-4 border-t border-gs-surface-muted flex justify-end">
-          <ComicButton variant="primary" size="sm" @click="selectedOrder = null">
+          <ComicButton variant="primary" size="sm" @click="closeDetail">
             {{ t('gameOrders.close') }}
           </ComicButton>
         </div>
@@ -419,44 +417,15 @@
       </form>
     </div>
 
-    <!-- Modal pembayaran simulasi otomatis -->
-    <div
-      v-if="simOrder"
-      class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4"
-      @click.self="simOrder = null"
-    >
-      <div class="bg-gs-surface-raised border-2 border-gs-text max-w-md w-full p-6 shadow-[5px_5px_0_var(--gs-color-accent)] space-y-4 text-xs">
-        <div class="flex items-center justify-between">
-          <h3 class="font-bold text-lg text-gs-text">{{ t('payment.payNow') }}</h3>
-          <button
-            @click="simOrder = null"
-            :aria-label="t('gameOrders.close')"
-            class="text-gs-text-muted hover:text-gs-accent text-xl font-bold"
-          >
-            ✕
-          </button>
-        </div>
-        <p class="font-mono text-gs-text-muted">{{ simOrder.invoice_number }} · {{ formatRupiah(simOrder.total_amount) }}</p>
-        <p class="text-gs-text-muted">{{ t('payment.simNote') }}</p>
-        <p v-if="simulating" role="status" class="font-bold text-gs-text">{{ t('payment.processing') }}</p>
-        <div class="flex flex-wrap gap-3 pt-2">
-          <ComicButton variant="primary" size="sm" :disabled="simulating" @click="runSimulation('success')">
-            {{ t('payment.scenarioSuccess') }}
-          </ComicButton>
-          <ComicButton variant="cream" size="sm" :disabled="simulating" @click="runSimulation('failure')">
-            {{ t('payment.scenarioFailure') }}
-          </ComicButton>
-        </div>
-      </div>
-    </div>
-
     <TheFooter />
   </div>
 </template>
 
 <script setup lang="ts">
+import { useId } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import ComicButton from '~/components/comic/ComicButton.vue'
+import { useDialogFocus } from '~/composables/useDialogFocus'
 import { useFormat } from '~/composables/useFormat'
 
 // Mengambil store autentikasi untuk memeriksa status login pengguna.
@@ -484,6 +453,13 @@ const activeTab = ref('all')
 
 // Menyimpan transaksi yang sedang dibuka dalam modal.
 const selectedOrder = ref<any>(null)
+const detailDialog = ref<HTMLElement | null>(null)
+const detailOpen = computed(() => Boolean(selectedOrder.value))
+const dialogTitleId = useId()
+const closeDetail = () => {
+  selectedOrder.value = null
+}
+useDialogFocus(detailOpen, detailDialog, closeDetail)
 
 // Menyediakan pilihan filter berdasarkan status transaksi.
 const tabs = computed(() => [
@@ -614,37 +590,10 @@ const isItemRefundable = (order: any, item: any) => {
 
 const refundableItems = (order: any) => (order.items || []).filter((item: any) => isItemRefundable(order, item))
 
-const isSimulatedMethod = (method: string) => method === 'simulated_card' || method === 'simulated_ewallet'
-
 const failedReason = (order: any) => {
   const entries = [...(order.status_history || [])].reverse()
   const failed = entries.find((entry: any) => entry.to_status === 'failed')
   return failed?.note || ''
-}
-
-const simOrder = ref<any>(null)
-const simulating = ref(false)
-
-const openSimulation = (order: any) => {
-  simOrder.value = order
-}
-
-const runSimulation = async (scenario: 'success' | 'failure') => {
-  if (!simOrder.value || simulating.value) return
-  simulating.value = true
-  try {
-    await apiFetch(`/game-orders/${simOrder.value.id}/simulate-payment`, {
-      method: 'POST',
-      body: { scenario }
-    })
-    toast.success(scenario === 'success' ? t('payment.successDemo') : t('payment.failedDemo'))
-    simOrder.value = null
-    await fetchOrders()
-  } catch (error: any) {
-    toast.error(error?.data?.message || t('common.loadFailed'))
-  } finally {
-    simulating.value = false
-  }
 }
 
 const refundOrder = ref<any>(null)

@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"fmt"
+
 	"ecommerce-backend/internal/database"
 	"ecommerce-backend/internal/models"
 	"net/http"
@@ -382,6 +384,22 @@ type UpdateStatusInput struct {
 	Status string `json:"status" binding:"required"` // pending, processing, shipped, completed, cancelled
 }
 
+var validPhysicalTransactionStatuses = map[string]bool{
+	"pending":    true,
+	"processing": true,
+	"shipped":    true,
+	"completed":  true,
+	"cancelled":  true,
+}
+
+var validPhysicalTransition = map[string][]string{
+	"pending":    {"processing", "cancelled"},
+	"processing": {"shipped", "cancelled"},
+	"shipped":    {"completed", "cancelled"},
+	"completed":  {},
+	"cancelled":  {},
+}
+
 // UpdateTransactionStatus memperbarui status suatu transaksi oleh admin
 func (h *AdminHandler) UpdateTransactionStatus(c *gin.Context) {
 	id := c.Param("id")
@@ -396,6 +414,31 @@ func (h *AdminHandler) UpdateTransactionStatus(c *gin.Context) {
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Status transaksi wajib diisi"})
 		return
+	}
+
+	input.Status = strings.TrimSpace(input.Status)
+	if !validPhysicalTransactionStatuses[input.Status] {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Status tidak dikenal"})
+		return
+	}
+
+	if input.Status != transaction.Status {
+		allowed, ok := validPhysicalTransition[transaction.Status]
+		if !ok {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Status transaksi saat ini tidak diketahui"})
+			return
+		}
+		allowedTo := false
+		for _, s := range allowed {
+			if s == input.Status {
+				allowedTo = true
+				break
+			}
+		}
+		if !allowedTo {
+			c.JSON(http.StatusConflict, gin.H{"error": fmt.Sprintf("Transisi status %s ke %s tidak diizinkan", transaction.Status, input.Status)})
+			return
+		}
 	}
 
 	transaction.Status = input.Status

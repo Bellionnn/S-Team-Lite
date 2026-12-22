@@ -30,6 +30,7 @@
           <div class="hero-media-column">
             <div class="hero-image">
               <img
+                ref="heroImageEl"
                 :src="game.header_image_url || game.cover_image_url || fallbackImage"
                 :alt="game.name"
                 @error="handleImageError"
@@ -470,7 +471,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useWishlistStore } from '~/stores/wishlist'
 import { useAuthStore } from '~/stores/auth'
@@ -579,7 +580,8 @@ const authStore = useAuthStore()
 const toast = useToast()
 
 const game = ref<Game | null>(null)
-const loading = ref(true)
+const loading = ref(false)
+const isFirstMount = ref(true)
 const error = ref('')
 const selectedMedia = ref<GameMedia | null>(null)
 const addingToCart = ref(false)
@@ -612,6 +614,15 @@ const reviewCharacters = computed(() =>
 )
 
 const fallbackImage = 'https://placehold.co/800x450?text=[GS] Game Store'
+const heroImageEl = ref<HTMLImageElement | null>(null)
+const { playSharedGameMorph, clearSharedGameMorph } = useSharedGameTransition()
+
+const tryPlaySharedGameMorph = async () => {
+  const current = game.value
+  if (!current) return
+  await nextTick()
+  playSharedGameMorph(current.slug, heroImageEl.value)
+}
 
 // Menandai halaman detail untuk konten bertipe Demo.
 const isDemoGame = computed(() => game.value?.content_type === 'demo')
@@ -767,16 +778,38 @@ async function addDemoToLibrary() {
   }
 }
 
+const getGameSlug = (value: unknown = route.params.slug): string => {
+  const raw = Array.isArray(value) ? value[0] : value
+  if (typeof raw !== 'string') return ''
+  const slug = raw.trim()
+  if (!slug || slug !== raw || slug.length > 200) return ''
+  if (slug === '.' || slug === '..') return ''
+  // Reject whitespace, path separators, and control characters before building a detail URL.
+  return /^[^\s/\\\u0000-\u001f\u007f]+$/.test(slug) ? slug : ''
+}
+
+let gameRequestSeq = 0
+let reviewRequestSeq = 0
+
 // Mengambil daftar review untuk game yang sedang dibuka.
-async function loadReviews() {
+async function loadReviews(slug: string = getGameSlug()) {
+  const reviewSeq = ++reviewRequestSeq
+  const normalizedSlug = getGameSlug(slug)
+
+  if (!normalizedSlug) {
+    reviewsLoading.value = false
+    reviewsError.value = ''
+    return
+  }
+
   reviewsLoading.value = true
   reviewsError.value = ''
 
   try {
-    const slug = String(route.params.slug || '')
     const response = await api.apiFetch<GameReviewsResponse>(
-      `/games/${encodeURIComponent(slug)}/reviews`
+      `/games/${encodeURIComponent(normalizedSlug)}/reviews`
     )
+    if (reviewSeq !== reviewRequestSeq) return
     reviews.value = response.data || []
 
     if (myReview.value) {
@@ -787,9 +820,10 @@ async function loadReviews() {
       reviewText.value = ''
     }
   } catch (err: any) {
+    if (reviewSeq !== reviewRequestSeq) return
     reviewsError.value = err?.data?.message || t('gameDetail.loadReviewsError')
   } finally {
-    reviewsLoading.value = false
+    if (reviewSeq === reviewRequestSeq) reviewsLoading.value = false
   }
 }
 
@@ -817,12 +851,15 @@ async function submitReview() {
 
   if (!reviewText.value.trim() || submittingReview.value) return
 
+  const slug = getGameSlug()
+  if (!slug) return
+
   submittingReview.value = true
   reviewMessage.value = ''
 
   try {
     await api.apiFetch(
-      `/games/${encodeURIComponent(String(route.params.slug || ''))}/reviews`,
+      `/games/${encodeURIComponent(slug)}/reviews`,
       {
         method: 'POST',
         body: {
@@ -859,7 +896,11 @@ async function deleteReview(reviewID: number) {
 }
 
 async function loadGame() {
-  loading.value = true
+  const slug = getGameSlug()
+  const requestSeq = ++gameRequestSeq
+  reviewRequestSeq++
+
+  loading.value = false
   error.value = ''
   game.value = null
   selectedMedia.value = null
@@ -869,34 +910,44 @@ async function loadGame() {
   demoOwned.value = false
   addingDemo.value = false
   demoMessage.value = ''
+  reviews.value = []
+  reviewsLoading.value = false
+  reviewsError.value = ''
+
+  if (!slug) return
+
+  if (!isFirstMount.value) {
+    loading.value = true
+  }
+  isFirstMount.value = false
 
   try {
-    const slug = String(route.params.slug || '')
-
     const response = await api.apiFetch<GameDetailResponse>(
       `/games/${encodeURIComponent(slug)}`
     )
-
+    if (requestSeq !== gameRequestSeq) return
     game.value = response.data
     owned.value = response.data?.is_owned || false
     demoOwned.value = response.data?.content_type === 'demo'
       ? Boolean(response.data?.is_owned)
       : Boolean(response.data?.demo_owned)
-    await loadReviews()
+    await loadReviews(slug)
+    if (requestSeq !== gameRequestSeq) return
 
     if (mediaItems.value.length) {
       selectedMedia.value =
         mediaItems.value.find(item => item.is_primary) || mediaItems.value[0]
     }
   } catch (err: any) {
+    if (requestSeq !== gameRequestSeq) return
     error.value = err?.data?.message || err?.message || t('gameDetail.loadGameError')
   } finally {
-    loading.value = false
+    if (requestSeq === gameRequestSeq) loading.value = false
   }
 }
 
 onMounted(() => {
-  loadGame()
+  void loadGame()
 
   if (authStore.isAuthenticated) {
     void wishlistStore.fetchWishlist()
@@ -905,8 +956,23 @@ onMounted(() => {
 
 watch(
   () => route.params.slug,
-  () => loadGame()
+  () => { void loadGame() }
 )
+
+watch(
+  [loading, game],
+  () => {
+    if (loading.value || !game.value) return
+    void tryPlaySharedGameMorph()
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => {
+  gameRequestSeq++
+  reviewRequestSeq++
+  clearSharedGameMorph()
+})
 </script>
 
 <style scoped>
@@ -930,10 +996,15 @@ watch(
 }
 
 .breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   margin-bottom: 16px;
   color: var(--gs-color-text-muted);
   font-size: 12px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .breadcrumb a {

@@ -31,13 +31,18 @@ withDefaults(defineProps<{ halftone?: boolean }>(), { halftone: true })
   mask-repeat: no-repeat; mask-position: 0 0; mask-composite: exclude; pointer-events: none;
   transition: background-position var(--gs-dur-med, 280ms) ease;
 }
-.halftone-card:hover { --gs-ht-x: 11px; --gs-ht-y: 10px; transform: translateY(-3px); border-color: var(--gs-color-accent); }
-.halftone-card:hover::before { background-position: 5px -5px; }
 .halftone-card:focus-within { outline: 3px solid var(--gs-color-focus); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .halftone-card:hover { --gs-ht-x: 11px; --gs-ht-y: 10px; transform: translateY(-3px); border-color: var(--gs-color-accent); }
+  .halftone-card:hover::before { background-position: 5px -5px; }
+}
 @media (prefers-reduced-motion: reduce) { .halftone-card, .halftone-card::before { transition: none !important; } .halftone-card:hover { transform: none; } }
 .halftone-card__media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px 20px 0 0; background: var(--gs-color-surface-muted); }
 .halftone-card__media :deep(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 450ms var(--gs-ease, ease); }
-.halftone-card:hover .halftone-card__media :deep(img) { transform: scale(1.03); }
+@media (hover: hover) and (pointer: fine) {
+  .halftone-card:hover .halftone-card__media :deep(img) { transform: scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) { .halftone-card__media :deep(img) { transition: none !important; } .halftone-card:hover .halftone-card__media :deep(img) { transform: none !important; } }
 .halftone-card__body { padding: 1.05rem 1.15rem 0.4rem; }
 .halftone-card__footer { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 1.15rem 1.1rem; }
 </style>

@@ -1,18 +1,23 @@
 <template>
   <div aria-live="polite" class="fixed top-5 right-0 sm:right-5 z-[99999] flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none">
     <TransitionGroup
-      enter-active-class="transform ease-out duration-300 transition"
-      enter-from-class="translate-y-2 opacity-0 sm:translate-y-0 sm:translate-x-4"
-      enter-to-class="translate-y-0 opacity-100 sm:translate-x-0"
-      leave-active-class="transition ease-in duration-200"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0 scale-95"
+      enter-active-class="toast-enter-active"
+      enter-from-class="toast-enter-from"
+      enter-to-class="toast-enter-to"
+      move-class="toast-move"
+      leave-active-class="toast-leave-active"
+      leave-from-class="toast-leave-from"
+      leave-to-class="toast-leave-to"
     >
       <div
         v-for="toast in toasts"
         :key="toast.id"
-        class="pointer-events-auto bg-[var(--gs-color-surface-raised)] border border-[var(--gs-color-border)] rounded-lg shadow-xl overflow-hidden flex items-start gap-3 p-3.5 relative transition-all text-[var(--gs-color-text)]"
+        class="pointer-events-auto bg-[var(--gs-color-surface-raised)] border border-[var(--gs-color-border)] rounded-lg shadow-xl overflow-hidden flex items-start gap-3 p-3.5 relative transition-colors duration-150 text-[var(--gs-color-text)]"
         :class="getToastBorder(toast.type)"
+        @pointerenter="pause(toast.id)"
+        @pointerleave="resume(toast.id)"
+        @focusin="onToastFocusIn(toast.id, $event)"
+        @focusout="onToastFocusOut(toast.id, $event)"
       >
         <!-- Icon -->
         <div class="flex-shrink-0 mt-0.5">
@@ -89,8 +94,26 @@
 <script setup lang="ts">
 import { useToast } from '~/composables/useToast'
 
-const { toasts, remove } = useToast()
+const { toasts, remove, pause, resume } = useToast()
 const { t } = useLanguage()
+
+const onToastFocusIn = (id: string, event: FocusEvent) => {
+  const root = event.currentTarget as HTMLElement | null
+  const previous = event.relatedTarget as Node | null
+  if (root && previous && root.contains(previous)) return
+  pause(id)
+}
+
+const onToastFocusOut = (id: string, event: FocusEvent) => {
+  const root = event.currentTarget as HTMLElement | null
+  const next = event.relatedTarget as Node | null
+  if (root && next && root.contains(next)) return
+  resume(id)
+}
+
+onBeforeUnmount(() => {
+  for (const toast of [...toasts.value]) remove(toast.id)
+})
 
 const getToastBorder = (type: string) => {
   switch (type) {
@@ -105,3 +128,42 @@ const getToastBorder = (type: string) => {
   }
 }
 </script>
+
+<style>
+.toast-enter-active {
+  transition: opacity 180ms ease, transform 240ms var(--gs-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.toast-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+}
+.toast-enter-to {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.toast-leave-active {
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.toast-leave-from {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+}
+.toast-move {
+  transition: transform 220ms var(--gs-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter-active,
+  .toast-leave-active,
+  .toast-move {
+    transition: none;
+  }
+  .toast-enter-from,
+  .toast-leave-to {
+    transform: none;
+  }
+}
+</style>

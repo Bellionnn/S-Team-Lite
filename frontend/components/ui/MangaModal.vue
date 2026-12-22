@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+
 // Mengatur visibilitas modal dan event penutupan
-defineProps<{
+const props = defineProps<{
   modelValue: boolean
   title?: string
 }>()
@@ -10,11 +12,100 @@ const emit = defineEmits<{
   close: []
 }>()
 
-// Menutup modal melalui event ke halaman pemanggil
+const panel = ref<HTMLElement | null>(null)
+const titleId = useId()
+const previouslyFocused = ref<HTMLElement | null>(null)
+let previousOverflow = ''
+let isOpen = false
+
 const closeModal = () => {
   emit('update:modelValue', false)
   emit('close')
 }
+
+const getFocusable = (): HTMLElement[] => {
+  if (!panel.value) return []
+  return Array.from(
+    panel.value.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+  )
+}
+
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    closeModal()
+    return
+  }
+
+  if (event.key !== 'Tab') return
+
+  const focusable = getFocusable()
+  if (focusable.length === 0) {
+    event.preventDefault()
+    panel.value?.focus()
+    return
+  }
+
+  const first = focusable[0]
+  const last = focusable[focusable.length - 1]
+  const active = document.activeElement
+
+  if (event.shiftKey) {
+    if (active === panel.value || active === first || !panel.value?.contains(active)) {
+      event.preventDefault()
+      last.focus()
+    }
+  } else if (active === last || !panel.value?.contains(active)) {
+    event.preventDefault()
+    first.focus()
+  }
+}
+
+const openModal = () => {
+  if (isOpen) return
+  isOpen = true
+  previouslyFocused.value = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  document.addEventListener('keydown', onKeydown)
+  previousOverflow = document.body.style.overflow
+  document.body.style.overflow = 'hidden'
+
+  nextTick(() => {
+    const target = getFocusable()[0] ?? panel.value
+    target?.focus()
+  })
+}
+
+const closeModalState = () => {
+  if (!isOpen) return
+  isOpen = false
+  document.removeEventListener('keydown', onKeydown)
+  document.body.style.overflow = previousOverflow
+  const restoreTarget = previouslyFocused.value
+  previouslyFocused.value = null
+  if (restoreTarget?.isConnected) restoreTarget.focus()
+}
+
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (!import.meta.client) return
+    if (open) openModal()
+    else closeModalState()
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => {
+  if (!import.meta.client) return
+  document.removeEventListener('keydown', onKeydown)
+  if (isOpen) {
+    isOpen = false
+    document.body.style.overflow = previousOverflow
+  }
+})
 </script>
 
 <template>
@@ -24,16 +115,18 @@ const closeModal = () => {
         v-if="modelValue"
         class="manga-modal-backdrop"
         @click.self="closeModal"
-        @keydown.esc="closeModal"
       >
         <section
           class="manga-modal-panel"
+          ref="panel"
           role="dialog"
           aria-modal="true"
-          :aria-label="title || 'Dialog'"
+          :aria-labelledby="title ? titleId : undefined"
+          :aria-label="title ? undefined : 'Dialog'"
+          tabindex="-1"
         >
           <header class="manga-modal-header">
-            <h2>{{ title }}</h2>
+            <h2 v-if="title" :id="titleId">{{ title }}</h2>
 
             <button
               type="button"
@@ -141,7 +234,7 @@ const closeModal = () => {
 
 .manga-modal-enter-active .manga-modal-panel,
 .manga-modal-leave-active .manga-modal-panel {
-  transition: transform 0.18s ease;
+  transition: transform 0.22s var(--gs-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
 }
 
 .manga-modal-enter-from,
@@ -152,5 +245,22 @@ const closeModal = () => {
 .manga-modal-enter-from .manga-modal-panel,
 .manga-modal-leave-to .manga-modal-panel {
   transform: translateY(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manga-modal-enter-active,
+  .manga-modal-leave-active {
+    transition: none;
+  }
+  .manga-modal-enter-active .manga-modal-panel,
+  .manga-modal-leave-active .manga-modal-panel {
+    transition: none;
+  }
+  .manga-modal-enter-from,
+  .manga-modal-leave-to,
+  .manga-modal-enter-from .manga-modal-panel,
+  .manga-modal-leave-to .manga-modal-panel {
+    transform: none;
+  }
 }
 </style>

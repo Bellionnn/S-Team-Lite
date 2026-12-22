@@ -99,7 +99,9 @@ function onPointerLeave(event: PointerEvent) {
   mask-repeat: no-repeat; mask-position: 0 0; mask-composite: exclude; pointer-events: none;
   transition: background-position 180ms ease, opacity 180ms ease;
 }
-.comic-btn:hover:not(:disabled) { --gs-ht-x: 7px; --gs-ht-y: 6px; transform: translate(var(--cb-tx, 0px), calc(-2px + var(--cb-ty, 0px))) scale(1.015); }
+@media (hover: hover) and (pointer: fine) {
+  .comic-btn:hover:not(:disabled) { --gs-ht-x: 7px; --gs-ht-y: 6px; transform: translate(var(--cb-tx, 0px), calc(-2px + var(--cb-ty, 0px))) scale(1.015); }
+}
 .comic-btn:active:not(:disabled) { --gs-ht-x: 2px; --gs-ht-y: 2px; transform: translateY(2px) scale(0.97); }
 .comic-btn:active:not(:disabled)::before { opacity: 0.65; }
 .comic-btn:focus-visible { outline: 3px solid var(--gs-color-focus); outline-offset: 3px; box-shadow: 0 0 0 9px var(--gs-color-text-on-accent); }

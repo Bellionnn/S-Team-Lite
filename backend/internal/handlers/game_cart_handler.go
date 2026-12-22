@@ -31,6 +31,23 @@ func (h *GameCartHandler) GetCart(c *gin.Context) {
 		return
 	}
 
+	// Isi harga efektif (termasuk seasonal sale) agar keranjang dan checkout
+	// menampilkan angka yang sama dengan katalog.
+	games := make([]models.Game, 0, len(items))
+	itemGameIndexes := make([]int, 0, len(items))
+	for i := range items {
+		if items[i].Game == nil {
+			continue
+		}
+		games = append(games, *items[i].Game)
+		itemGameIndexes = append(itemGameIndexes, i)
+	}
+	attachGamePricing(games, time.Now())
+	for i, itemIndex := range itemGameIndexes {
+		priced := games[i]
+		items[itemIndex].Game = &priced
+	}
+
 	var subtotal uint64
 	for _, item := range items {
 		if item.Game == nil {

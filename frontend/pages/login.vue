@@ -16,7 +16,7 @@
           <p>{{ t('login.description') }}</p>
         </div>
 
-        <div v-if="errorMessage" class="login-error">
+        <div v-if="errorMessage" class="login-error" role="alert" aria-live="polite">
           {{ errorMessage }}
         </div>
 
@@ -107,13 +107,28 @@ const handleLogin = async () => {
     }
 
     const redirect = (route.query.redirect ?? '') as string
+    let target: URL | null = null
+    try {
+      target = typeof redirect === 'string'
+        ? new URL(redirect, window.location.origin)
+        : null
+    } catch {
+      target = null
+    }
     const isValidRedirect =
+      !!target &&
+      target.origin === window.location.origin &&
       typeof redirect === 'string' &&
       redirect.startsWith('/') &&
       !redirect.startsWith('//') &&
+      !redirect.includes('\\') &&
       !redirect.includes('://')
 
-    await navigateTo(isValidRedirect ? redirect : '/')
+    await navigateTo(
+      isValidRedirect && target
+        ? `${target.pathname}${target.search}${target.hash}`
+        : '/'
+    )
   } catch {
     errorMessage.value = t('login.error')
   } finally {

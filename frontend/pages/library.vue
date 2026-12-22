@@ -55,7 +55,7 @@
       <main class="library-main">
         <div class="library-toolbar">
           <div class="library-toolbar-title">
-            <h1>{{ t('catalog.allGames') }}</h1>
+            <h1>{{ t('library.gamesHeading') }}</h1>
             <span>({{ filteredGames.length }})</span>
             <span class="toolbar-chevron">⌄</span>
           </div>

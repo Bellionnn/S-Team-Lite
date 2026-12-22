@@ -1,10 +1,10 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ eyebrow?: string; title?: string; description?: string; align?: "left" | "center" }>(), { eyebrow: undefined, title: undefined, description: undefined, align: "left" })
+withDefaults(defineProps<{ eyebrow?: string; title?: string; description?: string; align?: "left" | "center"; level?: 1 | 2 | 3 }>(), { eyebrow: undefined, title: undefined, description: undefined, align: "left", level: 2 })
 </script>
 <template>
   <div class="section-heading" :class="'section-heading--' + align">
     <span v-if="eyebrow || $slots.eyebrow" class="section-heading__eyebrow"><span class="section-heading__dash" aria-hidden="true" /><slot name="eyebrow">{{ eyebrow }}</slot></span>
-    <h2 class="section-heading__title"><slot name="title">{{ title }}</slot></h2>
+    <component :is="'h' + level" class="section-heading__title"><slot name="title">{{ title }}</slot></component>
     <p v-if="description || $slots.description" class="section-heading__desc"><slot name="description">{{ description }}</slot></p>
   </div>
 </template>

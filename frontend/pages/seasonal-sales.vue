@@ -2,7 +2,9 @@
   <div class="gs-light min-h-screen font-sans text-[var(--gs-color-text)]">
     <TheHeader />
 
+    <main>
     <SectionHeading
+      :level="1"
       :title="t('seasonalSales.title')"
       :subtitle="t('seasonalSales.subtitle')"
       class="mb-8"
@@ -126,6 +128,7 @@
         </template>
       </HalftoneCard>
     </div>
+    </main>
   </div>
 </template>
 

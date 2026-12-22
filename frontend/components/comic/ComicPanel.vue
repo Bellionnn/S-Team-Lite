@@ -32,7 +32,9 @@ withDefaults(defineProps<{ tone?: "surface" | "elevated"; halftone?: boolean; in
 .comic-panel--elevated { --gs-ht-x: 10px; --gs-ht-y: 10px; background: var(--gs-color-surface-raised); }
 .comic-panel--elevated::after { background-image: radial-gradient(rgba(42, 43, 46, 0.24) 1.5px, transparent 2.2px); background-size: 9px 9px; }
 .comic-panel > :deep(*) { position: relative; }
-.comic-panel--interactive:hover { --gs-ht-x: 8px; --gs-ht-y: 8px; transform: translateY(-2px); border-color: var(--gs-color-accent); }
-.comic-panel--interactive:hover::after { background-position: 4px -4px; }
+@media (hover: hover) and (pointer: fine) {
+  .comic-panel--interactive:hover { --gs-ht-x: 8px; --gs-ht-y: 8px; transform: translateY(-2px); border-color: var(--gs-color-accent); }
+  .comic-panel--interactive:hover::after { background-position: 4px -4px; }
+}
 @media (prefers-reduced-motion: reduce) { .comic-panel, .comic-panel::after { transition: none !important; } .comic-panel--interactive:hover { transform: none; } }
 </style>

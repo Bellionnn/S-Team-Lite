@@ -95,7 +95,7 @@ func (h *AdminGameTransactionHandler) UpdateStatus(c *gin.Context) {
 	defer tx.Rollback()
 
 	var transaction models.GameTransaction
-	if err := tx.Set("gorm:query_option", "FOR UPDATE").Preload("Items").First(&transaction, id).Error; err != nil {
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Preload("Items").First(&transaction, id).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "Transaksi game tidak ditemukan"})
 		return
 	}
@@ -140,6 +140,17 @@ func (h *AdminGameTransactionHandler) UpdateStatus(c *gin.Context) {
 	if transaction.Status == StatusPending && input.Status == StatusPaid && time.Now().After(transaction.PaymentDeadline) {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "Batas waktu pembayaran telah berakhir; transaksi harus kedaluwarsa terlebih dahulu"})
 		return
+	}
+
+	if transaction.Status == StatusPending && input.Status == StatusPaid && strings.TrimSpace(transaction.PaymentProof) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"message": "Bukti pembayaran belum diunggah; admin tidak dapat mengonfirmasi pembayaran tanpa bukti"})
+		return
+	}
+	if transaction.Status == StatusPending && input.Status == StatusPaid {
+		if _, ok := resolveProofPath(transaction.PaymentProof); !ok {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "File bukti pembayaran tidak ditemukan atau tidak valid; konfirmasi ditolak"})
+			return
+		}
 	}
 
 	source := "admin_update"

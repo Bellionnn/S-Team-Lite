@@ -2,14 +2,28 @@
   <div class="w-full px-4 sm:px-6 lg:px-10 py-5 space-y-6">
     <!-- 1. Hero Banner Slider -->
     <div class="relative rounded-lg overflow-hidden shadow-sm h-64 sm:h-80 md:h-96 bg-gradient-to-r from-[#1d1d20] via-[#26262b] to-[#e60012] text-white group">
-      <div v-if="slides.length > 0" class="w-full h-full relative">
-        <transition-group name="fade">
+      <div
+        v-if="slides.length > 0"
+        class="w-full h-full relative"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Featured games"
+        tabindex="0"
+        @mouseenter="isHovered = true"
+        @mouseleave="isHovered = false"
+        @focusin="isFocusWithin = true"
+        @focusout="handleFocusOut"
+        @keydown="onCarouselKeydown"
+      >
+        <Transition name="carousel" mode="out-in">
           <div
-            v-for="(slide, index) in slides"
-            :key="slide.id"
-            v-show="currentIndex === index"
+            v-if="slides.length"
+            :key="currentIndex"
             class="absolute inset-0 w-full h-full flex flex-col md:flex-row items-center justify-between p-6 sm:p-10 md:p-14 cursor-pointer"
-            @click="navigateSlide(slide.link_url)"
+            role="group"
+            aria-roledescription="slide"
+            :aria-label="`Slide ${currentIndex + 1} dari ${slides.length}`"
+            @click="navigateSlide(slides[currentIndex].link_url)"
           >
             <!-- Left Text Content -->
             <div class="z-10 max-w-lg space-y-3 sm:space-y-4">
@@ -17,7 +31,7 @@
                 NEW ARRIVAL
               </span>
               <h2 class="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight uppercase drop-shadow-sm">
-                {{ slide.title }}
+                {{ slides[currentIndex].title }}
               </h2>
               <p class="text-xs sm:text-sm text-[#f2ead9] font-light max-w-md hidden sm:block">
                 Discover the latest collections with unbeatable prices, official warranty and worldwide fast delivery.
@@ -37,14 +51,14 @@
             <!-- Right Hero Image -->
             <div class="relative w-48 sm:w-72 md:w-96 aspect-square flex items-center justify-center">
               <img
-                :src="slide.image_url"
-                :alt="slide.title"
+                :src="slides[currentIndex].image_url"
+                :alt="slides[currentIndex].title"
                 class="w-full h-full object-contain drop-shadow-2xl hover:scale-105 transition-transform duration-500"
                 loading="eager"
               />
             </div>
           </div>
-        </transition-group>
+        </Transition>
 
         <!-- Navigation Arrows -->
         <button
@@ -71,7 +85,10 @@
           <button
             v-for="(_, index) in slides"
             :key="index"
-            @click.stop="currentIndex = index"
+            type="button"
+            @click.stop="goTo(index)"
+            :aria-label="`Go to slide ${index + 1}`"
+            :aria-current="currentIndex === index ? 'true' : 'false'"
             :class="[
               'h-2.5 rounded-full transition-all duration-300',
               currentIndex === index ? 'w-8 bg-[#e60012]' : 'w-2.5 bg-white/50 hover:bg-white'
@@ -202,6 +219,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
 export interface SlideItem {
   id: number
   title: string
@@ -215,19 +234,53 @@ const props = defineProps<{
 }>()
 
 const currentIndex = ref(0)
-let autoplayTimer: any = null
+const prefersReducedMotion = ref(false)
+const isDocumentHidden = ref(false)
+const isHovered = ref(false)
+const isFocusWithin = ref(false)
+let autoplayTimer: ReturnType<typeof setInterval> | null = null
+let motionCleanup: (() => void) | null = null
 
-const nextSlide = () => {
-  if (props.slides.length > 0) {
-    currentIndex.value = (currentIndex.value + 1) % props.slides.length
+const canAutoplay = computed(() =>
+  props.slides.length > 1 &&
+  !prefersReducedMotion.value &&
+  !isDocumentHidden.value &&
+  !isHovered.value &&
+  !isFocusWithin.value
+)
+
+const stopAutoplay = () => {
+  if (autoplayTimer) {
+    clearInterval(autoplayTimer)
+    autoplayTimer = null
   }
 }
 
-const prevSlide = () => {
-  if (props.slides.length > 0) {
-    currentIndex.value = (currentIndex.value - 1 + props.slides.length) % props.slides.length
-  }
+const startAutoplay = () => {
+  if (!import.meta.client) return
+  stopAutoplay()
+  if (!canAutoplay.value) return
+  autoplayTimer = setInterval(nextSlide, 5000)
 }
+
+const restartAutoplay = () => {
+  if (canAutoplay.value) startAutoplay()
+  else stopAutoplay()
+}
+
+watch(canAutoplay, () => restartAutoplay())
+
+const goTo = (index: number) => {
+  if (props.slides.length === 0) return
+  const total = props.slides.length
+  const next = ((index % total) + total) % total
+  if (next === currentIndex.value) return
+  currentIndex.value = next
+  restartAutoplay()
+}
+
+const nextSlide = () => goTo(currentIndex.value + 1)
+const prevSlide = () => goTo(currentIndex.value - 1)
 
 const navigateSlide = (url: string) => {
   if (url) {
@@ -235,22 +288,95 @@ const navigateSlide = (url: string) => {
   }
 }
 
+const onCarouselKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    nextSlide()
+  } else if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    prevSlide()
+  } else if (event.key === 'Home') {
+    event.preventDefault()
+    goTo(0)
+  } else if (event.key === 'End') {
+    event.preventDefault()
+    goTo(props.slides.length - 1)
+  }
+}
+
+const handleFocusOut = (event: FocusEvent) => {
+  const next = event.relatedTarget as Node | null
+  if (!next || !event.currentTarget instanceof HTMLElement || !event.currentTarget.contains(next)) {
+    isFocusWithin.value = false
+    restartAutoplay()
+  }
+}
+
+const onVisibilityChange = () => {
+  isDocumentHidden.value = document.hidden
+  restartAutoplay()
+}
+
+const onMotionChange = (event: MediaQueryListEvent) => {
+  prefersReducedMotion.value = event.matches
+  restartAutoplay()
+}
+
+watch(
+  () => props.slides.length,
+  (length) => {
+    if (length === 0) {
+      currentIndex.value = 0
+      stopAutoplay()
+      return
+    }
+    if (currentIndex.value >= length) currentIndex.value = length - 1
+    restartAutoplay()
+  }
+)
+
 onMounted(() => {
-  autoplayTimer = setInterval(nextSlide, 5000)
+  if (!import.meta.client) return
+
+  prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  isDocumentHidden.value = document.hidden
+
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  motionQuery.addEventListener('change', onMotionChange)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  motionCleanup = () => {
+    motionQuery.removeEventListener('change', onMotionChange)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+  }
+
+  restartAutoplay()
 })
 
-onUnmounted(() => {
-  if (autoplayTimer) clearInterval(autoplayTimer)
+onBeforeUnmount(() => {
+  stopAutoplay()
+  motionCleanup?.()
+  motionCleanup = null
 })
 </script>
 
 <style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.5s ease;
+.carousel-enter-active,
+.carousel-leave-active {
+  transition: opacity 260ms ease, transform 260ms var(--gs-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
-.fade-enter-from,
-.fade-leave-to {
+.carousel-enter-from,
+.carousel-leave-to {
   opacity: 0;
+  transform: translateY(8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .carousel-enter-active,
+  .carousel-leave-active {
+    transition: none;
+  }
+  .carousel-enter-from,
+  .carousel-leave-to {
+    transform: none;
+  }
 }
 </style>

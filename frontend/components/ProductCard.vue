@@ -170,8 +170,13 @@ const quickAddToCart = async () => {
 
 .product-card:hover {
   border-color: var(--gs-color-accent);
-  transform: translateY(-3px);
   box-shadow: 7px 7px 0 0 var(--gs-color-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover {
+    transform: translateY(-3px);
+  }
 }
 
 .product-card:focus-within {

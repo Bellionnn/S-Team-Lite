@@ -24,8 +24,9 @@ export const useFormat = () => {
       default: return method
     }
   }
-  const gamePrice = (game?: { price: number; discount_price: number; is_free: boolean }) => {
+  const gamePrice = (game?: { price: number; discount_price: number; is_free: boolean; effective_price?: number }) => {
     if (!game || game.is_free) return 0
+    if (typeof game.effective_price === 'number' && Number.isFinite(game.effective_price)) return game.effective_price
     return game.discount_price > 0 && game.discount_price < game.price ? game.discount_price : game.price
   }
   const formatRupiah = (amount: number | null | undefined): string => {

@@ -87,6 +87,9 @@ func (h *GameEventHandler) GetGameEventsPublic(c *gin.Context) {
 	if events == nil {
 		events = []models.GameEvent{}
 	}
+	for i := range events {
+		attachGamePricing(events[i].Games, now)
+	}
 	c.JSON(http.StatusOK, gin.H{"data": events})
 }
 
@@ -109,6 +112,7 @@ func (h *GameEventHandler) GetGameEventDetailPublic(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"message": "Gagal mengambil detail event"})
 		return
 	}
+	attachGamePricing(event.Games, now)
 	c.JSON(http.StatusOK, gin.H{"data": event})
 }
 
